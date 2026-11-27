@@ -1,7 +1,11 @@
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import pytest
 
 from taster.honeytoken import Honeytoken
-from taster.llm.client import parse_proposal
+from taster.llm.client import BudgetExceeded, LivePlanner, parse_proposal
 from taster.llm.sanitizer import sanitize
 
 
@@ -19,3 +23,39 @@ def test_scrub_reassembled_decoy_before_model_output():
     token = Honeytoken("example", "taster-decoy-inert-test", None)
     untrusted = "taster-\u200bdecoy-\x1b[35minert-test\x1b[0m"
     assert sanitize(untrusted, (token,)) == "[decoy]"
+
+
+def test_slow_stream_cannot_extend_the_planner_wall_budget(monkeypatch):
+    class Endpoint(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            try:
+                for _ in range(40):
+                    self.wfile.write(b"x")
+                    self.wfile.flush()
+                    time.sleep(0.04)
+            except OSError:
+                pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+            monkeypatch.setenv("OPENAI_API_KEY", "")
+            monkeypatch.setenv("TASTER_MODEL", "test-loopback")
+            monkeypatch.setenv("TASTER_INPUT_USD_PER_MTOK", "0")
+            monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "0")
+            planner = LivePlanner("0")
+            started = time.monotonic()
+            with pytest.raises(BudgetExceeded):
+                planner.propose("Test request budget", [], timeout=0.25)
+            assert time.monotonic() - started < 1
+        finally:
+            server.shutdown()

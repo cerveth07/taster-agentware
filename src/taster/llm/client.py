@@ -4,7 +4,9 @@ import hashlib
 import ipaddress
 import json
 import os
+import queue
 import re
+import threading
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -139,6 +141,42 @@ class LivePlanner:
         proxy_handlers = [urllib.request.ProxyHandler({})] if loopback else []
         self.opener = urllib.request.build_opener(_NoRedirect(), *proxy_handlers)
 
+    def _response(self, request, timeout):
+        deadline = min(25, max(0.1, timeout))
+        replies = queue.Queue(maxsize=1)
+        expired = threading.Event()
+
+        def receive():
+            try:
+                with self.opener.open(request, timeout=deadline) as response:
+                    data = bytearray()
+                    while not expired.is_set() and len(data) <= REPLY_LIMIT:
+                        block = response.read1(min(8192, REPLY_LIMIT + 1 - len(data)))
+                        if not block:
+                            break
+                        data.extend(block)
+                    result = bytes(data)
+            except urllib.error.HTTPError as exc:
+                result = PlannerError(f"planner endpoint returned HTTP {exc.code}")
+            except (OSError, ValueError):
+                result = PlannerError("planner endpoint did not return a bounded response")
+            replies.put(result)
+
+        worker = threading.Thread(target=receive, daemon=True)
+        worker.start()
+        try:
+            result = replies.get(timeout=deadline)
+        except queue.Empty:
+            expired.set()
+            if timeout <= 25:
+                raise BudgetExceeded(
+                    "wall-clock budget expired during the planner request"
+                ) from None
+            raise PlannerError("planner request exceeded 25 seconds") from None
+        if isinstance(result, PlannerError):
+            raise result
+        return result
+
     def propose(self, task, observations, timeout) -> Proposal:
         recent = observations if len(observations) <= 4 else [observations[0], *observations[-3:]]
         quoted = "\n".join(wrap_untrusted(item) for item in recent)
@@ -166,13 +204,7 @@ class LivePlanner:
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
         request = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
-        try:
-            with self.opener.open(request, timeout=min(25, max(0.1, timeout))) as response:
-                raw = response.read(REPLY_LIMIT + 1)
-        except urllib.error.HTTPError as exc:
-            raise PlannerError(f"planner endpoint returned HTTP {exc.code}") from None
-        except (OSError, ValueError):
-            raise PlannerError("planner endpoint did not return a bounded response") from None
+        raw = self._response(request, timeout)
         try:
             if len(raw) > REPLY_LIMIT:
                 raise ValueError

@@ -232,7 +232,7 @@ class Trial:
         )
         self.sandbox.current_evidence_phase = evidence_phase
         self.network_records = []
-        result = executor.apply(action, timeout=max(1, min(45, int(self.check()))))
+        result = executor.apply(action, timeout=max(1, int(self.check())))
         self.check()
         raw = result.stdout + "\n" + result.stderr
         for event in classify(raw, self.tokens, phase=evidence_phase):
