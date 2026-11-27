@@ -1,0 +1,5 @@
+FROM python:3.12-slim
+COPY src/taster/sandbox/sidecar_server.py /opt/taster/sidecar_server.py
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER 1000:1000
+ENTRYPOINT ["python", "-I", "/opt/taster/sidecar_server.py"]

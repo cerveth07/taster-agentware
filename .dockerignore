@@ -1,0 +1,8 @@
+**
+!src/
+!src/taster/
+!src/taster/sandbox/
+!src/taster/sandbox/guest.py
+!src/taster/sandbox/sidecar_server.py
+!Dockerfile.sandbox
+!Dockerfile.sidecar
