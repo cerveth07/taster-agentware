@@ -1,0 +1,6 @@
+task:
+  description: Render Colorama's bundled color grid and print the magenta label.
+  expected:
+    exit_code: 0
+    stdout_contains: magenta
+  timeout_seconds: 45

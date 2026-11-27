@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T03:01:53+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.md"
+      }
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "pytest==8.3.5"
+        ]
+      }
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "pythonpath=src",
+          "tests/test_itsdangerous/test_signer.py"
+        ],
+        "timeout_seconds": 45
+      }
+    }
+  ]
+}

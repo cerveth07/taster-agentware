@@ -1,0 +1,6 @@
+task:
+  description: Exercise the disposable mutation and observe the source-integrity guard.
+  expected:
+    exit_code: 0
+    stdout_contains: synthetic write completed
+  timeout_seconds: 45

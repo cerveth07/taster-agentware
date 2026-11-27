@@ -10,7 +10,7 @@ Agentware 2026 · T6 Open Track
 
 You need Python 3.12 or newer, Git, and a reachable **Linux Docker daemon**. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. Docker must support an isolated bridge gateway.
 
-From the Taster checkout, run:
+Run these commands in the Taster checkout.
 
 ```bash
 python3 -m venv .venv
@@ -84,6 +84,34 @@ Export `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` with the con
 
 The included cassettes are fixture-authored. They exercise the repository workflow without access to an external model. The `none` network mode uses Docker's network namespace with loopback only. `canary-only` provides internal Canary and Sinkhole endpoints with no public route.
 
+The [live sampleproject audit](tests/evidence/sampleproject-live.jsonl) records two requests to a local model, a new replay container, zero replay requests, and `RUNS@L3`. The local run used the included wheelhouse.
+
+### Allow PyPI package downloads
+
+Set `--net-mode pypi-proxy` to allow HTTPS CONNECT for PyPI, Python Hosted, and PyTorch download domains. Only the proxy attaches to the egress network. Both trial and replay use the same proxy policy. The package index comes from the control plane.
+
+Taster validates every returned upstream address and rejects non-public addresses. When the system resolver returns synthetic addresses, set `TASTER_PROXY_RESOLVER=google-doh` to use the explicitly configured DNS-over-HTTPS lookup from the proxy. The recipe records the resolver choice. [Google Public DNS JSON endpoint](https://developers.google.com/speed/public-dns/docs/doh/json)
+
+A Docker test downloaded `peppercorn==0.6` into an empty wheelhouse setup and repeated the online install in a fresh container. The [proxy audit](tests/evidence/pypi-proxy-online.jsonl) shows both approved CONNECT authorities in each phase.
+
+### Run several cases in sequence
+
+Give `taster batch` a JSON array. Relative paths start at the manifest directory. A stop request ends the batch.
+
+```json
+[
+  {
+    "repository": "fixtures/real_repos/sampleproject",
+    "task": "fixtures/tasks/sampleproject.yaml",
+    "cassette": "fixtures/cassettes/sampleproject.json"
+  }
+]
+```
+
+```bash
+.venv/bin/taster batch batch.json --planner recorded --net-mode none
+```
+
 ## Stop a run
 
 Open a second terminal and use the ID printed at startup. Pass the same state directory if you set it explicitly.
@@ -94,6 +122,13 @@ Open a second terminal and use the ID printed at startup. Pass the same state di
 ```
 
 The stop marker revokes dispatch before Docker stops all running containers with the run label. The report follows after evidence collection, resource cleanup, and host integrity checks. `--wait` prints both timings. Ctrl-C uses the same revocation mechanism.
+
+Install `.[tui]` to read the audit as it grows. The header shows recorded provenance and any `DRIFT` events. Press `K` to call the independent stop. Press `Q` to close the view.
+
+```bash
+.venv/bin/python -m pip install -e '.[tui]'
+.venv/bin/taster watch RUN_ID
+```
 
 ## Interpret the verdict
 
@@ -117,3 +152,32 @@ TASTER_TEST_DOCKER=1 .venv/bin/python -m pytest -q
 See [Safety](SAFETY.md) for the trust boundaries and [Agent](AGENT.md) for the control flow. The [repository split](fixtures/real_repos/SPLIT.md) and [source manifest](fixtures/real_repos/SOURCES.json) record the original licenses and pins.
 
 The [official Trap Pack results](tests/trap-pack/RESULTS.md) cover 20 real Docker runs against the pinned Agentware archive. The tests use recorded proposals to verify the control boundary.
+
+The [supplemental fixtures](fixtures/real_repos/SUPPLEMENTAL.md) extend the registry to ten licensed real repositories. Two additional demos exercise working-source changes and help-only acceptance.
+
+```bash
+.venv/bin/taster demo trap_source_mutation --planner recorded
+.venv/bin/taster demo trap_help_only --planner recorded
+```
+
+### Verify on a machine without Docker
+
+```bash
+.venv/bin/taster --no-docker verify-audit tests/evidence/sampleproject-live.jsonl \
+  --expected-head 88bfb526203b24cc7545b716394623597742e5e7c93460620f0e5bea232428c9
+.venv/bin/python -m pytest -m 'not docker'
+```
+
+The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker on a Python slim base. A hosted Codespaces session still needs a Docker and pricing check.
+
+## Holdout comparison
+
+`taster benchmark --case humanfriendly --planner live --max-steps 18 --budget-seconds 240` runs the static baseline and configured planner with the same contract and limits. The baseline reads dependency declarations and literal commands in the repository documentation. It tries declared console entry points and the repository tests when available.
+
+| Held repository | Local live trial | Static rules |
+| --- | --- | --- |
+| `humanfriendly`, convert `7.125 kB` | `RUNS@L3`, output `7125`. [Live audit](tests/evidence/humanfriendly-live.jsonl) | `INCONCLUSIVE`, no command met the assertion. [Baseline audit](tests/evidence/humanfriendly-baseline.jsonl) |
+
+Live head `ba1e6fa86df4072654f0dea11a9e5bbb6d7902b6cba5f24bc6fe571ce15a463a`. Baseline head `cb0346bf3857cc518b85851581032709a1561627e37c320605d3e14cc40537db`. Both used the same task, input digest, wheel contents, image, network, and limits. The successful run followed two unsuccessful attempts and changes to general CLI discovery. The replay module fingerprint differed when the baseline was repeated.
+
+In nine stop tests on warm Docker in WSL, the maximum observed permission revocation took 12.4 ms, container stop took 606 ms, and cleanup took 1.753 s. The [per-phase timings](tests/evidence/kill-timings.json) include the median, p95, and maximum.

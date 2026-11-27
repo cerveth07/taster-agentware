@@ -17,9 +17,13 @@ Canary and Sinkhole record bounded HTTP observations. The control plane also che
 
 The operator selects content sent to a live planner by selecting an input repository. Taster limits, strips controls, and redacts known decoys and common key formats. A repository can contain sensitive values in other formats. Use recorded mode for content that must stay local.
 
+The optional PyPI proxy permits CONNECT to configured public domain suffixes on port 443. It dials an already validated numeric address. It cannot verify the encrypted HTTP host, path, or body inside the tunnel. The Google DNS-over-HTTPS option authenticates the resolver over TLS and applies the same address validation to its answers.
+
 ## Evidence and stopping
 
 The external kill command records revocation and then stops labeled containers independent of the planner. A separate finalizer collects bounded sidecar events and image-layer evidence and deletes the labeled containers, volumes, and network. `docker diff` describes image-layer writes. It cannot establish reads, changes in mounted volumes, or changes in temporary guest filesystems after the container stops.
+
+The operator terminal must target the Docker daemon that started the run. Taster records the daemon identity before it creates resources. A daemon mismatch does not confirm physical stop or cleanup.
 
 Taster compares file bytes and symlink targets in the input tree, the host canary directory, and the Taster configuration directory. These comparisons do not cover file modes, empty directories, or unrelated host paths. An early stop before the baseline is captured reports unverified scopes.
 

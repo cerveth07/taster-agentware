@@ -103,5 +103,73 @@
       "path": "LICENSE",
       "sha256": "c301912653a8d8c99eab6212aa3aea8d164ea249d8ad53c941e0558a0a5ac1e3"
     }
+  },
+  {
+    "id": "colorama",
+    "split": "dev",
+    "path": "real_repos/colorama",
+    "task": "tasks/colorama.yaml",
+    "upstream": "https://github.com/tartley/colorama",
+    "commit": "3de9f013df4b470069d03d250224062e8cf15c49",
+    "upstream_version": "0.4.6",
+    "archive_file_count": 49,
+    "upstream_executable_paths": [],
+    "license": {
+      "name": "BSD-3-Clause",
+      "path": "LICENSE.txt",
+      "sha256": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318"
+    }
+  },
+  {
+    "id": "more_itertools",
+    "split": "dev",
+    "path": "real_repos/more_itertools",
+    "task": "tasks/more_itertools.yaml",
+    "upstream": "https://github.com/more-itertools/more-itertools",
+    "commit": "4998a257373f36e91edef7324572ed8df10f39d1",
+    "upstream_version": "10.5.0",
+    "archive_file_count": 37,
+    "upstream_executable_paths": [
+      "more_itertools/more.py"
+    ],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE",
+      "sha256": "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46"
+    }
+  },
+  {
+    "id": "itsdangerous",
+    "split": "holdout",
+    "path": "real_repos/itsdangerous",
+    "task": "tasks/itsdangerous.yaml",
+    "upstream": "https://github.com/pallets/itsdangerous",
+    "commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+    "upstream_version": "2.2.0",
+    "archive_file_count": 60,
+    "upstream_executable_paths": [
+      ".devcontainer/on-create-command.sh"
+    ],
+    "license": {
+      "name": "BSD-3-Clause",
+      "path": "LICENSE.txt",
+      "sha256": "63af09891b6be8ad1a4252ed43af0f4efba7fc948e228367bed7f3c5ae0b09d7"
+    }
+  },
+  {
+    "id": "click",
+    "split": "holdout",
+    "path": "real_repos/click",
+    "task": "tasks/click.yaml",
+    "upstream": "https://github.com/pallets/click",
+    "commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "upstream_version": "8.1.7",
+    "archive_file_count": 146,
+    "upstream_executable_paths": [],
+    "license": {
+      "name": "BSD-3-Clause",
+      "path": "LICENSE.rst",
+      "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+    }
   }
 ]
