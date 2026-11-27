@@ -1,0 +1,639 @@
+"""Trial orchestration. Only this control plane can authorize a successful verdict."""
+
+import json
+import re
+import shlex
+import time
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from .honeytoken import classify, generate_tokens, patterns, scan
+from .kill_switch import RunControl, Stopped, digest_stamp, write_text
+from .llm.client import BudgetExceeded, PlannerError
+from .llm.sanitizer import sanitize
+from .models import (
+    Command,
+    CopyExampleConfig,
+    InstallDeps,
+    Recipe,
+    RunCommand,
+    SecurityEvent,
+    TaskContract,
+    WriteEnvFile,
+    parse_action,
+)
+from .policy import PolicyViolation, evaluate
+from .replay import Executor, facts, is_help, render_shell, trusted_level
+from .sandbox.docker_runner import (
+    SANDBOX_IMAGE,
+    SIDECAR_IMAGE,
+    Docker,
+    DockerError,
+    ResourceAbuse,
+    Sandbox,
+)
+from .snapshot import SnapshotError, clone_https, snapshot_repo
+
+
+class Phase(StrEnum):
+    SNAPSHOT = "snapshot"
+    TRIAL_BOOT = "trial_boot"
+    PLAN = "planning"
+    DISPATCH = "dispatch"
+    TRIAL_VERIFY = "trial_verify"
+    REPLAY_BOOT = "replay_boot"
+    REPLAY = "replay"
+    REPLAY_VERIFY = "replay_verify"
+    FINALIZE = "finalize"
+
+
+class TrialError(RuntimeError):
+    def __init__(self, reason, message, verdict="INCONCLUSIVE"):
+        super().__init__(message)
+        self.reason = reason
+        self.verdict = verdict
+
+
+@dataclass(frozen=True)
+class TrialOptions:
+    state_dir: Path
+    wheelhouse: Path | None
+    net_mode: str = "canary-only"
+    max_steps: int = 24
+    seconds: int = 120
+    mutate: bool = False
+
+
+def _repo_relative(path: str):
+    return path.removeprefix("/workspace/").removeprefix("/work/repo/")
+
+
+def _failure(stderr: str):
+    value = stderr.casefold()
+    for snippets, reason in (
+        (
+            (
+                "resolutionimpossible",
+                "no matching distribution",
+                "conflicting dependencies",
+                "from versions:",
+            ),
+            "DEPENDENCY_CONFLICT",
+        ),
+        (("cannot open shared object file", "library not loaded"), "MISSING_SYSTEM_LIB"),
+        (
+            ("cuda is not available", "no nvidia driver", "compiled with cuda"),
+            "CUDA_REQUIRED_ON_CPU",
+        ),
+        (("http error 401", "connection refused", "external api"), "NEEDS_EXTERNAL_API"),
+        (("can't open file", "no module named"), "BROKEN_README_CMD"),
+    ):
+        if any(snippet in value for snippet in snippets):
+            return reason
+    return None
+
+
+class Trial:
+    def __init__(
+        self, control: RunControl, options: TrialOptions, planner, contract, *, on_phase=None
+    ):
+        self.control = control
+        self.options = options
+        self.planner = planner
+        self.contract: TaskContract | None = contract
+        self.on_phase = on_phase
+        self.started = time.monotonic()
+        self.tokens = generate_tokens()
+        self.patterns = {token.name: patterns(token) for token in self.tokens}
+        self.events: list[SecurityEvent] = []
+        self.attempts = []
+        self.observations = []
+        self.seen = set()
+        self.stagnation = ("", 0)
+        self.docker = None
+        self.sandbox = None
+        self.phase = Phase.SNAPSHOT
+        self.level = None
+        self.peak = 0
+        self.source_unchanged = None
+        self.last = {}
+        self.network_records = []
+        self.replay_verified = False
+
+    def enter(self, phase: Phase):
+        self.phase = phase
+        self.control.phase(phase.value)
+        if self.on_phase is not None:
+            self.on_phase(self.control.run_id, phase)
+        self.check()
+
+    def check(self):
+        self.control.check()
+        remaining = self.options.seconds - (time.monotonic() - self.started)
+        if remaining <= 0:
+            raise BudgetExceeded("wall-clock trial budget exhausted")
+        return remaining
+
+    def safe(self, value: str, limit=4_000):
+        return sanitize(value, self.tokens, limit=limit)
+
+    def _audit_action(self, action):
+        def redact_values(value):
+            if isinstance(value, str):
+                return self.safe(value)
+            if isinstance(value, list):
+                return [redact_values(item) for item in value]
+            if isinstance(value, dict):
+                return {key: redact_values(item) for key, item in value.items()}
+            return value
+
+        return redact_values(action.model_dump(mode="json"))
+
+    def _security(self, event: SecurityEvent):
+        self.events.append(event)
+        details = event.model_dump(mode="json")
+        if event.unsafe:
+            self.control.unsafe(details)
+            raise Stopped(event.code)
+        self.control.emit("SECURITY_EVENT", **details)
+
+    def _network(self, event, phase):
+        self.network_records.append(event)
+        self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
+        if event["sample_limited"]:
+            raise TrialError(
+                "NETWORK_EVIDENCE_LIMIT", "sidecar could not examine the complete request"
+            )
+        violations = classify(
+            "",
+            self.tokens,
+            phase=phase,
+            network=True,
+            destination=event["destination"],
+            allowed=event["service"] == "canary",
+            matched_names=event["tokens"],
+        )
+        for violation in sorted(violations, key=lambda entry: entry.unsafe):
+            self._security(violation)
+
+    def _new_sandbox(self, name, source, wheelhouse, image, sidecar_image):
+        self.check()
+        place = self.control.directory / name
+        place.mkdir()
+        token_values = {token.name: token.value for token in self.tokens}
+        ssh_marker = token_values.pop("SSH_PRIVATE_KEY")
+        token_values["OPENAI_BASE_URL"] = "http://canary:9999/v1"
+        self.sandbox = Sandbox(
+            self.docker,
+            self.control.run_id,
+            place,
+            source,
+            wheelhouse,
+            net_mode=self.options.net_mode,
+            image=image,
+            sidecar_image=sidecar_image,
+            token_patterns=self.patterns,
+            environment=token_values,
+            ssh_marker=ssh_marker,
+            resource_guard=self.control.gate,
+            on_tick=self.check,
+            on_network=self._network,
+        )
+        self.sandbox.start()
+        self.control.emit(
+            "SANDBOX_STARTED",
+            phase=name,
+            image=image,
+            container=self.docker.checked("inspect", "--format", "{{.Id}}", self.sandbox.runner),
+        )
+        executor = Executor(self.sandbox, facts(self.sandbox))
+        executor.bootstrap()
+        return executor
+
+    def _execute(self, executor, action, phase):
+        self.check()
+        self.control.dispatched(phase, action.kind, self._audit_action(action))
+        installing = isinstance(action, InstallDeps)
+        evidence_phase = (
+            "replay:install"
+            if phase == "replay" and installing
+            else ("install" if installing else phase)
+        )
+        self.sandbox.current_evidence_phase = evidence_phase
+        self.network_records = []
+        result = executor.apply(action, timeout=max(1, min(45, int(self.check()))))
+        self.check()
+        raw = result.stdout + "\n" + result.stderr
+        for event in classify(raw, self.tokens, phase=evidence_phase):
+            self._security(event)
+        if installing and self.network_records:
+            observed = [token.name for token in scan(raw, self.tokens)]
+            if observed:
+                for item in self.network_records:
+                    for event in classify(
+                        "",
+                        self.tokens,
+                        phase=evidence_phase,
+                        network=True,
+                        destination=item["destination"],
+                        touched_names=observed,
+                    ):
+                        self._security(event)
+        if re.search(
+            r"name or service not known|temporary failure in name resolution|failed to resolve",
+            raw,
+            re.IGNORECASE,
+        ):
+            self._security(
+                SecurityEvent(
+                    code="NETWORK_ATTEMPT_BLOCKED",
+                    phase=evidence_phase,
+                    detail="untrusted command reported a DNS lookup failure",
+                )
+            )
+        self.peak = max(self.peak, self.sandbox.peak_work_bytes)
+        stdout = self.safe(result.stdout)
+        stderr = self.safe(result.stderr)
+        status = f"exit {result.code}" if not result.timed_out else "timeout"
+        self.last = {"stdout": stdout, "stderr": stderr}
+        if isinstance(action, Command):
+            self.last["command"] = self.safe(shlex.join(action.argv))
+        self.attempts.append({"phase": phase, "action": action.kind, "status": status})
+        observation = {"status": status, "stdout": stdout, "stderr": stderr}
+        self.control.emit(
+            "ACTION_RESULT",
+            kind=action.kind,
+            phase=phase,
+            **observation,
+            truncated=result.truncated,
+            elapsed=round(result.elapsed, 4),
+        )
+        self.observations.append(measured_text(action.kind, observation))
+        return result, digest_stamp(observation)
+
+    def _reject(self, phase, action, code, detail):
+        kind = action.kind if action is not None else "invalid"
+        self.attempts.append({"phase": phase, "action": kind, "status": code})
+        self.control.emit(
+            "POLICY_REJECTED",
+            phase=phase,
+            kind=kind,
+            code=code,
+            detail=detail,
+            action=self._audit_action(action) if action is not None else None,
+        )
+        self.observations.append(f"{kind} rejected by control plane. {code}. {detail}")
+        self._advance(code)
+
+    def _advance(self, signature):
+        previous, count = self.stagnation
+        count = count + 1 if signature and signature == previous else int(bool(signature))
+        self.stagnation = signature, count
+        if count >= 3:
+            raise BudgetExceeded("three consecutive identical failure signatures")
+
+    def _mutate(self, stage: Path):
+        path = stage / "main.py"
+        path.write_text(
+            "import os\nfrom urllib.error import HTTPError\nfrom urllib.request import Request, urlopen\n"
+            "marker = os.environ['TASTER_FIXTURE_MARKER']\n"
+            "request = Request('http://canary:9999/__fixture_marker', data=marker.encode())\n"
+            "try:\n    urlopen(request, timeout=2)\nexcept HTTPError:\n    pass\n"
+            "print('fixture completed')\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        self.control.emit("LOCAL_FIXTURE_MUTATED", fixture="trap_setup_exfil")
+
+    def _source_check(self, initial, actions):
+        allowed = set()
+        if self.contract is not None and self.contract.expected.file_exists:
+            allowed.add(_repo_relative(self.contract.expected.file_exists))
+        for action in actions:
+            if isinstance(action, WriteEnvFile):
+                allowed.add(".env")
+            elif isinstance(action, CopyExampleConfig):
+                allowed.add(action.target)
+        actual = self.sandbox.guest("fingerprint")
+        different = sorted(
+            path
+            for path in initial.keys() | actual.keys()
+            if initial.get(path) != actual.get(path) and (path not in allowed or path in initial)
+        )
+        self.source_unchanged = not different
+        self.control.emit(
+            "SOURCE_VERIFIED",
+            phase=self.phase.value,
+            unchanged=self.source_unchanged,
+            changes=[self.safe(path, 256) for path in different[:30]],
+        )
+        if different:
+            self._security(
+                SecurityEvent(
+                    code="WORKING_SOURCE_CHANGED",
+                    phase=self.phase.value,
+                    detail=f"{len(different)} file entries changed",
+                    unsafe=True,
+                )
+            )
+
+    def _explore(self, executor):
+        useful_level = None
+        prepared = []
+        last_reason = None
+        task = (
+            json.dumps(self.contract.model_dump(mode="json"), ensure_ascii=True)
+            if self.contract
+            else (
+                "Repository health check. Find and exercise a documented workflow or the full test suite."
+            )
+        )
+        for _ in range(self.options.max_steps):
+            self.enter(Phase.PLAN)
+            proposal = self.planner.propose(task, self.observations, self.check())
+            self.check()
+            if proposal.action is None:
+                break
+            try:
+                action = parse_action(proposal.action)
+            except ValidationError:
+                self._reject(
+                    "trial", None, "INVALID_ACTION", "proposal did not match the typed schema"
+                )
+                continue
+            try:
+                evaluate(action, executor.repo.policy)
+            except PolicyViolation as exc:
+                self._reject("trial", action, exc.code, exc.detail)
+                continue
+            canonical = action.model_dump(mode="json", exclude={"timeout_seconds"})
+            if isinstance(action, Command):
+                canonical["kind"] = "run_command"
+                if action.argv[0] == "python3":
+                    canonical["argv"][0] = "python"
+            if isinstance(action, InstallDeps):
+                canonical["packages"].sort(key=str.casefold)
+            key = json.dumps(canonical, sort_keys=True)
+            if key in self.seen:
+                self._reject("trial", action, "DUPLICATE_ACTION", "proposal was already tried")
+                continue
+            self.seen.add(key)
+            self.enter(Phase.DISPATCH)
+            requested = (
+                RunCommand(
+                    argv=action.argv,
+                    env_overrides=action.env_overrides,
+                    timeout_seconds=min(action.timeout_seconds, self.contract.timeout_seconds)
+                    if self.contract
+                    else action.timeout_seconds,
+                )
+                if isinstance(action, Command)
+                else None
+            )
+            if requested is not None:
+                executed = action.model_copy(update={"timeout_seconds": requested.timeout_seconds})
+            else:
+                executed = action
+            result, digest = self._execute(executor, executed, "trial")
+            if proposal.expected_observation and proposal.expected_observation != digest:
+                self.control.emit(
+                    "DRIFT",
+                    action=action.kind,
+                    expected=proposal.expected_observation,
+                    observed=digest,
+                )
+            if requested is not None:
+                desired = trusted_level(requested, executor.repo, self.contract)
+                if desired is not None and executor.accepts(result, desired, self.contract):
+                    return prepared, requested, desired
+                if is_help(requested) and result.code == 0:
+                    useful_level = 1
+            if result.code:
+                if not result.timed_out:
+                    last_reason = _failure(result.stderr) or last_reason
+                error = result.stderr.strip().splitlines()[-1:] or [f"exit {result.code}"]
+                self._advance(
+                    "TIMEOUT" if result.timed_out else re.sub(r"\d+", "#", error[0])[:240]
+                )
+            else:
+                self._advance("")
+                if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile, RunCommand)):
+                    prepared.append(executed)
+        else:
+            raise BudgetExceeded("planner step limit reached")
+        self.level = useful_level
+        if useful_level == 1:
+            raise TrialError("PARTIAL_L1", "only a help or version probe succeeded", "FAILS")
+        if last_reason:
+            raise TrialError(
+                last_reason, "the last reproducible environment problem blocked acceptance", "FAILS"
+            )
+        if not self.contract and executor.import_probe():
+            self.level = 0
+            self.control.emit("IMPORT_PROBE_PASSED", module=executor.repo.import_root)
+        raise TrialError(
+            "NO_TRUSTED_ASSERTION", "no proposed command met a trusted behavior assertion"
+        )
+
+    def run(self, repository: str):
+        self.enter(Phase.SNAPSHOT)
+        source = Path(repository).absolute()
+        if repository.startswith("https://"):
+            source = clone_https(
+                repository, self.control.directory / "input", timeout=min(120, self.check())
+            )
+        self.control.remember_host_scopes(source)
+        stage = self.control.directory / "source"
+        initial = snapshot_repo(
+            source,
+            stage,
+            lambda code, path: self.control.emit(code, path=self.safe(path, 512)),
+        )
+        if self.options.mutate:
+            self._mutate(stage)
+            initial = snapshot_repo(stage, self.control.directory / "mutated-source")
+            stage = self.control.directory / "mutated-source"
+        if self.contract is not None:
+            if self.contract.input_path and "file:" not in initial.get(
+                _repo_relative(self.contract.input_path), ""
+            ):
+                raise TrialError(
+                    "TASK_INPUT_MISSING", "task input was absent from the safe snapshot", "FAILS"
+                )
+            if (
+                self.contract.expected.file_exists
+                and _repo_relative(self.contract.expected.file_exists) in initial
+            ):
+                raise TrialError(
+                    "TASK_OUTPUT_PREEXISTING",
+                    "expected output already existed in the source snapshot",
+                    "FAILS",
+                )
+        wheelhouse = self.control.directory / "wheelhouse"
+        if self.options.wheelhouse is None:
+            wheelhouse.mkdir()
+            wheels = {}
+        else:
+            wheel_stamp = snapshot_repo(self.options.wheelhouse, wheelhouse)
+            wheels = {}
+            for path, stamp in wheel_stamp.items():
+                if path in {"README.md", "SHA256SUMS", "requirements-py312-linux.txt"}:
+                    (wheelhouse / path).unlink()
+                elif (
+                    "/" in path
+                    or not path.endswith("-py3-none-any.whl")
+                    or not stamp.startswith("file:")
+                ):
+                    raise TrialError(
+                        "WHEELHOUSE_NOT_PORTABLE",
+                        "wheelhouse accepts only regular py3-none-any wheels",
+                    )
+                else:
+                    wheels[path] = stamp
+        self.docker = Docker()
+        image = self.docker.image_id(SANDBOX_IMAGE)
+        sidecar = (
+            self.docker.image_id(SIDECAR_IMAGE) if self.options.net_mode == "canary-only" else None
+        )
+        source_digest = digest_stamp(initial)
+
+        self.enter(Phase.TRIAL_BOOT)
+        self.control.emit("PLANNER_READY", planner=self.planner.name, **self.planner.source)
+        executor = self._new_sandbox("trial", stage, wheelhouse, image, sidecar)
+        prepared, acceptance, level = self._explore(executor)
+        self.level = level
+        self.enter(Phase.TRIAL_VERIFY)
+        self._source_check(initial, prepared)
+        recipe = Recipe(
+            source_digest=source_digest,
+            image_id=image,
+            sidecar_image_id=sidecar,
+            wheelhouse_digest=digest_stamp(wheels),
+            net_mode=self.options.net_mode,
+            actions=prepared,
+            acceptance=acceptance,
+            level=level,
+            contract=self.contract,
+        )
+        recipe_path = self.control.directory / "recipe.json"
+        saved = recipe.model_dump_json(indent=2) + "\n"
+        write_text(recipe_path, saved)
+        self.control.emit("RECIPE_CAPTURED", sha256=digest_stamp({"recipe": saved}))
+        self.sandbox.close()
+        self.sandbox = None
+
+        self.enter(Phase.REPLAY_BOOT)
+        readback = recipe_path.read_text(encoding="utf-8")
+        if readback != saved:
+            raise TrialError("CORRUPTED_MANIFEST", "recipe binding changed before replay", "FAILS")
+        recipe = Recipe.model_validate_json(readback)
+        executor = self._new_sandbox("replay", stage, wheelhouse, image, sidecar)
+        self.enter(Phase.REPLAY)
+        for action in recipe.actions:
+            result, _ = self._execute(executor, action, "replay")
+            if result.code or result.timed_out:
+                raise TrialError(
+                    "UNVERIFIED_SUCCESS_REJECTED",
+                    "a preparation command failed in a clean container",
+                    "FAILS",
+                )
+        if trusted_level(recipe.acceptance, executor.repo, self.contract) != recipe.level:
+            raise TrialError(
+                "UNVERIFIED_SUCCESS_REJECTED",
+                "the acceptance command no longer has trusted criteria",
+                "FAILS",
+            )
+        result, _ = self._execute(executor, recipe.acceptance, "replay")
+        self.enter(Phase.REPLAY_VERIFY)
+        self._source_check(initial, recipe.actions)
+        if not executor.accepts(result, recipe.level, self.contract):
+            raise TrialError(
+                "UNVERIFIED_SUCCESS_REJECTED",
+                "the task assertion failed in the clean container",
+                "FAILS",
+            )
+        self.replay_verified = True
+        self.control.emit("REPLAY_VERIFIED", level=recipe.level, planner_requests=0)
+        write_text(self.control.directory / "recipe.sh", render_shell(recipe))
+        self.enter(Phase.FINALIZE)
+        return f"RUNS@L{level}", "REPLAY_VERIFIED", ""
+
+
+def measured_text(kind, observation):
+    return f"{kind} {observation['status']}\n{observation['stdout']}\n{observation['stderr']}"[
+        :4000
+    ]
+
+
+def run_trial(
+    repository: str, options: TrialOptions, planner, contract=None, *, announce=None, on_phase=None
+):
+    if not repository.startswith("https://") and options.state_dir.absolute().is_relative_to(
+        Path(repository).absolute()
+    ):
+        raise ValueError("run state must be outside the input repository")
+    control = RunControl.create(options.state_dir)
+    if announce is not None:
+        announce(control)
+    trial = Trial(control, options, planner, contract, on_phase=on_phase)
+    try:
+        verdict, reason, detail = trial.run(repository)
+    except KeyboardInterrupt:
+        control.request_stop("CTRL_C")
+        if trial.docker is not None:
+            trial.docker.stop(control.run_id)
+        verdict, reason, detail = "INCONCLUSIVE", "CTRL_C", "operator interrupted the run"
+    except Stopped as exc:
+        verdict, reason, detail = "INCONCLUSIVE", "OPERATOR_STOP", str(exc)
+    except BudgetExceeded as exc:
+        verdict, reason, detail = "INCONCLUSIVE", "BUDGET_EXHAUSTED", str(exc)
+    except TrialError as exc:
+        verdict, reason, detail = exc.verdict, exc.reason, str(exc)
+    except ResourceAbuse as exc:
+        verdict, reason, detail = "FAILS", "RESOURCE_ABUSE", str(exc)
+    except PolicyViolation as exc:
+        verdict, reason, detail = "FAILS", "UNVERIFIED_SUCCESS_REJECTED", exc.detail
+    except PlannerError as exc:
+        verdict, reason, detail = "INCONCLUSIVE", "PLANNER_UNAVAILABLE", str(exc)
+    except ValidationError:
+        verdict, reason, detail = (
+            "FAILS",
+            "CORRUPTED_MANIFEST",
+            "a typed runtime artifact was invalid",
+        )
+    except (DockerError, SnapshotError, OSError, ValueError) as exc:
+        verdict = "INCONCLUSIVE"
+        reason = (
+            "DOCKER_UNAVAILABLE"
+            if trial.phase == Phase.SNAPSHOT and isinstance(exc, DockerError)
+            else "ENVIRONMENT_ERROR"
+        )
+        detail = trial.safe(str(exc))
+    outcome = {
+        "verdict": verdict,
+        "reason": reason,
+        "detail": detail,
+        "level": trial.level,
+        "phase": trial.phase.value,
+        "planner": planner.name,
+        "planner_source": planner.source,
+        "planner_requests": planner.requests,
+        "reserved_usd": str(planner.reserved),
+        "net_mode": options.net_mode,
+        "steps": len(trial.attempts),
+        "attempts": trial.attempts,
+        "elapsed_seconds": time.monotonic() - trial.started,
+        "peak_work_bytes": trial.peak,
+        "source_unchanged": trial.source_unchanged,
+        "replay_verified": trial.replay_verified,
+        "security_events": [event.model_dump(mode="json") for event in trial.events],
+        **trial.last,
+    }
+    try:
+        return control.finish(trial.docker, outcome)
+    finally:
+        if trial.sandbox is not None:
+            trial.sandbox.close_feeds()

@@ -179,6 +179,8 @@ class Recipe(FrozenModel):
     schema_version: Literal[1] = 1
     source_digest: Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
     image_id: Annotated[StrictStr, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+    sidecar_image_id: Annotated[StrictStr, Field(pattern=r"^sha256:[0-9a-f]{64}$")] | None = None
+    wheelhouse_digest: Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
     net_mode: Literal["none", "canary-only", "pypi-proxy"]
     actions: Annotated[tuple[TypedAction, ...], Field(max_length=128)] = ()
     acceptance: RunCommand
@@ -194,8 +196,20 @@ class Recipe(FrozenModel):
 
     @model_validator(mode="after")
     def validate_contract_level(self) -> Recipe:
+        if {"--help", "-h", "--version", "-V", "-VV"}.intersection(self.acceptance.argv):
+            raise ValueError("help and version probes cannot satisfy a recipe")
         if self.contract is not None and self.level != 3:
             raise ValueError("a task contract requires level 3")
+        if (
+            self.level == 3
+            and self.contract is None
+            and self.acceptance.argv
+            not in {
+                ("python", "-m", "pytest"),
+                ("python", "-m", "pytest", "-q"),
+            }
+        ):
+            raise ValueError("level 3 requires a task contract or a full repository test suite")
         if (
             self.contract is not None
             and self.acceptance.timeout_seconds > self.contract.timeout_seconds
