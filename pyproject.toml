@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taster-trial"
+version = "0.1.0"
+description = "Trial unfamiliar Python repositories and independently replay the recipe"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+dependencies = ["pydantic>=2.10,<3", "PyYAML>=6,<7", "packaging>=24,<27"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+taster = "taster.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["docker: requires a reachable Linux Docker daemon and the Taster images"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
