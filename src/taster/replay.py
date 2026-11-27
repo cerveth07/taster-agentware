@@ -45,6 +45,13 @@ HELP = frozenset({"--help", "-h", "--version", "-V", "-VV"})
 TEST_SUITES = {("python", "-m", "pytest"), ("python", "-m", "pytest", "-q")}
 
 
+def _pip_argv(net_mode):
+    if net_mode == "pypi-proxy":
+        index = PIP.index("--no-index")
+        return (*PIP[:index], "--index-url", "https://pypi.org/simple", *PIP[index + 1 :])
+    return PIP
+
+
 @dataclass(frozen=True)
 class RepoFacts:
     policy: PolicyContext
@@ -53,6 +60,7 @@ class RepoFacts:
     import_root: str | None
     has_package: bool
     has_tests: bool
+    documented_options: tuple[str, ...] = ()
 
 
 def _setup_keywords(source):
@@ -137,8 +145,12 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         ),
         "",
     )
+    document = text(readme)
+    options = tuple(
+        dict.fromkeys(re.findall(r"(?<![\w-])--[A-Za-z][A-Za-z0-9-]{1,47}\b", document))
+    )
     commands = []
-    for line in text(readme).splitlines():
+    for line in document.splitlines():
         line = line.strip().removeprefix("$ ").strip()
         if not line or not line.startswith(("python ", "python3 ", "pytest", "pip ", *entrypoints)):
             continue
@@ -177,6 +189,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         import_root,
         "setup.py" in root or "pyproject.toml" in root,
         has_tests,
+        options[:48],
     )
 
 
@@ -229,17 +242,18 @@ class Executor:
         return self.command(action, timeout)
 
     def install(self, packages, timeout):
+        pip = _pip_argv(self.sandbox.net_mode)
         names = tuple(item for item in packages if item != ".")
         if names:
-            result = self.sandbox.exec((*PIP, *names), timeout=timeout, cwd="/work")
+            result = self.sandbox.exec((*pip, *names), timeout=timeout, cwd="/work")
             if result.code or "." not in packages:
                 return result
-        tools = self.sandbox.exec((*PIP, "setuptools", "wheel"), timeout=timeout, cwd="/work")
+        tools = self.sandbox.exec((*pip, "setuptools", "wheel"), timeout=timeout, cwd="/work")
         if tools.code:
             return tools
         self.sandbox.guest("prepare-build")
         return self.sandbox.exec(
-            (*PIP, "--no-deps", "--no-build-isolation", "/work/build"), timeout=timeout, cwd="/work"
+            (*pip, "--no-deps", "--no-build-isolation", "/work/build"), timeout=timeout, cwd="/work"
         )
 
     def command(self, action: Command, timeout: int):
@@ -313,6 +327,7 @@ def _render_command(command):
 
 
 def render_shell(recipe: Recipe) -> str:
+    pip = _pip_argv(recipe.net_mode)
     lines = [
         "#!/usr/bin/env bash",
         "set -euo pipefail",
@@ -325,15 +340,15 @@ def render_shell(recipe: Recipe) -> str:
         if isinstance(action, InstallDeps):
             names = tuple(item for item in action.packages if item != ".")
             if names:
-                lines.append(shlex.join((*PIP, *names)))
+                lines.append(shlex.join((*pip, *names)))
             if "." in action.packages:
                 lines.extend(
                     [
-                        shlex.join((*PIP, "setuptools", "wheel")),
+                        shlex.join((*pip, "setuptools", "wheel")),
                         shlex.join(
                             (SYSTEM_PYTHON, "-I", "/opt/taster/guest.py", "prepare-build", "[]")
                         ),
-                        shlex.join((*PIP, "--no-deps", "--no-build-isolation", "/work/build")),
+                        shlex.join((*pip, "--no-deps", "--no-build-isolation", "/work/build")),
                     ]
                 )
         elif isinstance(action, (WriteEnvFile, CopyExampleConfig)):

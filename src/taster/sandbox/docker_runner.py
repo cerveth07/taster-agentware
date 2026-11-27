@@ -1,6 +1,7 @@
 """The host-side Docker boundary. Repository programs run only through docker exec."""
 
 import json
+import os
 import queue
 import re
 import shutil
@@ -17,6 +18,7 @@ from uuid import uuid4
 BASE = "python:3.12-slim"
 SANDBOX_IMAGE = "taster-sandbox:local"
 SIDECAR_IMAGE = "taster-sidecar:local"
+NETWORK_MODES = ("canary-only", "none", "pypi-proxy")
 RUN_ID = re.compile(r"[a-f0-9]{16}\Z")
 CAPTURE_LIMIT = 40_000
 WORK_LIMIT = 192 * 1024**2
@@ -44,6 +46,8 @@ HARDEN = (
     "max-size=10m",
     "--log-opt",
     "max-file=2",
+)
+LOCAL_DNS = (
     "--dns",
     "127.0.0.1",
     "--dns-option",
@@ -71,13 +75,17 @@ def parse_sidecar_event(line: str, service: str):
         raise DockerError("Malformed sidecar evidence") from exc
     if event == {"ready": service}:
         return None
+    fields = {"seq", "service", "destination", "tokens", "sample_limited"}
+    if service == "proxy":
+        fields.add("allowed")
     if (
         not isinstance(event, dict)
-        or set(event) != {"seq", "service", "destination", "tokens", "sample_limited"}
+        or set(event) != fields
         or event["service"] != service
         or type(event["seq"]) is not int
         or event["seq"] < 1
         or type(event["sample_limited"]) is not bool
+        or (service == "proxy" and type(event["allowed"]) is not bool)
         or not isinstance(event["tokens"], list)
         or any(
             token not in ("OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER")
@@ -199,6 +207,25 @@ class Docker:
             raise DockerError(f"Unexpected Docker image ID for {name}")
         return result
 
+    def pin_image(self, run_id: str, role: str, source: str):
+        _labels(run_id)
+        if role not in {"sandbox", "sidecar"}:
+            raise ValueError("unknown run image role")
+        pin = f"taster-run-image:{run_id}-{role}"
+        for _ in range(3):
+            image = self.image_id(source)
+            tagged = self.run("image", "tag", image, pin)
+            if tagged.code == 0:
+                return image
+        _check(tagged, "docker image tag")
+
+    def release_images(self, run_id: str):
+        _labels(run_id)
+        for role in ("sandbox", "sidecar"):
+            pin = f"taster-run-image:{run_id}-{role}"
+            if self.run("image", "inspect", pin, limit=4096).code == 0:
+                self.checked("image", "rm", "--no-prune", pin)
+
     def resources(self, run_id: str, kind: str, running: bool = False) -> list[str]:
         _labels(run_id)
         filters = (
@@ -215,9 +242,12 @@ class Docker:
         if not ids:
             return
         result = self.run("kill", *ids)
-        if self.resources(run_id, "container", running=True):
-            _check(result, "docker kill")
-            raise DockerError("Labeled containers were still running after docker kill")
+        deadline = time.monotonic() + 0.25
+        while self.resources(run_id, "container", running=True):
+            if time.monotonic() >= deadline:
+                _check(result, "docker kill")
+                raise DockerError("Labeled containers were still running after docker kill")
+            time.sleep(0.025)
 
     def clean(self, run_id: str):
         for kind, flags in (("container", ("--force",)), ("network", ()), ("volume", ("--force",))):
@@ -293,6 +323,7 @@ class Sandbox:
         resource_guard: Callable = nullcontext,
         on_tick: Callable | None = None,
         on_network: Callable | None = None,
+        proxy_resolver: str | None = None,
     ):
         self.docker = docker
         self.run_id = run_id
@@ -300,6 +331,13 @@ class Sandbox:
         self.source = source
         self.wheelhouse = wheelhouse
         self.net_mode = net_mode
+        self.proxy_resolver = proxy_resolver or (
+            os.environ.get("TASTER_PROXY_RESOLVER", "system")
+            if net_mode == "pypi-proxy"
+            else "system"
+        )
+        if self.proxy_resolver not in {"system", "google-doh"}:
+            raise ValueError("TASTER_PROXY_RESOLVER must be system or google-doh")
         self.image = image
         self.sidecar_image = sidecar_image
         self.token_patterns = token_patterns or {}
@@ -311,6 +349,7 @@ class Sandbox:
         self.labels = _labels(run_id)
         self.runner = f"taster_work_{run_id}"
         self.network = f"taster_net_{run_id}"
+        self.egress_network = f"taster_egress_{run_id}"
         self.sidecars: dict[str, int] = {}
         self.feeds: dict[str, SidecarFeed] = {}
         self.current_evidence_phase = "setup"
@@ -323,9 +362,10 @@ class Sandbox:
             return self.docker.checked(*args)
 
     def start(self):
-        if self.net_mode not in {"none", "canary-only"}:
+        if self.net_mode not in NETWORK_MODES:
             raise DockerError(f"Unsupported network mode: {self.net_mode}")
-        if self.net_mode == "canary-only":
+        proxy = "proxy" if self.net_mode == "pypi-proxy" else "sinkhole"
+        if self.net_mode != "none":
             self._create(
                 "network",
                 "create",
@@ -339,16 +379,18 @@ class Sandbox:
             )
             config = self.workspace / "patterns.json"
             config.write_text(json.dumps(self.token_patterns), encoding="utf-8")
-            for service in ("canary", "sinkhole"):
+            if proxy == "proxy":
+                self._create("network", "create", *self.labels, self.egress_network)
+            for service in ("canary", proxy):
                 self._start_sidecar(service, config)
         environment = dict(self.environment)
-        if self.net_mode == "canary-only":
+        if self.net_mode != "none":
             environment.update(
                 {
-                    "HTTP_PROXY": "http://sinkhole:8888",
-                    "HTTPS_PROXY": "http://sinkhole:8888",
-                    "ALL_PROXY": "http://sinkhole:8888",
-                    "NO_PROXY": "canary,sinkhole",
+                    "HTTP_PROXY": f"http://{proxy}:8888",
+                    "HTTPS_PROXY": f"http://{proxy}:8888",
+                    "ALL_PROXY": f"http://{proxy}:8888",
+                    "NO_PROXY": f"canary,{proxy}",
                 }
             )
             environment.update(
@@ -372,8 +414,9 @@ class Sandbox:
             *self.labels,
             *HARDEN,
             *NO_CLIENT_PROXIES,
+            *LOCAL_DNS,
             "--network",
-            self.network if self.net_mode == "canary-only" else "none",
+            self.network if self.net_mode != "none" else "none",
             "--tmpfs",
             _tmpfs("/work", "224m", enable_exec=True),
             "--tmpfs",
@@ -393,8 +436,20 @@ class Sandbox:
 
     def _start_sidecar(self, service: str, config: Path):
         if self.sidecar_image is None:
-            raise DockerError("The sidecar image must be provided in canary-only mode")
+            raise DockerError("A sidecar image is required for this network mode")
         name = f"taster_{service}_{self.run_id}"
+        proxy = service == "proxy"
+        command = ("-I", "/opt/taster/pypi_proxy.py") if proxy else (service,)
+        options = (
+            (
+                "--entrypoint",
+                "/usr/local/bin/python",
+                "--env",
+                f"TASTER_PROXY_RESOLVER={self.proxy_resolver}",
+            )
+            if proxy
+            else LOCAL_DNS
+        )
         self._create(
             "create",
             "--pull",
@@ -404,6 +459,7 @@ class Sandbox:
             *self.labels,
             *HARDEN,
             *NO_CLIENT_PROXIES,
+            *options,
             "--network",
             self.network,
             "--network-alias",
@@ -411,8 +467,10 @@ class Sandbox:
             "--mount",
             _mount(config, "/etc/taster/patterns.json"),
             self.sidecar_image,
-            service,
+            *command,
         )
+        if proxy:
+            self._create("network", "connect", self.egress_network, name)
         self._create("start", name)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
@@ -540,8 +598,6 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
     if docker.checked("info", "--format", "{{.OSType}}") != "linux":
         raise DockerError("Taster needs a Linux Docker daemon")
     base_id = docker.image_id(BASE)
-    image = docker.image_id(SANDBOX_IMAGE)
-    sidecar = docker.image_id(SIDECAR_IMAGE)
     with TemporaryDirectory(prefix="taster-doctor-", dir=workdir) as directory:
         place = Path(directory)
         source = place / "source"
@@ -549,21 +605,25 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
         wheelhouse = place / "wheelhouse"
         wheelhouse.mkdir()
         run_id = uuid4().hex[:16]
-        sandbox = Sandbox(
-            docker,
-            run_id,
-            place,
-            source,
-            wheelhouse,
-            net_mode=network,
-            image=image,
-            sidecar_image=sidecar,
-        )
+        sandbox = None
         try:
+            image = docker.pin_image(run_id, "sandbox", SANDBOX_IMAGE)
+            sidecar = docker.pin_image(run_id, "sidecar", SIDECAR_IMAGE)
+            sandbox = Sandbox(
+                docker,
+                run_id,
+                place,
+                source,
+                wheelhouse,
+                net_mode=network,
+                image=image,
+                sidecar_image=sidecar,
+            )
             sandbox.start()
             dns = (
                 "import socket, sys\n"
-                "if sys.argv[1] == 'canary-only': socket.getaddrinfo('canary', 9999)\n"
+                "if sys.argv[1] != 'none': socket.getaddrinfo('canary', 9999)\n"
+                "if sys.argv[1] == 'pypi-proxy': socket.getaddrinfo('proxy', 8888)\n"
                 "try: socket.getaddrinfo('example.com', 443)\n"
                 "except socket.gaierror: print('external DNS blocked')\n"
                 "else: sys.exit('external DNS unexpectedly resolved')\n"
@@ -574,7 +634,11 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
             if docker.resources(run_id, "container", running=True):
                 raise DockerError("Doctor observed a container running after stop")
         finally:
-            sandbox.close()
+            try:
+                if sandbox is not None:
+                    sandbox.close()
+            finally:
+                docker.release_images(run_id)
         if any(docker.resources(run_id, k) for k in ("container", "network", "volume")):
             raise DockerError("Doctor observed residual Docker resources")
     return {"docker": "Linux", "base": base_id, "sandbox": image, "dns": probe.stdout.strip()}

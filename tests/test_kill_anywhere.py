@@ -288,3 +288,60 @@ def test_audit_damage_does_not_prevent_physical_stop(tmp_path: Path):
             (tmp_path / "release").touch()
             if operator.poll() is None:
                 operator.terminate()
+
+
+def test_watch_k_stops_from_the_terminal(tmp_path: Path):
+    pty = pytest.importorskip("pty")
+    pytest.importorskip("rich")
+    import select
+    import termios
+
+    create_fixture(tmp_path)
+    runs = tmp_path / "runs"
+    with subprocess.Popen(
+        [sys.executable, "-c", HARNESS, str(tmp_path), Phase.PLAN.value],
+        env=process_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as operator:
+        try:
+            await_path(tmp_path / "paused", operator)
+            run_id = (tmp_path / "paused").read_text(encoding="utf-8").strip()
+            master, slave = pty.openpty()
+            termios.tcsetwinsize(slave, (36, 110))
+            try:
+                with subprocess.Popen(
+                    [*CLI, "watch", run_id, "--state-dir", str(runs)],
+                    env=process_env({"TERM": "xterm-256color", "COLUMNS": "110"}),
+                    stdin=slave,
+                    stdout=slave,
+                    stderr=slave,
+                ) as watcher:
+                    try:
+                        screen = b""
+                        deadline = time.monotonic() + 10
+                        while b"Stop run" not in screen and time.monotonic() < deadline:
+                            if select.select([master], [], [], 0.2)[0]:
+                                screen += os.read(master, 16_384)
+                        assert b"RECORDED" in screen
+                        assert b"Stop run" in screen
+                        os.write(master, b"K")
+                        deadline = time.monotonic() + 20
+                        while watcher.poll() is None and time.monotonic() < deadline:
+                            if select.select([master], [], [], 0.2)[0]:
+                                os.read(master, 16_384)
+                        assert watcher.poll() == 0
+                        assert_stopped(runs, run_id)
+                    finally:
+                        if watcher.poll() is None:
+                            watcher.terminate()
+            finally:
+                os.close(slave)
+                os.close(master)
+            (tmp_path / "release").touch()
+            operator.communicate(timeout=15)
+        finally:
+            (tmp_path / "release").touch()
+            if operator.poll() is None:
+                operator.terminate()

@@ -8,6 +8,7 @@ from taster.sandbox.docker_runner import (
     SANDBOX_IMAGE,
     SIDECAR_IMAGE,
     Docker,
+    ResourceAbuse,
     Sandbox,
     doctor,
 )
@@ -20,7 +21,7 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize("mode", ["canary-only", "none"])
+@pytest.mark.parametrize("mode", ["canary-only", "none", "pypi-proxy"])
 def test_doctor_exercises_real_docker_lifecycle_and_dns(tmp_path: Path, mode: str):
     assert doctor(tmp_path, network=mode)["dns"] == "external DNS blocked"
 
@@ -82,8 +83,35 @@ def test_container_mounts_proxy_limits_timeout_and_cleanup(tmp_path: Path):
         ]
         result = sandbox.exec(("sleep", "30"), timeout=1)
         assert result.timed_out
+        with pytest.raises(ResourceAbuse, match="left running processes"):
+            sandbox.exec(
+                (
+                    "python",
+                    "-Ic",
+                    "import subprocess,time\nsubprocess.Popen(['sleep','15'],start_new_session=True)\ntime.sleep(15)",
+                ),
+                timeout=1,
+            )
         docker.stop(run_id)
         assert not docker.resources(run_id, "container", running=True)
     finally:
         sandbox.close()
     assert not any(docker.resources(run_id, kind) for kind in ("container", "network", "volume"))
+
+
+def test_image_keeps_its_id_when_the_build_tag_changes():
+    docker = Docker()
+    run_id = uuid4().hex[:16]
+    alias = f"taster-test-build:{run_id}"
+    first_id = docker.image_id(SANDBOX_IMAGE)
+    second_id = docker.image_id(SIDECAR_IMAGE)
+    assert first_id != second_id
+    try:
+        docker.checked("image", "tag", first_id, alias)
+        assert docker.pin_image(run_id, "sandbox", alias) == first_id
+        docker.checked("image", "tag", second_id, alias)
+        assert docker.image_id(alias) == second_id
+        assert docker.image_id(f"taster-run-image:{run_id}-sandbox") == first_id
+    finally:
+        docker.release_images(run_id)
+        docker.checked("image", "rm", "--no-prune", alias)

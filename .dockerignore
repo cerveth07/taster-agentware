@@ -4,5 +4,6 @@
 !src/taster/sandbox/
 !src/taster/sandbox/guest.py
 !src/taster/sandbox/sidecar_server.py
+!src/taster/sandbox/pypi_proxy.py
 !Dockerfile.sandbox
 !Dockerfile.sidecar

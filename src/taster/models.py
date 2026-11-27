@@ -182,6 +182,7 @@ class Recipe(FrozenModel):
     sidecar_image_id: Annotated[StrictStr, Field(pattern=r"^sha256:[0-9a-f]{64}$")] | None = None
     wheelhouse_digest: Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
     net_mode: Literal["none", "canary-only", "pypi-proxy"]
+    proxy_resolver: Literal["system", "google-doh"] = "system"
     actions: Annotated[tuple[TypedAction, ...], Field(max_length=128)] = ()
     acceptance: RunCommand
     level: Literal[2, 3]

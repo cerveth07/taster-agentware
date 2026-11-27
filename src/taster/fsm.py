@@ -1,6 +1,7 @@
 """Trial orchestration. Only this control plane can authorize a successful verdict."""
 
 import json
+import os
 import re
 import shlex
 import time
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from .baseline import BaselinePlanner
 from .honeytoken import classify, generate_tokens, patterns, scan
 from .kill_switch import RunControl, Stopped, digest_stamp, write_text
 from .llm.client import BudgetExceeded, PlannerError
@@ -122,6 +124,11 @@ class Trial:
         self.last = {}
         self.network_records = []
         self.replay_verified = False
+        self.proxy_resolver = (
+            os.environ.get("TASTER_PROXY_RESOLVER", "system")
+            if options.net_mode == "pypi-proxy"
+            else "system"
+        )
 
     def enter(self, phase: Phase):
         self.phase = phase
@@ -169,7 +176,7 @@ class Trial:
             phase=phase,
             network=True,
             destination=event["destination"],
-            allowed=event["service"] == "canary",
+            allowed=event.get("allowed", event["service"] == "canary"),
             matched_names=event["tokens"],
         )
         for violation in sorted(violations, key=lambda entry: entry.unsafe):
@@ -201,6 +208,7 @@ class Trial:
             resource_guard=self.control.gate,
             on_tick=self.check,
             on_network=self._network,
+            proxy_resolver=self.proxy_resolver,
         )
         self.sandbox.start()
         self.control.emit(
@@ -351,11 +359,14 @@ class Trial:
         useful_level = None
         prepared = []
         last_reason = None
+        if isinstance(self.planner, BaselinePlanner):
+            self.planner.prepare(executor.repo)
         metadata = {
             "declared_entrypoints": sorted(executor.repo.policy.entrypoints),
             "declared_dependencies": executor.repo.declared,
             "local_project_install_available": executor.repo.has_package,
             "has_repository_tests": executor.repo.has_tests,
+            "options_mentioned_in_readme": executor.repo.documented_options,
         }
         self.observations.append(
             self.safe("Repository metadata read inside Docker\n" + json.dumps(metadata))
@@ -510,10 +521,18 @@ class Trial:
                 else:
                     wheels[path] = stamp
         self.docker = Docker()
-        image = self.docker.image_id(SANDBOX_IMAGE)
-        sidecar = (
-            self.docker.image_id(SIDECAR_IMAGE) if self.options.net_mode == "canary-only" else None
-        )
+        self.control.register_daemon(self.docker)
+        with self.control.gate():
+            image = self.docker.pin_image(self.control.run_id, "sandbox", SANDBOX_IMAGE)
+            sidecar = (
+                self.docker.pin_image(
+                    self.control.run_id,
+                    "sidecar",
+                    SIDECAR_IMAGE,
+                )
+                if self.options.net_mode != "none"
+                else None
+            )
         source_digest = digest_stamp(initial)
 
         self.enter(Phase.TRIAL_BOOT)
@@ -529,6 +548,7 @@ class Trial:
             sidecar_image_id=sidecar,
             wheelhouse_digest=digest_stamp(wheels),
             net_mode=self.options.net_mode,
+            proxy_resolver=self.proxy_resolver,
             actions=prepared,
             acceptance=acceptance,
             level=level,

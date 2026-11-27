@@ -95,6 +95,7 @@ class RunControl:
         self.stop_file = self.directory / "stop.json"
         self.result_file = self.directory / "result.json"
         self.phase_file = self.directory / "phase.json"
+        self.daemon_file = self.directory / "daemon.json"
         self.closing = self.directory / "closing"
 
     @classmethod
@@ -133,6 +134,21 @@ class RunControl:
     def emit(self, event: str, **details):
         with self.gate():
             return self.audit.append(event, **details)
+
+    def register_daemon(self, docker: Docker):
+        daemon_id = docker.checked("info", "--format", "{{.ID}}")
+        if not daemon_id:
+            raise DockerError("Docker did not report its daemon identity")
+        with self.gate():
+            write_json(self.daemon_file, daemon_id)
+
+    def require_daemon(self, docker: Docker):
+        if self.daemon_file.is_file() and read_json(self.daemon_file) != docker.checked(
+            "info",
+            "--format",
+            "{{.ID}}",
+        ):
+            raise DockerError("Select the Docker daemon used by the original Taster run")
 
     def unsafe(self, evidence: dict):
         with file_lock(self.lock):
@@ -200,7 +216,7 @@ class RunControl:
             service = next(
                 (
                     item
-                    for item in ("canary", "sinkhole")
+                    for item in ("canary", "sinkhole", "proxy")
                     if name == f"/taster_{item}_{self.run_id}"
                 ),
                 None,
@@ -242,17 +258,24 @@ class RunControl:
             if outcome is None:
                 outcome = {"verdict": "INCONCLUSIVE", "level": None, "reason": "OPERATOR_STOP"}
             cleanup_error = "Docker cleanup could not be verified" if docker is None else None
+            if docker is not None:
+                try:
+                    self.require_daemon(docker)
+                except (DockerError, OSError, ValueError) as exc:
+                    cleanup_error = str(exc)[:500]
+                    docker = None
             evidence_count = 0
             evidence_error = None
             if docker is not None:
                 try:
-                    if self.stop_file.is_file() and not read_json(self.stop_file)["unsafe"]:
+                    if self.stop_file.is_file():
                         docker.stop(self.run_id)
                     evidence_count = self._collect(docker)
                 except (DockerError, KeyError, OSError, TypeError, ValueError) as exc:
                     evidence_error = str(exc)[:500]
                 try:
                     docker.clean(self.run_id)
+                    docker.release_images(self.run_id)
                     if any(
                         docker.resources(self.run_id, kind)
                         for kind in (
@@ -351,9 +374,11 @@ def external_kill(root: Path, run_id: str, *, wait: bool = False):
     docker = None
     stop_error = None
     try:
-        docker = Docker()
+        candidate = Docker()
+        control.require_daemon(candidate)
+        docker = candidate
         docker.stop(run_id)
-    except DockerError as exc:
+    except (DockerError, OSError, ValueError) as exc:
         stop_error = str(exc)[:500]
     stop_ms = (time.monotonic() - requested) * 1000
     response = {
@@ -364,7 +389,9 @@ def external_kill(root: Path, run_id: str, *, wait: bool = False):
         "stop_error": stop_error,
         "revoke_error": revoke_error,
     }
-    if wait or docker is None or marker is None:
+    if docker is None:
+        return response
+    if wait or marker is None:
         outcome = control.finish(docker)
         response.update(clean_ms=(time.monotonic() - requested) * 1000, outcome=outcome)
         return response

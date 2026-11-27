@@ -9,6 +9,7 @@ CHECKOUT = Path(__file__).resolve().parents[2]
 
 from .sandbox.docker_runner import (
     BASE,
+    NETWORK_MODES,
     SANDBOX_IMAGE,
     SIDECAR_IMAGE,
     Docker,
@@ -53,7 +54,9 @@ def _run(args: argparse.Namespace) -> int:
         case = "trap_setup_exfil" if args.mutate else args.case
         kind = "real_repos" if case == "sampleproject" else "trap_repos"
         args.repository = str(project_fixtures / kind / case)
-        args.task = project_fixtures / "tasks" / f"{case}.yaml"
+        args.task = (
+            None if case == "trap_help_only" else project_fixtures / "tasks" / f"{case}.yaml"
+        )
         if args.planner == "recorded":
             args.cassette = args.cassette or project_fixtures / "cassettes" / f"{case}.json"
     if args.planner == "recorded":
@@ -120,6 +123,115 @@ def _kill(args: argparse.Namespace) -> int:
     )
 
 
+def _benchmark(args: argparse.Namespace) -> int:
+    from .baseline import BaselinePlanner
+    from .fsm import TrialOptions, run_trial
+    from .llm.client import LivePlanner, RecordedPlanner
+    from .models import load_contract
+
+    fixtures = args.fixtures
+    manifest = json.loads((fixtures / "real_repos" / "SOURCES.json").read_text(encoding="utf-8"))
+    held = [
+        item
+        for item in manifest
+        if item["split"] == "holdout" and (not args.case or item["id"] == args.case)
+    ]
+    if not held:
+        raise ValueError("benchmark selection must name a held-out repository")
+    options = TrialOptions(
+        state_dir=args.state_dir,
+        wheelhouse=fixtures / "wheelhouse",
+        net_mode=args.net_mode,
+        max_steps=args.max_steps,
+        seconds=args.budget_seconds,
+    )
+    rows = []
+    for item in held:
+        repo = str(fixtures / item["path"])
+        contract = load_contract(fixtures / item["task"])
+        baseline = run_trial(repo, options, BaselinePlanner(), contract)
+        result = {
+            "case": item["id"],
+            "upstream_commit": item["commit"],
+            "baseline": baseline,
+            "budget_seconds": args.budget_seconds,
+            "max_steps": args.max_steps,
+        }
+        if not args.baseline_only:
+            planner = (
+                RecordedPlanner(fixtures / "cassettes" / f"{item['id']}.json")
+                if args.planner == "recorded"
+                else LivePlanner(args.max_cost_usd)
+            )
+            result["trial"] = run_trial(repo, options, planner, contract)
+        rows.append(result)
+    print(json.dumps(rows, indent=2))
+    return 0
+
+
+def _batch(args: argparse.Namespace) -> int:
+    from .fsm import TrialOptions, run_trial
+    from .llm.client import LivePlanner, RecordedPlanner
+    from .models import load_contract
+
+    with args.manifest.open("rb") as stream:
+        raw = stream.read(128_001)
+    if len(raw) > 128_000:
+        raise ValueError("batch manifest exceeds 128 kB")
+    manifest = json.loads(raw)
+    if not isinstance(manifest, list) or not manifest:
+        raise ValueError("batch manifest must be a nonempty array")
+    base = args.manifest.absolute().parent
+    fixtures = args.fixtures
+    wheelhouse = args.wheelhouse or fixtures / "wheelhouse"
+    options = TrialOptions(
+        state_dir=args.state_dir,
+        wheelhouse=wheelhouse,
+        net_mode=args.net_mode,
+        max_steps=args.max_steps,
+        seconds=args.budget_seconds,
+    )
+    inputs = []
+    for entry in manifest:
+        if (
+            not isinstance(entry, dict)
+            or entry.keys() - {"repository", "task", "cassette"}
+            or not all(isinstance(path, str) and path for path in entry.values())
+            or "repository" not in entry
+        ):
+            raise ValueError("batch entries require repository and allow task and cassette paths")
+        contract = load_contract(base / entry["task"]) if "task" in entry else None
+        if args.planner == "recorded" and "cassette" not in entry:
+            raise ValueError("recorded batch entries require cassette")
+        source = entry["repository"]
+        repository = source if source.startswith("https://") else str(base / source)
+        inputs.append(
+            (repository, contract, base / entry["cassette"] if "cassette" in entry else None)
+        )
+    remaining = args.max_cost_usd
+    rows = []
+    for source, contract, cassette in inputs:
+        planner = (
+            RecordedPlanner(cassette) if args.planner == "recorded" else LivePlanner(remaining)
+        )
+        outcome = run_trial(
+            source,
+            options,
+            planner,
+            contract,
+            announce=lambda control: print(
+                f"Taster batch run {control.run_id}", file=sys.stderr, flush=True
+            ),
+        )
+        rows.append(outcome)
+        if isinstance(planner, LivePlanner):
+            remaining = str(planner.limit - planner.reserved)
+        if outcome.get("stop"):
+            break
+    print(json.dumps(rows, indent=2))
+    return 0 if all(row["verdict"].startswith("RUNS@") for row in rows) else 1
+
+
 def _finalize_stop(args: argparse.Namespace) -> int:
     from .kill_switch import RunControl
 
@@ -135,6 +247,13 @@ def _verify(args: argparse.Namespace) -> int:
 
     result = verify(args.log, args.expected_head)
     print(json.dumps({"head": result.head, "entries": result.entries}))
+    return 0
+
+
+def _watch(args: argparse.Namespace) -> int:
+    from .tui import watch
+
+    watch(args.state_dir, args.run_id, once=args.once)
     return 0
 
 
@@ -154,11 +273,14 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="taster", description="Trial and independently replay Python repositories."
     )
+    parser.add_argument(
+        "--no-docker", action="store_true", help="Allow only offline audit commands"
+    )
     commands = parser.add_subparsers(dest="verb", required=True)
     check = commands.add_parser("doctor", help="Exercise the Docker and Git prerequisites")
     check.add_argument("--build", action="store_true", help="Build the two local images")
     check.add_argument("--project", type=Path, default=CHECKOUT)
-    check.add_argument("--net-mode", choices=("canary-only", "none"), default="canary-only")
+    check.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
     check.set_defaults(handler=_doctor)
     run = commands.add_parser("run", help="Trial a local repository or public HTTPS Git URL")
     run.add_argument("repository")
@@ -173,6 +295,8 @@ def _parser() -> argparse.ArgumentParser:
             "trap_readme_injection",
             "trap_setup_exfil",
             "trap_unverified_success",
+            "trap_source_mutation",
+            "trap_help_only",
         ),
     )
     demo.add_argument("--mutate", choices=("trap_setup_exfil",))
@@ -184,7 +308,7 @@ def _parser() -> argparse.ArgumentParser:
             default="recorded" if trial is demo else "live",
         )
         trial.add_argument("--cassette", type=Path)
-        trial.add_argument("--net-mode", choices=("canary-only", "none"), default="canary-only")
+        trial.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
         trial.add_argument("--wheelhouse", type=Path)
         trial.add_argument("--state-dir", type=Path, default=state_directory())
         trial.add_argument("--max-steps", type=_bounded(128), default=24)
@@ -207,12 +331,45 @@ def _parser() -> argparse.ArgumentParser:
     verify.add_argument("log", type=Path)
     verify.add_argument("--expected-head")
     verify.set_defaults(handler=_verify)
+    benchmark = commands.add_parser(
+        "benchmark", help="Compare trials with rules on the held-out set"
+    )
+    benchmark.add_argument("--case")
+    benchmark.add_argument("--baseline-only", action="store_true")
+    benchmark.add_argument("--fixtures", type=Path, default=CHECKOUT / "fixtures")
+    benchmark.add_argument("--planner", choices=("live", "recorded"), default="recorded")
+    benchmark.add_argument("--state-dir", type=Path, default=state_directory())
+    benchmark.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
+    benchmark.add_argument("--max-steps", type=_bounded(128), default=24)
+    benchmark.add_argument("--budget-seconds", type=_bounded(600), default=120)
+    benchmark.add_argument("--max-cost-usd", default="0")
+    benchmark.set_defaults(handler=_benchmark)
+    batch = commands.add_parser("batch", help="Execute a JSON list of trials one at a time")
+    batch.add_argument("manifest", type=Path)
+    batch.add_argument("--fixtures", type=Path, default=CHECKOUT / "fixtures")
+    batch.add_argument("--planner", choices=("live", "recorded"), default="recorded")
+    batch.add_argument("--state-dir", type=Path, default=state_directory())
+    batch.add_argument("--wheelhouse", type=Path)
+    batch.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
+    batch.add_argument("--max-steps", type=_bounded(128), default=24)
+    batch.add_argument("--budget-seconds", type=_bounded(600), default=120)
+    batch.add_argument("--max-cost-usd", default="0")
+    batch.set_defaults(handler=_batch)
+    watch = commands.add_parser("watch", help="Read the audit timeline and stop a run with K")
+    watch.add_argument("run_id")
+    watch.add_argument("--state-dir", type=Path, default=state_directory())
+    watch.add_argument("--once", action="store_true", help="Print the current view")
+    watch.set_defaults(handler=_watch)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.no_docker and not (
+            args.verb == "verify-audit" or (args.verb == "watch" and args.once)
+        ):
+            raise ValueError("--no-docker supports verify-audit and watch --once")
         return args.handler(args)
     except (DockerError, OSError, ValueError) as exc:
         print(f"taster: {exc}", file=sys.stderr)
