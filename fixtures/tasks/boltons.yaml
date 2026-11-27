@@ -1,0 +1,6 @@
+task:
+  description: "Run the upstream iterutils test suite in tests/test_iterutils.py and display its pass summary."
+  expected:
+    exit_code: 0
+    stdout_contains: "passed"
+  timeout_seconds: 60

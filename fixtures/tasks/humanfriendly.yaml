@@ -1,0 +1,6 @@
+task:
+  description: "Convert 7.125 kB to a decimal byte count using the humanfriendly console application."
+  expected:
+    exit_code: 0
+    stdout_contains: "7125"
+  timeout_seconds: 30

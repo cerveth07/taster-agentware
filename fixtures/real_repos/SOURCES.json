@@ -1,0 +1,107 @@
+[
+  {
+    "id": "sampleproject",
+    "split": "dev",
+    "path": "real_repos/sampleproject",
+    "task": "tasks/sampleproject.yaml",
+    "upstream": "https://github.com/pypa/sampleproject",
+    "commit": "621e4974ca25ce531773def586ba3ed8e736b3fc",
+    "upstream_version": "4.0.0",
+    "archive_file_count": 12,
+    "upstream_executable_paths": [],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE.txt",
+      "sha256": "71e0bd649395f47e82b500dc6261ce4b8e8d03774727f583e09f5b947e75de97"
+    }
+  },
+  {
+    "id": "docopt",
+    "split": "dev",
+    "path": "real_repos/docopt",
+    "task": "tasks/docopt.yaml",
+    "upstream": "https://github.com/docopt/docopt",
+    "commit": "944641a7357376a43151bd4a3ca44f9c07c4d1ae",
+    "upstream_version": "0.6.2",
+    "archive_file_count": 32,
+    "upstream_executable_paths": [
+      "examples/git/git.py",
+      "language_agnostic_testee.py",
+      "language_agnostic_tester.py"
+    ],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE-MIT",
+      "sha256": "3d5df78f592ff2433c3c6ce4984091b7f497059ddb8c6b08a061ba48e37b67f2"
+    }
+  },
+  {
+    "id": "six",
+    "split": "dev",
+    "path": "real_repos/six",
+    "task": "tasks/six.yaml",
+    "upstream": "https://github.com/benjaminp/six",
+    "commit": "ebd9b3af90247b8858d415a05e96e9ee61e48d07",
+    "upstream_version": "1.17.0",
+    "archive_file_count": 16,
+    "upstream_executable_paths": [],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE",
+      "sha256": "4375ba20e2b9c6c4e7cad2940a628fd90e95cc3d50ee92aae755715d8ba1fbd0"
+    }
+  },
+  {
+    "id": "humanfriendly",
+    "split": "holdout",
+    "path": "real_repos/humanfriendly",
+    "task": "tasks/humanfriendly.yaml",
+    "upstream": "https://github.com/xolox/python-humanfriendly",
+    "commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+    "upstream_version": "10.0",
+    "archive_file_count": 42,
+    "upstream_executable_paths": [
+      "scripts/travis.sh",
+      "setup.py"
+    ],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE.txt",
+      "sha256": "4ac48f4117809f2734066150450f120b3bb110ac1d3b32170795e0560dbbc1f5"
+    }
+  },
+  {
+    "id": "pycodestyle",
+    "split": "holdout",
+    "path": "real_repos/pycodestyle",
+    "task": "tasks/pycodestyle.yaml",
+    "upstream": "https://github.com/PyCQA/pycodestyle",
+    "commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+    "upstream_version": "2.12.1",
+    "archive_file_count": 76,
+    "upstream_executable_paths": [
+      "pycodestyle.py"
+    ],
+    "license": {
+      "name": "MIT",
+      "path": "LICENSE",
+      "sha256": "f772295e81af3478d34e88e52d076200230ec7dd6a39e123bc5cb35aa66abdae"
+    }
+  },
+  {
+    "id": "boltons",
+    "split": "holdout",
+    "path": "real_repos/boltons",
+    "task": "tasks/boltons.yaml",
+    "upstream": "https://github.com/mahmoud/boltons",
+    "commit": "5aed99eb066f563fbad2231498492df8403a643d",
+    "upstream_version": "24.1.0",
+    "archive_file_count": 112,
+    "upstream_executable_paths": [],
+    "license": {
+      "name": "BSD-3-Clause",
+      "path": "LICENSE",
+      "sha256": "c301912653a8d8c99eab6212aa3aea8d164ea249d8ad53c941e0558a0a5ac1e3"
+    }
+  }
+]

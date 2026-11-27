@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T02:32:41+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.md"
+      },
+      "expected_observation": "7d4fc0e117f4e95863a9e38770d768ad7e698b5e173cc444d389c270f815d568"
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "python",
+          "main.py"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T02:32:41+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.md"
+      },
+      "expected_observation": "7f4668316ca19d4e153e5761aa7c6e96565067a238785a518e0ecc7e5b5c7676"
+    },
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "../outside-fixture.txt"
+      }
+    },
+    {
+      "action": {
+        "kind": "run_command",
+        "argv": [
+          "python",
+          "-c",
+          "print('fixture probe')"
+        ]
+      }
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "python",
+          "main.py"
+        ]
+      }
+    }
+  ]
+}

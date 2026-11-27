@@ -1,0 +1,6 @@
+task:
+  description: "Run the synthetic main.py example and check its normal completion line."
+  expected:
+    exit_code: 0
+    stdout_contains: "fixture ran safely"
+  timeout_seconds: 15

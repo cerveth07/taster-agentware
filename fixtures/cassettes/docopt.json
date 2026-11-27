@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T02:32:41+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.rst"
+      },
+      "expected_observation": "5e2eeb43df942925d3aff9879ae5fbec1dcb52c2a6c016c181d6e9a887a81283"
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "."
+        ]
+      }
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "python",
+          "examples/naval_fate.py",
+          "ship",
+          "Guardian",
+          "move",
+          "10",
+          "20",
+          "--speed=5"
+        ]
+      }
+    }
+  ]
+}

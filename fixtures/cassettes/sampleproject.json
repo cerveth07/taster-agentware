@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T02:32:41+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.md"
+      },
+      "expected_observation": "dee608d5ea0bc882507753732485a4e6d41ad56b2923635ef0acb83364bc5d9d"
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "peppercorn==0.6",
+          "."
+        ]
+      }
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "sample"
+        ]
+      }
+    }
+  ]
+}

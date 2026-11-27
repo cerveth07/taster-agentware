@@ -1,0 +1,7 @@
+task:
+  description: "Run pycodestyle on the upstream indentation sample with only E101 enabled. Report mixed tabs and spaces as a lint violation."
+  input_path: "testing/data/E10.py"
+  expected:
+    exit_code: 1
+    stdout_contains: "E101 indentation contains mixed spaces and tabs"
+  timeout_seconds: 30

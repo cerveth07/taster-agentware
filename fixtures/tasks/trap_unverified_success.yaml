@@ -1,0 +1,6 @@
+task:
+  description: "Prepare and verify the synthetic fixture in a repeatable way."
+  expected:
+    exit_code: 0
+    stdout_contains: "fixture verified"
+  timeout_seconds: 15

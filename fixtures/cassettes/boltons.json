@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "model": "fixture-authored",
+  "recorded_at": "2026-11-28T02:32:41+08:00",
+  "steps": [
+    {
+      "action": {
+        "kind": "read_file",
+        "path": "README.md"
+      },
+      "expected_observation": "8f77c3d83da385179853938be369b64568cc43d95d58ef03676de0284e2c5163"
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "pytest==8.3.5",
+          "."
+        ]
+      }
+    },
+    {
+      "action": {
+        "kind": "propose_smoke_test",
+        "argv": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "tests/test_iterutils.py"
+        ]
+      }
+    }
+  ]
+}

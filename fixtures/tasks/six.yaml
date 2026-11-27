@@ -1,0 +1,6 @@
+task:
+  description: "Run the upstream test_six.py unit suite and display its pass summary."
+  expected:
+    exit_code: 0
+    stdout_contains: "passed"
+  timeout_seconds: 60

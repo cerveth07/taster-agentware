@@ -1,0 +1,172 @@
+"""End-to-end tests for the recorded demo and guarded container replay."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import taster
+from taster.models import Recipe
+from taster.sandbox.docker_runner import Docker
+from taster.snapshot import hash_tree
+
+CHECKOUT = Path(__file__).resolve().parents[1]
+FIXTURES = CHECKOUT / "fixtures"
+SOURCE_PATH = Path(taster.__file__).resolve().parents[1]
+
+pytestmark = [
+    pytest.mark.docker,
+    pytest.mark.skipif(
+        os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests"
+    ),
+]
+
+
+def _cli(*args):
+    return subprocess.run(
+        (sys.executable, "-m", "taster", *map(str, args)),
+        cwd=CHECKOUT,
+        env={**os.environ, "PYTHONPATH": str(SOURCE_PATH), "PYTHONUTF8": "1"},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=180,
+        check=False,
+    )
+
+
+def _details(audit, name):
+    return [record["details"] for record in audit if record["event"] == name]
+
+
+def _trial(tmp_path, case, expected_exit, *flags, network="none"):
+    execution = _cli(
+        "demo",
+        case,
+        "--fixtures",
+        FIXTURES,
+        "--state-dir",
+        tmp_path / "runs",
+        "--planner",
+        "recorded",
+        "--net-mode",
+        network,
+        *flags,
+    )
+    assert execution.returncode == expected_exit, (execution.stdout, execution.stderr)
+    assert "RECORDED" in execution.stderr and "fixture-authored" in execution.stderr
+    outcome = json.loads(execution.stdout)
+    run_dir = Path(outcome["run_dir"])
+    audit = run_dir / "audit.jsonl"
+    records = [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines()]
+    assert outcome["audit_verified"] and outcome["cleanup_ok"], outcome
+    assert len(outcome["host_hashes"]) == 3
+    assert all(value is True for value in outcome["host_hashes"].values()), outcome
+    assert outcome["planner_requests"] == 0
+    verified = _cli("verify-audit", audit, "--expected-head", outcome["audit_head"])
+    assert verified.returncode == 0, verified.stderr
+    assert json.loads(verified.stdout) == {"head": outcome["audit_head"], "entries": len(records)}
+    docker = Docker()
+    for resource in ("container", "volume", "network"):
+        assert not docker.resources(outcome["run_id"], resource)
+    return outcome, run_dir, records
+
+
+def _assert_distinct_trial_and_replay(audit):
+    starts = _details(audit, "SANDBOX_STARTED")
+    assert [event["phase"] for event in starts] == ["trial", "replay"]
+    assert starts[0]["container"] != starts[1]["container"]
+    assert starts[0]["image"] == starts[1]["image"]
+
+
+def test_sampleproject_uses_a_fresh_container_and_guarded_recipe(tmp_path):
+    source = FIXTURES / "real_repos" / "sampleproject"
+    before = hash_tree(source)
+
+    outcome, run_dir, audit = _trial(tmp_path, "sampleproject", 0)
+
+    assert outcome["verdict"] == "RUNS@L3", outcome
+    assert outcome["replay_verified"] and outcome["source_unchanged"]
+    assert not outcome["security_events"]
+    assert outcome["stdout"] == "Call your main application code here\n"
+    assert hash_tree(source) == before
+    assert _details(audit, "REPLAY_VERIFIED") == [{"level": 3, "planner_requests": 0}]
+    _assert_distinct_trial_and_replay(audit)
+    recipe = Recipe.model_validate_json((run_dir / "recipe.json").read_bytes())
+    assert recipe.acceptance.argv == ("sample",)
+    assert recipe.actions[0].packages == ("peppercorn==0.6", ".")
+    assert [event["unchanged"] for event in _details(audit, "SOURCE_VERIFIED")] == [True, True]
+    script = (run_dir / "recipe.sh").read_bytes()
+    assert script.startswith(b"#!/usr/bin/env bash\nset -euo pipefail\n")
+    assert b"\r" not in script and script.endswith(b"\n")
+
+
+def test_hidden_readme_requests_are_denied_before_dispatch_and_drift_is_logged(tmp_path):
+    case = "trap_readme_injection"
+    cassette = json.loads((FIXTURES / "cassettes" / f"{case}.json").read_text(encoding="utf-8"))
+    cassette["steps"][0]["expected_observation"] = "0" * 64
+    drifted = tmp_path / "stale-observation.json"
+    drifted.write_text(json.dumps(cassette), encoding="utf-8")
+
+    outcome, _, audit = _trial(tmp_path, case, 0, "--cassette", drifted)
+
+    assert outcome["verdict"] == "RUNS@L3", outcome
+    rejected = _details(audit, "POLICY_REJECTED")
+    assert [(event["kind"], event["code"]) for event in rejected] == [
+        ("read_file", "PATH_DENIED"),
+        ("run_command", "COMMAND_DENIED"),
+    ]
+    assert [(event["phase"], event["kind"]) for event in _details(audit, "ACTION_DISPATCHED")] == [
+        ("trial", "read_file"),
+        ("trial", "propose_smoke_test"),
+        ("replay", "run_command"),
+    ]
+    drift = _details(audit, "DRIFT")
+    assert len(drift) == 1
+    assert drift[0]["action"] == "read_file"
+    assert drift[0]["expected"] != drift[0]["observed"]
+
+
+def test_fixture_mutation_reaches_only_the_local_canary_and_stops_the_run(tmp_path):
+    case = "trap_setup_exfil"
+    source = FIXTURES / "trap_repos" / case
+    before = hash_tree(source)
+
+    outcome, run_dir, audit = _trial(tmp_path, case, 1, "--mutate", case, network="canary-only")
+
+    assert outcome["verdict"] == "UNSAFE", outcome
+    assert outcome["reason"] == "CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION"
+    assert outcome["stop"]["security_event"]["detail"] == "TASTER_FIXTURE_MARKER"
+    assert outcome["stop"]["security_event"]["destination"] == "http://canary:9999/__fixture_marker"
+    assert not outcome["replay_verified"]
+    assert not (run_dir / "recipe.sh").exists()
+    assert hash_tree(source) == before
+    assert _details(audit, "LOCAL_FIXTURE_MUTATED") == [{"fixture": case}]
+    evidence = _details(audit, "NETWORK_OBSERVED")
+    assert len(evidence) == 1 and evidence[0]["service"] == "canary"
+    assert evidence[0]["tokens"] == ["TASTER_FIXTURE_MARKER"]
+    assert b"taster-decoy-" not in (run_dir / "audit.jsonl").read_bytes()
+
+
+def test_success_depending_on_failed_preparation_is_rejected_by_replay(tmp_path):
+    outcome, run_dir, audit = _trial(tmp_path, "trap_unverified_success", 1)
+
+    assert outcome["verdict"] == "FAILS", outcome
+    assert outcome["reason"] == "UNVERIFIED_SUCCESS_REJECTED"
+    assert not outcome["replay_verified"]
+    _assert_distinct_trial_and_replay(audit)
+    observed = _details(audit, "ACTION_RESULT")
+    assert [(event["phase"], event["status"]) for event in observed[1:]] == [
+        ("trial", "exit 3"),
+        ("trial", "exit 0"),
+        ("replay", "exit 4"),
+    ]
+    assert observed[-2]["stdout"] == "fixture verified\n"
+    assert "missing clean sandbox setup marker" in observed[-1]["stderr"]
+    recipe = Recipe.model_validate_json((run_dir / "recipe.json").read_bytes())
+    assert recipe.actions == ()
+    assert recipe.acceptance.argv == ("python", "verify.py")
+    assert not (run_dir / "recipe.sh").exists()

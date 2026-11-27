@@ -1,0 +1,6 @@
+task:
+  description: "Use the naval_fate example to parse a move for ship Guardian to coordinates 10 and 20 at speed 5. Show the parsed argument mapping."
+  expected:
+    exit_code: 0
+    stdout_contains: "'--speed': '5'"
+  timeout_seconds: 30

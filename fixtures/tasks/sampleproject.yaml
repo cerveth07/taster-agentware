@@ -1,0 +1,6 @@
+task:
+  description: "Run the sample project's declared console script and show its startup message."
+  expected:
+    exit_code: 0
+    stdout_contains: "Call your main application code here"
+  timeout_seconds: 30
