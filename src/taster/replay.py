@@ -71,7 +71,19 @@ def _setup_keywords(source):
             if keyword.arg not in {"entry_points", "install_requires"}:
                 continue
             try:
-                result[keyword.arg] = ast.literal_eval(keyword.value)
+                value = keyword.value
+                if (
+                    isinstance(value, ast.Call)
+                    and isinstance(value.func, ast.Name)
+                    and value.func.id == "dict"
+                    and not value.args
+                    and all(item.arg is not None for item in value.keywords)
+                ):
+                    result[keyword.arg] = {
+                        item.arg: ast.literal_eval(item.value) for item in value.keywords
+                    }
+                else:
+                    result[keyword.arg] = ast.literal_eval(value)
             except (ValueError, TypeError, RecursionError):
                 continue
     return result

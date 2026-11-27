@@ -7,6 +7,12 @@
 *.pfx
 credentials.json
 secrets.json
+.netrc
+.npmrc
+.pypirc
+.ssh/
+.aws/
+.docker/
 .taster/
 .taster-local/
 .audit/

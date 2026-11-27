@@ -122,7 +122,8 @@ class LivePlanner:
         self.opener = urllib.request.build_opener(_NoRedirect(), *proxy_handlers)
 
     def propose(self, task, observations, timeout) -> Proposal:
-        quoted = "\n".join(wrap_untrusted(item) for item in observations[-4:])
+        recent = observations if len(observations) <= 4 else [observations[0], *observations[-3:]]
+        quoted = "\n".join(wrap_untrusted(item) for item in recent)
         user = f"Control-plane task:\n{task}\n\nRecent observations:\n{quoted}"
         estimate = (
             (len(SYSTEM.encode()) + len(user.encode()) + 256) * self.input_price

@@ -408,7 +408,10 @@ def git_version_warning() -> str | None:
         return "Git version unknown. Check the patched versions for CVE-2024-32002."
     major, minor, patch = map(int, match.groups())
     if major < 2 or (major == 2 and (minor < 39 or patch < _GIT_PATCHES.get(minor, 0))):
-        return f"Git {major}.{minor}.{patch} needs the CVE-2024-32002 fix for its release branch."
+        return (
+            f"Git reports upstream {major}.{minor}.{patch}. "
+            "Confirm the vendor backport for CVE-2024-32002 or upgrade."
+        )
     return None
 
 

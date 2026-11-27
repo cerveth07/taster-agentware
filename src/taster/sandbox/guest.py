@@ -81,8 +81,28 @@ def list_directory(value):
     return sorted(names)
 
 
-def fingerprint():
+def fingerprint(token_patterns=None):
     entries = {}
+    matches = set()
+    needles = {
+        name: tuple(pattern.encode("ascii") for pattern in values)
+        for name, values in (token_patterns or {}).items()
+    }
+    overlap_size = max((len(s) - 1 for values in needles.values() for s in values), default=0)
+
+    def file_stamp(stream):
+        if not needles:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+        digest = hashlib.sha256()
+        overlap = b""
+        while chunk := stream.read(65536):
+            digest.update(chunk)
+            sample = overlap + chunk
+            for name, values in needles.items():
+                if name not in matches and any(value in sample for value in values):
+                    matches.add(name)
+            overlap = sample[-overlap_size:] if overlap_size else b""
+        return digest.hexdigest()
 
     def walk(fd, prefix):
         with os.scandir(fd) as scan:
@@ -103,15 +123,13 @@ def fingerprint():
                         os.close(child)
                 elif stat.S_ISREG(info.st_mode):
                     with regular_file(fd, entry.name) as stream:
-                        entries[relative] = (
-                            "file:" + hashlib.file_digest(stream, "sha256").hexdigest()
-                        )
+                        entries[relative] = "file:" + file_stamp(stream)
                 else:
                     entries[relative] = "special"
 
     with directory(()) as root:
         walk(root, "")
-    return entries
+    return {"files": entries, "tokens": sorted(matches)} if token_patterns is not None else entries
 
 
 def write_new(parts, content):

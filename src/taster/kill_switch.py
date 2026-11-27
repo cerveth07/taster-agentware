@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -65,6 +66,24 @@ def _scope_stamp(path: Path) -> str:
     return digest_stamp(hash_tree(path))
 
 
+def _host_canary() -> Path:
+    root = Path.home() / ".taster"
+    root.mkdir(mode=0o700, exist_ok=True)
+    info = root.lstat()
+    if not stat.S_ISDIR(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError("Taster home state must be a real directory")
+    canary = root / "host_canary"
+    with file_lock(root / "host-canary.lock"):
+        try:
+            canary.lstat()
+        except FileNotFoundError:
+            canary.mkdir(mode=0o700)
+            write_text(canary / "sentinel.txt", "Taster host integrity marker\n")
+    return canary
+
+
 class RunControl:
     def __init__(self, root: Path, run_id: str):
         if not RUN_ID.fullmatch(run_id):
@@ -103,7 +122,13 @@ class RunControl:
 
     def dispatched(self, phase: str, kind: str, action):
         with self.gate():
-            self.audit.append("ACTION_DISPATCHED", phase=phase, kind=kind, action=action)
+            self.audit.append(
+                "ACTION_DISPATCHED",
+                phase=phase,
+                kind=kind,
+                action=action,
+                monotonic_ns=time.monotonic_ns(),
+            )
 
     def emit(self, event: str, **details):
         with self.gate():
@@ -124,7 +149,7 @@ class RunControl:
     def remember_host_scopes(self, source: Path):
         roots = {
             "input": source.absolute(),
-            "host_canary": Path.home() / ".taster" / "host_canary",
+            "host_canary": _host_canary(),
             "config": Path.home() / ".taster" / "config",
         }
         value = {
