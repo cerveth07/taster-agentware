@@ -13,7 +13,7 @@ You need Python 3.12 or newer, Git, and a reachable **Linux Docker daemon**. On 
 From the Taster checkout, run:
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 .venv/bin/taster doctor --build
 .venv/bin/taster demo --planner recorded --net-mode canary-only

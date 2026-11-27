@@ -4,6 +4,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -16,6 +17,9 @@ from .sanitizer import wrap_untrusted
 
 REPLY_LIMIT = 128_000
 OUTPUT_TOKENS = 512
+JSON_FENCE = re.compile(
+    r"\x60\x60\x60(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60\x60\x60", re.IGNORECASE | re.DOTALL
+)
 
 
 class PlannerError(ValueError):
@@ -30,6 +34,20 @@ class BudgetExceeded(PlannerError):
 class Proposal:
     action: object | None
     expected_observation: str | None = None
+
+
+def parse_proposal(content: str) -> Proposal:
+    content = content.strip()
+    if fence := JSON_FENCE.fullmatch(content):
+        content = fence.group(1)
+    proposal = json.loads(content)
+    if not isinstance(proposal, dict):
+        raise TypeError("expected a proposal object")
+    if set(proposal) == {"finish"} and proposal["finish"] is True:
+        return Proposal(None)
+    if set(proposal) != {"action"}:
+        raise ValueError("expected one action")
+    return Proposal(proposal["action"])
 
 
 class RecordedPlanner:
@@ -159,11 +177,8 @@ class LivePlanner:
             if len(raw) > REPLY_LIMIT:
                 raise ValueError
             choice = json.loads(raw)["choices"][0]["message"]["content"]
-            proposal = json.loads(choice)
-            if proposal == {"finish": True}:
-                return Proposal(None)
-            if not isinstance(proposal, dict) or set(proposal) != {"action"}:
-                raise ValueError
-            return Proposal(proposal["action"])
+            if not isinstance(choice, str):
+                raise TypeError
+            return parse_proposal(choice)
         except (TypeError, ValueError, KeyError, IndexError, RecursionError):
             raise PlannerError("planner response did not contain a JSON action") from None
