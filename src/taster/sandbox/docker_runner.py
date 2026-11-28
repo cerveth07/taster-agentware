@@ -22,6 +22,10 @@ NETWORK_MODES = ("canary-only", "none", "pypi-proxy")
 RUN_ID = re.compile(r"[a-f0-9]{16}\Z")
 CAPTURE_LIMIT = 40_000
 WORK_LIMIT = 192 * 1024**2
+VENV_CACHE_RENAME = re.compile(
+    r"du: cannot access '/work/venv/(?:[^/'\r\n]+/)*__pycache__/[^/'\r\n]+\.pyc\.[0-9]+': "
+    r"No such file or directory"
+)
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY")
 HARDEN = (
     "--read-only",
@@ -516,8 +520,10 @@ class Sandbox:
         if now - self.last_size_check < 1:
             return
         self.last_size_check = now
-        size = self.docker.checked(
+        sample = (
             "exec",
+            "--env",
+            "LC_ALL=C",
             self.runner,
             "timeout",
             "--signal=KILL",
@@ -527,8 +533,20 @@ class Sandbox:
             "--bytes",
             "--summarize",
             "/work",
-            timeout=4,
         )
+        options = {"tick": self.on_tick, "launch": self.resource_guard}
+        result = self.docker.run(*sample, timeout=4, **options)
+        warnings = result.stderr.splitlines()
+        if (
+            result.code == 1
+            and not result.truncated
+            and warnings
+            and all(VENV_CACHE_RENAME.fullmatch(line) for line in warnings)
+        ):
+            remaining = now + 4 - time.monotonic()
+            if remaining > 0:
+                result = self.docker.run(*sample, timeout=remaining, **options)
+        size = _check(result, "docker exec")
         self.peak_work_bytes = max(self.peak_work_bytes, int(size.split()[0]))
         if self.peak_work_bytes > WORK_LIMIT:
             raise ResourceAbuse("Sandbox /work exceeded 192 MiB")
