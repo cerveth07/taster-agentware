@@ -14,7 +14,6 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from ..models import ACTION_ADAPTER
 from .prompts import SYSTEM
 from .sanitizer import wrap_untrusted
 
@@ -23,37 +22,28 @@ OUTPUT_TOKENS = 512
 JSON_FENCE = re.compile(
     r"\x60\x60\x60(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60\x60\x60", re.IGNORECASE | re.DOTALL
 )
-
-
-def _proposal_format():
-    typed = ACTION_ADAPTER.json_schema()
-    actions = []
-    for option in typed["oneOf"]:
-        definition = typed["$defs"][option["$ref"].rsplit("/", 1)[-1]]
-        required = list(dict.fromkeys(("kind", *definition.get("required", []))))
-        actions.append({**definition, "required": required})
-    return {
-        "type": "json_schema",
-        "json_schema": {
-            "name": "taster_proposal",
-            "strict": True,
-            "schema": {
-                "type": "object",
-                "anyOf": [
-                    {
-                        "properties": {"action": {"anyOf": actions}},
-                        "required": ["action"],
-                        "additionalProperties": False,
-                    },
-                    {
-                        "properties": {"finish": {"const": True}},
-                        "required": ["finish"],
-                        "additionalProperties": False,
-                    },
-                ],
-            },
+JSON_PROPOSAL_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "taster_proposal",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "anyOf": [
+                {
+                    "properties": {"action": {"type": "object"}},
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+                {
+                    "properties": {"finish": {"const": True}},
+                    "required": ["finish"],
+                    "additionalProperties": False,
+                },
+            ],
         },
-    }
+    },
+}
 
 
 class PlannerError(ValueError):
@@ -166,13 +156,9 @@ class LivePlanner:
         self.url = base + "/chat/completions"
         self.model = model
         self.source = {"model": model}
-        self.response_format = (
-            _proposal_format() if os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1" else None
-        )
-        self.output_tokens = 1024 if self.response_format else OUTPUT_TOKENS
-        if self.response_format:
+        self.structured_json = os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1"
+        if self.structured_json:
             self.source["response_format"] = "json_schema"
-            self.source["max_output_tokens"] = self.output_tokens
         self.limit = _decimal(budget, "maximum cost")
         default = "0" if loopback else ""
         self.input_price = _decimal(os.getenv("TASTER_INPUT_USD_PER_MTOK", default), "input price")
@@ -224,10 +210,10 @@ class LivePlanner:
         recent = observations if len(observations) <= 4 else [observations[0], *observations[-3:]]
         quoted = "\n".join(wrap_untrusted(item) for item in recent)
         user = f"Control-plane task:\n{task}\n\nRecent observations:\n{quoted}"
-        schema_bytes = len(json.dumps(self.response_format).encode()) if self.response_format else 0
+        schema_bytes = len(json.dumps(JSON_PROPOSAL_FORMAT).encode()) if self.structured_json else 0
         estimate = (
             (len(SYSTEM.encode()) + len(user.encode()) + 256 + schema_bytes) * self.input_price
-            + self.output_tokens * self.output_price
+            + OUTPUT_TOKENS * self.output_price
         ) / 1_000_000
         if self.reserved + estimate > self.limit:
             raise BudgetExceeded("the next planner request exceeds the cost ceiling")
@@ -240,10 +226,10 @@ class LivePlanner:
                 {"role": "user", "content": user},
             ],
             "temperature": 0,
-            "max_tokens": self.output_tokens,
+            "max_tokens": OUTPUT_TOKENS,
         }
-        if self.response_format:
-            payload["response_format"] = self.response_format
+        if self.structured_json:
+            payload["response_format"] = JSON_PROPOSAL_FORMAT
         data = json.dumps(payload).encode()
         headers = {"Content-Type": "application/json"}
         if self.key:
