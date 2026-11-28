@@ -1,0 +1,9 @@
+{
+  "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+  "pytest_exit": 0,
+  "passed": 212,
+  "skipped": 1,
+  "elapsed_seconds": 498.22,
+  "managed_docker_resources_after_suite": 0,
+  "managed_docker_resources_after_cold_setup": 0
+}

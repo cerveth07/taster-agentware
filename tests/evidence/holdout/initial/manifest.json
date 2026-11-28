@@ -1,0 +1,330 @@
+{
+  "controller_commit": "81c4cd34236862b4814fb2a7c4886b91b6b2f73d",
+  "replay_sha256": "b8f3849263511133ecc2bfabb660bbfae339776a379ea9872f2a49fda4e991d1",
+  "model": "taster-polish-qwen35",
+  "local_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+  "rows": [
+    {
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "task_file_sha256": "59e4af33d9601aa6aabff15a945c48ba7a7b6db913d9fd628ff6af722fac67ea",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:ede5827dbffc01ee15551d59180bbd5512e52b872674abc6a6058e083eff589c",
+        "sidecar_image": "sha256:52ad5948ee67ad6de7c9539901e4481144062c42b6a45af4dff4bffdf9c3e141",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "detail": "no proposed command met a trusted behavior assertion",
+        "seconds": 10.36,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "NO_TRUSTED_ASSERTION",
+        "expected_exit": 0,
+        "expected_stdout": "7125",
+        "command": "humanfriendly",
+        "audit_head": "4f04ad1d41eb4aac2fba1e7236390017a7da218e7582287150b46be57c3a4524",
+        "audit_path": "humanfriendly-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 22,
+        "stdout_preview": "Usage: humanfriendly [OPTIONS] Human friendly input/output (text formatting) on the command line based on the Python package with the same name. Supported options: -c, --run-comman"
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "PLANNER_UNAVAILABLE",
+        "detail": "planner response did not contain a JSON action",
+        "seconds": 37.34,
+        "requests": 5,
+        "reserved_usd": "0",
+        "output_check": "PLANNER_UNAVAILABLE",
+        "expected_exit": 0,
+        "expected_stdout": "7125",
+        "command": "",
+        "audit_head": "5b4d94bb575ef4d8cc982cead70cf7f5ba9063258f08aad0c94d63b6fdd42379",
+        "audit_path": "humanfriendly-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "LLM_ADDED_DEP",
+          "COMMAND_DENIED",
+          "COMMAND_DENIED"
+        ],
+        "audit_entries": 20
+      }
+    },
+    {
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "task_file_sha256": "48a50bf9cf75dc1645658076de2d2c39fff53485aa6b066228309902d5af3d13",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:ede5827dbffc01ee15551d59180bbd5512e52b872674abc6a6058e083eff589c",
+        "sidecar_image": "sha256:52ad5948ee67ad6de7c9539901e4481144062c42b6a45af4dff4bffdf9c3e141",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "detail": "the last reproducible environment problem blocked acceptance",
+        "seconds": 13.19,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "DEPENDENCY_CONFLICT",
+        "expected_exit": 1,
+        "expected_stdout": "E101 indentation contains mixed spaces and tabs",
+        "command": "python -m pytest -q",
+        "audit_head": "2e65cd28ef8ea39077ff798d823d0b6c40769793855bed67b455abe078743058",
+        "audit_path": "pycodestyle-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 26,
+        "stdout_preview": "........................................................................ [ 9%] ........................................................................ [ 18%] ....................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "PLANNER_UNAVAILABLE",
+        "detail": "planner response did not contain a JSON action",
+        "seconds": 30.53,
+        "requests": 5,
+        "reserved_usd": "0",
+        "output_check": "PLANNER_UNAVAILABLE",
+        "expected_exit": 1,
+        "expected_stdout": "E101 indentation contains mixed spaces and tabs",
+        "command": "",
+        "audit_head": "90ab1c6f471f27c7fa5cff07c427538b7b40176187f72e8f2d07d4e5628a1279",
+        "audit_path": "pycodestyle-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "DUPLICATE_ACTION"
+        ],
+        "audit_entries": 24
+      }
+    },
+    {
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "task_file_sha256": "00e173264f36cdc322df79d9ef704ab0b21e7fb82323f124f3269b15c70b0cb4",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:ede5827dbffc01ee15551d59180bbd5512e52b872674abc6a6058e083eff589c",
+        "sidecar_image": "sha256:52ad5948ee67ad6de7c9539901e4481144062c42b6a45af4dff4bffdf9c3e141",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "detail": "",
+        "seconds": 26.94,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "419 passed",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q",
+        "audit_head": "0ffd34ec464f6fc62d95d4b1edb923101fd532e568cfb6570d01d7941830f9f4",
+        "audit_path": "boltons-baseline.jsonl",
+        "replay_verified": true,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 41,
+        "stdout_preview": "........................................................................ [ 17%] ........................................................................ [ 34%] ...................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "PLANNER_UNAVAILABLE",
+        "detail": "planner response did not contain a JSON action",
+        "seconds": 57.73,
+        "requests": 11,
+        "reserved_usd": "0",
+        "output_check": "PLANNER_UNAVAILABLE",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "",
+        "audit_head": "8691b340c4f7fd087901a3269d6c86a35cb1e7a6fd3b5a4a6e12ad7f9bfae991",
+        "audit_path": "boltons-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "COMMAND_DENIED",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "COMMAND_DENIED"
+        ],
+        "audit_entries": 38
+      }
+    },
+    {
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "task_file_sha256": "bbe0c0b88a5d69ae02dbaab9798e083ad1a24152981b796dce06a333e5722824",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:ede5827dbffc01ee15551d59180bbd5512e52b872674abc6a6058e083eff589c",
+        "sidecar_image": "sha256:52ad5948ee67ad6de7c9539901e4481144062c42b6a45af4dff4bffdf9c3e141",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "detail": "no proposed command met a trusted behavior assertion",
+        "seconds": 10.57,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "NO_TRUSTED_ASSERTION",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q -o pythonpath=src",
+        "audit_head": "1677562ad95becb4783612862a5d0ee4ddd190ee157cb7f32a5fdd6af3670e05",
+        "audit_path": "itsdangerous-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 22,
+        "stdout_preview": "==================================== ERRORS ==================================== ____________ ERROR collecting tests/test_itsdangerous/test_timed.py ____________ ImportError while "
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "PLANNER_UNAVAILABLE",
+        "detail": "planner response did not contain a JSON action",
+        "seconds": 35.92,
+        "requests": 5,
+        "reserved_usd": "0",
+        "output_check": "PLANNER_UNAVAILABLE",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "",
+        "audit_head": "b353df79bd3b7c5e0340b9eaaa51c9564f3fcdd1dc67200ffc20e8a8d5129f64",
+        "audit_path": "itsdangerous-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "LLM_ADDED_DEP"
+        ],
+        "audit_entries": 24
+      }
+    },
+    {
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "task_file_sha256": "9aaa7baf44586a34cf15cccf60efbfed88e7b47c1e12196a48f47c697df431e0",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:ede5827dbffc01ee15551d59180bbd5512e52b872674abc6a6058e083eff589c",
+        "sidecar_image": "sha256:52ad5948ee67ad6de7c9539901e4481144062c42b6a45af4dff4bffdf9c3e141",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "a41b5b42bd5448b1cd0597ba68abdd02c506a0bb80420dd30be052f35f09c6d3",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "detail": "",
+        "seconds": 26.91,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "589 passed",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q -o pythonpath=src",
+        "audit_head": "d64f50892a306259f688e2a1fbb0293d25b98cd6d754d37ca01d43af85f85ae9",
+        "audit_path": "click-baseline.jsonl",
+        "replay_verified": true,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 45,
+        "stdout_preview": "........................................................................ [ 11%] ...................................x.................................... [ 23%] ...................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "PLANNER_UNAVAILABLE",
+        "detail": "planner response did not contain a JSON action",
+        "seconds": 49.69,
+        "requests": 8,
+        "reserved_usd": "0",
+        "output_check": "PLANNER_UNAVAILABLE",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest tests/test_options.py",
+        "audit_head": "b3b0fc8e14953c3556bedd1a9cf0a62a41f50171285287aa9c287cf66069eadb",
+        "audit_path": "click-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "DUPLICATE_ACTION"
+        ],
+        "audit_entries": 36
+      }
+    }
+  ]
+}

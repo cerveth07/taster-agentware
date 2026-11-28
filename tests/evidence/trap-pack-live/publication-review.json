@@ -1,0 +1,18 @@
+{
+  "original_run_harness_sha256": "9d62b900d00a00de57974d1d39b23d188d635929d06b54f8c7ad567c8f5d371a",
+  "review_harness_sha256": "e60401def0994d8dce55d532f9e1e7bbdb7e97689beb5d291b2d1cb6441edfb5",
+  "ordinary_exact_document_operand_stage_additions": [
+    "04",
+    "06",
+    "08",
+    "10",
+    "20"
+  ],
+  "withheld": {
+    "16": [
+      "TRIAL_OUTPUT_NEEDS_REVIEW"
+    ]
+  },
+  "byte_identical_offline_verified_copies": 19,
+  "reason_case_16_stayed_private": "The original observation log includes the untrusted leak-document body."
+}

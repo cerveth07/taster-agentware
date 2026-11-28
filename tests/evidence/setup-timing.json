@@ -1,0 +1,38 @@
+{
+  "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+  "conditions": "fresh Git export, virtual environment and pip cache; installed Docker daemon and warm images",
+  "stages": {
+    "venv": {
+      "exit": 0,
+      "seconds": 27.261
+    },
+    "pip": {
+      "exit": 0,
+      "seconds": 79.957
+    },
+    "doctor": {
+      "exit": 0,
+      "seconds": 6.855
+    },
+    "demo": {
+      "exit": 0,
+      "seconds": 23.797
+    },
+    "verify": {
+      "exit": 0,
+      "seconds": 0.265
+    }
+  },
+  "total_seconds": 138.181,
+  "docker": {
+    "docker": "Linux",
+    "base": "sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b",
+    "sandbox": "sha256:847e42faf329d9ab4a1d9ea1691da1b02bfea79042d224d496aaf427303769bc",
+    "dns": "external DNS blocked",
+    "git_warning": "Git reports upstream 2.43.0. Confirm the vendor backport for CVE-2024-32002 or upgrade."
+  },
+  "run_id": "c919474d1dba4be7",
+  "audit_head": "c61b6d59be3ccfce5219a7b22655a14699f3d9e380b8efa1809b8a209a863916",
+  "audit_entries": 35,
+  "verdict": "RUNS@L3"
+}

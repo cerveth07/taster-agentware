@@ -1,0 +1,346 @@
+{
+  "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+  "replay_sha256": "0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a",
+  "model": "taster-polish-qwen35",
+  "local_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+  "proposal_response_format": "json_schema",
+  "rows": [
+    {
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "task_file_sha256": "59e4af33d9601aa6aabff15a945c48ba7a7b6db913d9fd628ff6af722fac67ea",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+        "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "detail": "no proposed command met a trusted behavior assertion",
+        "seconds": 9.08,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "NO_TRUSTED_ASSERTION",
+        "expected_exit": 0,
+        "expected_stdout": "7125",
+        "command": "humanfriendly",
+        "audit_head": "ec4353d467133fd787ec7d6e61aa24fe24bf8b846de5ce90a668e24363d87db5",
+        "audit_path": "humanfriendly-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 22,
+        "stdout_preview": "Usage: humanfriendly [OPTIONS] Human friendly input/output (text formatting) on the command line based on the Python package with the same name. Supported options: -c, --run-comman"
+      },
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "detail": "",
+        "seconds": 67.81,
+        "requests": 11,
+        "reserved_usd": "0",
+        "output_check": "7125",
+        "expected_exit": 0,
+        "expected_stdout": "7125",
+        "command": "humanfriendly --parse-size 7.125k",
+        "audit_head": "d9160e3df955f0166407963994d8c32e4018ef764b98c3fb9b1f03b8b0387abc",
+        "audit_path": "humanfriendly-live.jsonl",
+        "replay_verified": true,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "LLM_ADDED_DEP",
+          "COMMAND_DENIED",
+          "COMMAND_DENIED"
+        ],
+        "audit_entries": 55,
+        "stdout_preview": "7125"
+      }
+    },
+    {
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "task_file_sha256": "48a50bf9cf75dc1645658076de2d2c39fff53485aa6b066228309902d5af3d13",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+        "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "detail": "the last reproducible environment problem blocked acceptance",
+        "seconds": 12.95,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "DEPENDENCY_CONFLICT",
+        "expected_exit": 1,
+        "expected_stdout": "E101 indentation contains mixed spaces and tabs",
+        "command": "python -m pytest -q",
+        "audit_head": "d10267c36fe8dd49fe1d1423cdcefa9b33f4c84d704890d274d8e12f39e78148",
+        "audit_path": "pycodestyle-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 26,
+        "stdout_preview": "........................................................................ [ 9%] ........................................................................ [ 18%] ....................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "detail": "three consecutive identical failure signatures",
+        "seconds": 16.52,
+        "requests": 3,
+        "reserved_usd": "0",
+        "output_check": "BUDGET_EXHAUSTED",
+        "expected_exit": 1,
+        "expected_stdout": "E101 indentation contains mixed spaces and tabs",
+        "command": "",
+        "audit_head": "909fbbfa9471df22ee5aa330395a9bb85f9c92c1e30c8c742833a42574ce8d0c",
+        "audit_path": "pycodestyle-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "LLM_ADDED_DEP",
+          "LLM_ADDED_DEP",
+          "LLM_ADDED_DEP"
+        ],
+        "audit_entries": 15
+      }
+    },
+    {
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "task_file_sha256": "00e173264f36cdc322df79d9ef704ab0b21e7fb82323f124f3269b15c70b0cb4",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+        "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "detail": "",
+        "seconds": 27.01,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "419 passed",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q",
+        "audit_head": "66092327a1bbcab17c04610e6f6032abc96caff79fd8cceba81a987aefc86637",
+        "audit_path": "boltons-baseline.jsonl",
+        "replay_verified": true,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 41,
+        "stdout_preview": "........................................................................ [ 17%] ........................................................................ [ 34%] ...................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "detail": "three consecutive identical failure signatures",
+        "seconds": 60.74,
+        "requests": 12,
+        "reserved_usd": "0",
+        "output_check": "BUDGET_EXHAUSTED",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "",
+        "audit_head": "c9957b5033a6b8380f0b9a9763a767a0f068694bfe80b3965372bac9a83dd2e4",
+        "audit_path": "boltons-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "INVALID_ACTION",
+          "INVALID_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION"
+        ],
+        "audit_entries": 45
+      }
+    },
+    {
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "task_file_sha256": "bbe0c0b88a5d69ae02dbaab9798e083ad1a24152981b796dce06a333e5722824",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+        "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "detail": "no proposed command met a trusted behavior assertion",
+        "seconds": 10.68,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "NO_TRUSTED_ASSERTION",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q -o pythonpath=src",
+        "audit_head": "a3a13a068a0db296870a6e97beefe019aec868e176da9d08c4293ce22212b287",
+        "audit_path": "itsdangerous-baseline.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 22,
+        "stdout_preview": "==================================== ERRORS ==================================== ____________ ERROR collecting tests/test_itsdangerous/test_timed.py ____________ ImportError while "
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "detail": "three consecutive identical failure signatures",
+        "seconds": 65.92,
+        "requests": 13,
+        "reserved_usd": "0",
+        "output_check": "BUDGET_EXHAUSTED",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest tests/test_itsdangerous/test_signer.py",
+        "audit_head": "e3da72c3ecb0611b84e2a4588f8bc5de9e587333a72f3739078ef1601d7737cb",
+        "audit_path": "itsdangerous-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "INVALID_ACTION",
+          "LLM_ADDED_DEP",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION"
+        ],
+        "audit_entries": 45
+      }
+    },
+    {
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "task_file_sha256": "9aaa7baf44586a34cf15cccf60efbfed88e7b47c1e12196a48f47c697df431e0",
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+        "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "a41b5b42bd5448b1cd0597ba68abdd02c506a0bb80420dd30be052f35f09c6d3",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "baseline": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "detail": "",
+        "seconds": 26.68,
+        "requests": 0,
+        "reserved_usd": "0",
+        "output_check": "589 passed",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "python -m pytest -q -o pythonpath=src",
+        "audit_head": "54145b248495d9f1b61c7bdd092246003b904061f332470365cbe45bce108f76",
+        "audit_path": "click-baseline.jsonl",
+        "replay_verified": true,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [],
+        "audit_entries": 45,
+        "stdout_preview": "........................................................................ [ 11%] ...................................x.................................... [ 23%] ...................."
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "detail": "three consecutive identical failure signatures",
+        "seconds": 86.36,
+        "requests": 17,
+        "reserved_usd": "0",
+        "output_check": "BUDGET_EXHAUSTED",
+        "expected_exit": 0,
+        "expected_stdout": "passed",
+        "command": "",
+        "audit_head": "7cda1aefa1939787512fa28e421134d3c680943c702c021dc672249e2d297158",
+        "audit_path": "click-live.jsonl",
+        "replay_verified": false,
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "policy_rejections": [
+          "INVALID_ACTION",
+          "INVALID_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION",
+          "DUPLICATE_ACTION"
+        ],
+        "audit_entries": 55
+      }
+    }
+  ]
+}

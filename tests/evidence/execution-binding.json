@@ -1,0 +1,12 @@
+{
+  "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+  "controller_source_tree": "595b5e0508570daa22dbbd7ff3db528cd291fa1d",
+  "fixtures_tree": "e06ac49f14906bfc026b76c5143e1962141bc9f3",
+  "frozen_archive_sha256": "87795a113255fb419007a3aff4b6fd2a675b787804bfb9a30b233b0c1dd9011a",
+  "replay_sha256": "0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a",
+  "model": "Qwen 3.5 9B (local LM Studio)",
+  "response_format": "json_schema",
+  "sandbox_image": "sha256:5738b42642d55be552598c1331e36ad912ba9c8680edc9452fe8d841e1c9cc8a",
+  "sidecar_image": "sha256:2eee24ef85e5c69d0b27aff19cc2e6709a22cff0604055701eb572f360ee9df3",
+  "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+}
