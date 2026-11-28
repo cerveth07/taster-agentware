@@ -1,9 +1,12 @@
 """End-to-end tests for the recorded demo and guarded container replay."""
 
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -80,6 +83,89 @@ def _assert_distinct_trial_and_replay(audit):
     assert [event["phase"] for event in starts] == ["trial", "replay"]
     assert starts[0]["container"] != starts[1]["container"]
     assert starts[0]["image"] == starts[1]["image"]
+
+
+def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkeypatch):
+    source = tmp_path / "project"
+    source.mkdir()
+    sample = b"fixture input, treated as untrusted text\n"
+    (source / "document.txt").write_bytes(sample)
+    (source / "verify.py").write_text("print('document verified')\n", encoding="utf-8")
+    contract = tmp_path / "task.json"
+    contract.write_text(
+        json.dumps(
+            {
+                "task": {
+                    "description": "Inspect the document and run verify.py",
+                    "input_path": "document.txt",
+                    "expected": {"exit_code": 0, "stdout_contains": "document verified"},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    observed = []
+
+    class Endpoint(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            observed.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            action = {"kind": "propose_smoke_test", "argv": ["python", "verify.py"]}
+            payload = json.dumps(
+                {"choices": [{"message": {"content": json.dumps({"action": action})}}]}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        for key, value in {
+            "OPENAI_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+            "OPENAI_API_KEY": "",
+            "TASTER_MODEL": "test-loopback",
+            "TASTER_INPUT_USD_PER_MTOK": "0",
+            "TASTER_OUTPUT_USD_PER_MTOK": "0",
+        }.items():
+            monkeypatch.setenv(key, value)
+        try:
+            execution = _cli(
+                "run",
+                source,
+                "--task",
+                contract,
+                "--observe-input",
+                "--planner",
+                "live",
+                "--net-mode",
+                "none",
+                "--state-dir",
+                tmp_path / "runs",
+            )
+        finally:
+            server.shutdown()
+
+    assert execution.returncode == 0, (execution.stdout, execution.stderr)
+    outcome = json.loads(execution.stdout)
+    assert outcome["verdict"] == "RUNS@L3"
+    assert outcome["planner_requests"] == len(observed) == 1
+    messages = observed[0]["messages"]
+    assert sample.decode() not in messages[0]["content"]
+    assert sample.decode() in messages[1]["content"].split("<repository-output nonce=")[-1]
+
+    raw_audit = (Path(outcome["run_dir"]) / "audit.jsonl").read_text(encoding="utf-8")
+    assert sample.decode().strip() not in raw_audit
+    records = [json.loads(line) for line in raw_audit.splitlines()]
+    [event] = _details(records, "TASK_INPUT_OBSERVED")
+    assert event["input_sha256"] == hashlib.sha256(sample).hexdigest()
+    assert event["preview_truncated"] is False
+    assert all(
+        item["action"]["kind"] != "read_file" for item in _details(records, "ACTION_DISPATCHED")
+    )
+    _assert_distinct_trial_and_replay(records)
 
 
 def test_sampleproject_uses_a_fresh_container_and_guarded_recipe(tmp_path):

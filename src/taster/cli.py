@@ -76,6 +76,9 @@ def _run(args: argparse.Namespace) -> int:
     if wheelhouse is None and (project_fixtures / "wheelhouse").is_dir():
         wheelhouse = project_fixtures / "wheelhouse"
     contract = load_contract(args.task) if args.task is not None else None
+    observe_input = getattr(args, "observe_input", False)
+    if observe_input and (args.planner != "live" or not contract or not contract.input_path):
+        raise ValueError("--observe-input requires a live planner and a task input_path")
     options = TrialOptions(
         state_dir=args.state_dir,
         wheelhouse=wheelhouse,
@@ -83,6 +86,7 @@ def _run(args: argparse.Namespace) -> int:
         max_steps=args.max_steps,
         seconds=args.budget_seconds,
         mutate=bool(getattr(args, "mutate", None)),
+        observe_input=observe_input,
     )
     outcome = run_trial(
         args.repository,
@@ -285,6 +289,11 @@ def _parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="Trial a local repository or public HTTPS Git URL")
     run.add_argument("repository")
     run.add_argument("--task", type=Path)
+    run.add_argument(
+        "--observe-input",
+        action="store_true",
+        help="Pass the task input to the live planner as a bounded, untrusted observation",
+    )
     demo = commands.add_parser("demo", help="Run one of the shipped fixtures")
     demo.add_argument(
         "case",

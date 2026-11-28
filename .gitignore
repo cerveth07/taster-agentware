@@ -13,6 +13,7 @@ secrets.json
 .ssh/
 .aws/
 .docker/
+.codex/
 .taster/
 .taster-local/
 .audit/

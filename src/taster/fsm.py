@@ -20,6 +20,7 @@ from .models import (
     Command,
     CopyExampleConfig,
     InstallDeps,
+    ReadFile,
     Recipe,
     RunCommand,
     SecurityEvent,
@@ -67,6 +68,7 @@ class TrialOptions:
     max_steps: int = 24
     seconds: int = 120
     mutate: bool = False
+    observe_input: bool = False
 
 
 def _repo_relative(path: str):
@@ -355,7 +357,29 @@ class Trial:
                 )
             )
 
-    def _explore(self, executor):
+    def _observe_task_input(self, executor, initial):
+        if self.contract is None or self.contract.input_path is None:
+            raise TrialError("TASK_INPUT_MISSING", "input observation requires a task input path")
+        path = _repo_relative(self.contract.input_path)
+        action = ReadFile(path=path)
+        self.check()
+        result = executor.apply(action, timeout=max(1, int(self.check())))
+        self.check()
+        if result.code:
+            raise TrialError("TASK_INPUT_UNREADABLE", "the sandbox could not read the task input")
+        value = self.safe(f"Task input {path}\n{result.stdout}", limit=4001)
+        preview = value[:4000]
+        self.control.emit(
+            "TASK_INPUT_OBSERVED",
+            path=self.safe(path),
+            input_sha256=initial[path].removeprefix("file:"),
+            preview_sha256=digest_stamp({"text": preview}),
+            preview_chars=len(preview),
+            preview_truncated=result.truncated or len(value) > 4000,
+        )
+        self.observations.append(preview)
+
+    def _explore(self, executor, initial):
         useful_level = None
         prepared = []
         last_reason = None
@@ -366,11 +390,14 @@ class Trial:
             "declared_dependencies": executor.repo.declared,
             "local_project_install_available": executor.repo.has_package,
             "has_repository_tests": executor.repo.has_tests,
+            "has_src_layout": executor.repo.has_src_layout,
             "options_mentioned_in_readme": executor.repo.documented_options,
         }
         self.observations.append(
             self.safe("Repository metadata read inside Docker\n" + json.dumps(metadata))
         )
+        if self.options.observe_input:
+            self._observe_task_input(executor, initial)
         task = (
             json.dumps(self.contract.model_dump(mode="json"), ensure_ascii=True)
             if self.contract
@@ -534,11 +561,26 @@ class Trial:
                 else None
             )
         source_digest = digest_stamp(initial)
+        wheelhouse_digest = digest_stamp(wheels)
 
         self.enter(Phase.TRIAL_BOOT)
+        self.control.emit(
+            "TRIAL_INPUTS",
+            source_sha256=source_digest,
+            wheelhouse_sha256=wheelhouse_digest,
+            task_sha256=digest_stamp(self.contract.model_dump(mode="json"))
+            if self.contract
+            else None,
+            sandbox_image=image,
+            sidecar_image=sidecar,
+            net_mode=self.options.net_mode,
+            proxy_resolver=self.proxy_resolver,
+            max_steps=self.options.max_steps,
+            budget_seconds=self.options.seconds,
+        )
         self.control.emit("PLANNER_READY", planner=self.planner.name, **self.planner.source)
         executor = self._new_sandbox("trial", stage, wheelhouse, image, sidecar)
-        prepared, acceptance, level = self._explore(executor)
+        prepared, acceptance, level = self._explore(executor, initial)
         self.level = level
         self.enter(Phase.TRIAL_VERIFY)
         self._source_check(initial, prepared)
@@ -546,7 +588,7 @@ class Trial:
             source_digest=source_digest,
             image_id=image,
             sidecar_image_id=sidecar,
-            wheelhouse_digest=digest_stamp(wheels),
+            wheelhouse_digest=wheelhouse_digest,
             net_mode=self.options.net_mode,
             proxy_resolver=self.proxy_resolver,
             actions=prepared,

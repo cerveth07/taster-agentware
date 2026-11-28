@@ -41,10 +41,13 @@ class BaselinePlanner:
                 continue
             actions.append(candidate)
         if repo.has_tests:
+            test_args = ("python", "-m", "pytest", "-q")
+            if repo.has_src_layout:
+                test_args += ("-o", "pythonpath=src")
             actions.extend(
                 [
                     InstallDeps(packages=("pytest",)),
-                    RunCommand(argv=("python", "-m", "pytest", "-q")),
+                    RunCommand(argv=test_args),
                 ]
             )
         self.steps = iter(actions)

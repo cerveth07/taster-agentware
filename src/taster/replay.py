@@ -61,6 +61,7 @@ class RepoFacts:
     has_package: bool
     has_tests: bool
     documented_options: tuple[str, ...] = ()
+    has_src_layout: bool = False
 
 
 def _setup_keywords(source):
@@ -190,6 +191,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         "setup.py" in root or "pyproject.toml" in root,
         has_tests,
         options[:48],
+        "src/" in root,
     )
 
 
