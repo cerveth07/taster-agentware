@@ -1,6 +1,7 @@
 {
   "provenance": {
-    "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+    "controller_commit": "1a3b382ca3af158b2e25b7052da746eae4f76a97",
+    "recorded_controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
     "controller_binding_sha256": "9f5efb1d863f96c00858a9670accf3f35eaf2f86db601ade5aefea9a14e6b7d2",
     "replay_py_sha256": "0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a",
     "trap_exercise_sha256": "021a45158148bdcefa902bba29214db4793b764f6ffab37d41abbf7f74a049f6",

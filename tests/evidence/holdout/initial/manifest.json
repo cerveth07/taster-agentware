@@ -1,5 +1,6 @@
 {
-  "controller_commit": "81c4cd34236862b4814fb2a7c4886b91b6b2f73d",
+  "controller_commit": "67c7790120118259cd7acb974bf61296e6f3846a",
+  "recorded_controller_commit": "81c4cd34236862b4814fb2a7c4886b91b6b2f73d",
   "replay_sha256": "b8f3849263511133ecc2bfabb660bbfae339776a379ea9872f2a49fda4e991d1",
   "model": "taster-polish-qwen35",
   "local_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",

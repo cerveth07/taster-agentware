@@ -1,5 +1,6 @@
 {
-  "controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
+  "controller_commit": "1a3b382ca3af158b2e25b7052da746eae4f76a97",
+  "recorded_controller_commit": "f8162896395b547531cdb8979b1db2154e66f558",
   "replay_sha256": "0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a",
   "conditions": "Nine phase cases on warm Linux Docker in Taster-Linux WSL, with no evaluation or video rendering in progress",
   "percentile": "nearest rank",

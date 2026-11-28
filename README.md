@@ -182,9 +182,11 @@ The current trials, Trap Pack, and kill timings use the frozen controller and te
 
 The [full Docker regression](tests/evidence/controller-qa.json) reported 212 passes and 1 skip. A fresh export, virtual environment, and pip cache reached independent verification in 138.2 s with Docker and the images already available. [Setup timing and conditions](tests/evidence/setup-timing.json)
 
+The [Git attribution map](tests/evidence/history-map.json) links the original execution revisions to source-equivalent checkouts after an author metadata correction. The evidence retains the recorded execution IDs and audit chains.
+
 ## Holdout comparison
 
-The final comparison ran all five frozen tasks on controller `f8162896395b547531cdb8979b1db2154e66f558`. Both arms used the same input snapshot, task contract, wheelhouse, Docker images, and network. Taster records the matching hashes and run limits in each `TRIAL_INPUTS` event. The `replay.py` SHA-256 was `0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a`.
+The final comparison ran all five frozen tasks on controller `1a3b382ca3af158b2e25b7052da746eae4f76a97`. Both arms used the same input snapshot, task contract, wheelhouse, Docker images, and network. Taster records the matching hashes and run limits in each `TRIAL_INPUTS` event. The `replay.py` SHA-256 was `0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a`.
 
 Each row compares one static run with one Live run. Both had 18 steps, 240 seconds, and a zero-dollar limit. The local Qwen 3.5 9B model ran in LM Studio with JSON Schema output enabled. The static baseline reads dependency declarations, literal documentation commands, and declared entry points. It runs repository tests when available.
 

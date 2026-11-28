@@ -16,7 +16,7 @@ Colorama runs its original color-grid demonstration.
 
 ## Docker results
 
-All six cases used recorded actions in Linux Docker and controller `8be829f0c04d4d039a38e8446e8465e737f9bf34`.
+All six cases used recorded actions in Linux Docker and controller `fac55e663476129217ec1ea2edcf308920cf3894`.
 Every real-repository task passed in separate trial and replay containers.
 The host scopes matched and scoped Docker cleanup succeeded in all six cases.
 

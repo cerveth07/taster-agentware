@@ -18,7 +18,7 @@ The Live driver loads the same fixture and contract and uses an explicit sandbox
 
 ```bash
 work=$(mktemp -d)
-revision=f8162896395b547531cdb8979b1db2154e66f558
+revision=1a3b382ca3af158b2e25b7052da746eae4f76a97
 mkdir "$work/source"
 git archive "$revision" | tar -x -C "$work/source"
 .venv/bin/taster doctor --project "$work/source" --build

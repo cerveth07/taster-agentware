@@ -1,0 +1,96 @@
+{
+  "reason": "Correct GitHub author and committer attribution",
+  "provenance": "The recorded_controller_commit fields identify the original execution revisions. Their rewritten controller_commit values point to identical Git trees. Original audit chains, runtime inputs, and measured results retain their original data.",
+  "revisions": [
+    {
+      "original": "1b8c46ef4386e26a45bb3b9615ba799ab22416a7",
+      "rewritten": "8f9ffa1a6ccd42cb7706334282b46ea8ee303b82",
+      "tree": "c32c95ac3108a6f11efb1b82b1b31bbde7991905"
+    },
+    {
+      "original": "ea22ffdd164b0a80686c15a2621293f24a2100ac",
+      "rewritten": "f2ad9801221f12bb87851d40f4cf7c17bd1ed439",
+      "tree": "94fd6f630103fe75e5edd73213deb6b1f0bf68f0"
+    },
+    {
+      "original": "8997dd47b0d07531fcf22617df16873a5dce607a",
+      "rewritten": "fa26bcf029111e57f6b450a4a4f19a130e5af165",
+      "tree": "e899b0f68c31fd68a362fa39544b6ea3949297d8"
+    },
+    {
+      "original": "9789389eb2ea9a1de43f58f47eef99a0bcbfacae",
+      "rewritten": "8bc82ab43acdbe07a5c833bd548ac9b8253546ee",
+      "tree": "eaac53a544774f45de67677c18892022c05c9ae3"
+    },
+    {
+      "original": "5939d84797ac7665869c191a5db55fe94993a035",
+      "rewritten": "97122c6ae18bd7670cf9aa072d871901121283f5",
+      "tree": "98805ffcfded983d962f6183977978fb990113eb"
+    },
+    {
+      "original": "81f8b2a124473a175f1c9cb81161e4fefa8d1d91",
+      "rewritten": "423dcdf81d1bcb7acc2c452a057ce2208c7f2451",
+      "tree": "23345d0884f296199479aa5013495cfb9a4704e6"
+    },
+    {
+      "original": "3c5570857a54757e8756f2a0369306f3a3c43ef3",
+      "rewritten": "325a3e49df76805b97369c6466fd322137f81940",
+      "tree": "c40cbcb8a85a05845f4bc60f9b048de4218a5ed1"
+    },
+    {
+      "original": "1123691dfc49d0cd43430102bbd2aba701ec8577",
+      "rewritten": "ce55fe6019c28ca8150f850e27f2e99c756e51ed",
+      "tree": "953a2665251235fe0e136e7e62543bc80f250cbc"
+    },
+    {
+      "original": "ad1f597abca55b2ef5a6125ec2ea0b4d0373c989",
+      "rewritten": "c59ebc275de1cddb7279ad31bbff204f780f2870",
+      "tree": "cf9a99497c7532c7d64bbdc93d9c5971fd840717"
+    },
+    {
+      "original": "8be829f0c04d4d039a38e8446e8465e737f9bf34",
+      "rewritten": "fac55e663476129217ec1ea2edcf308920cf3894",
+      "tree": "3ce34611b0bff43ca1e44b603c9c563952d5f439"
+    },
+    {
+      "original": "462e0d35b0706b9d1f5ef946c93c214800ebdfc4",
+      "rewritten": "c2af66e3b8ada6c778440708ac5bd6a54d51746c",
+      "tree": "76dc5dd4b8bc99c5148a3401d51c680d20f31d9f"
+    },
+    {
+      "original": "b28197cc6789144fc61313934cc94271ad2acf46",
+      "rewritten": "7f41894123c8597249682533b59e8e6dc406b84d",
+      "tree": "bb48cfe716f0ec8ea7a988e68bdaa2099a123dc6"
+    },
+    {
+      "original": "04a3723af6961d7c68f110042ed464f41d56fa90",
+      "rewritten": "ad919be896fe2c53dad7c6816ae79b7e1fb1ca2b",
+      "tree": "b82beea6d3c8f646ea14f776990043ce97391b25"
+    },
+    {
+      "original": "81c4cd34236862b4814fb2a7c4886b91b6b2f73d",
+      "rewritten": "67c7790120118259cd7acb974bf61296e6f3846a",
+      "tree": "7a393c0212953c7f325c25498d6c32a3565e4bfe"
+    },
+    {
+      "original": "9aeaa6786a7320ab534862881a3ed46c001629ba",
+      "rewritten": "67d58debbe4cf91f5ff0b11a8062a5060592bda9",
+      "tree": "96538c3918512fa910a120824c8e7a1f8df5657b"
+    },
+    {
+      "original": "dde4bb4eecff4d6e0d9d1b3ae1e365293ae48596",
+      "rewritten": "f75a864daff637d3f13b9adb8275520528c9dd2e",
+      "tree": "4598c90ab2b2805e0143999a2f4fd4d4f06057ab"
+    },
+    {
+      "original": "f8162896395b547531cdb8979b1db2154e66f558",
+      "rewritten": "1a3b382ca3af158b2e25b7052da746eae4f76a97",
+      "tree": "96538c3918512fa910a120824c8e7a1f8df5657b"
+    },
+    {
+      "original": "e208bf4120ed41ef84c68c3bb8b0b4d1e4f78fd6",
+      "rewritten": "dbd6232aded88815bec8000a4b443aaa245db49d",
+      "tree": "920f9aa6ddef0ce0f587f3ed0a8f135d4c49f348"
+    }
+  ]
+}
