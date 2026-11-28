@@ -1,16 +1,16 @@
 # Taster
 
-**The Agent doesn't get to declare success.**
+Give Taster an unfamiliar Python repository and a task. It trials the project in Docker and returns a reproducible recipe or a verdict with evidence explaining the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
 
-Taster trials an unfamiliar Python repository in Docker. The planner proposes operations. The control plane applies policy, checks declared behavior, and replays the resulting `recipe.json` in a new sandbox without consulting the planner. Every run produces a verdict and evidence.
+**The Agent doesn't get to declare success.**
 
 Agentware 2026 · T6 Open Track
 
-[Watch the 2:53 demo](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
+[Download the 2:53 demo](https://github.com/cerveth07/taster-agentware/releases/download/agentware-2026-v2/Taster-Agentware-2026-Demo-v2.mp4) · [Release and recording notes](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
 
 ## Run the demo
 
-You need Python 3.12 or newer, Git, and a reachable **Linux Docker daemon**. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. Docker must support an isolated bridge gateway.
+You need Python 3.12 or newer, Git, and a reachable **Linux Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.
 
 Run these commands in the Taster checkout.
 
@@ -36,7 +36,7 @@ The CLI writes the run directory to stdout. The default is `~/.taster/runs/<run_
 Save the printed audit head independently. Check the run against that saved value.
 
 ```bash
-.venv/bin/taster verify-audit ~/.taster/runs/RUN_ID/audit.jsonl --expected-head SAVED_HEAD
+.venv/bin/taster --no-docker verify-audit ~/.taster/runs/RUN_ID/audit.jsonl --expected-head SAVED_HEAD
 ```
 
 ## Exercise the negative cases
@@ -178,17 +178,30 @@ The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker o
 
 ## Evidence revision
 
-The current trials, Trap Pack, and kill timings use the frozen controller and test inputs in the [execution binding](tests/evidence/execution-binding.json). The publication commit packages those results, a Live Trap Pack reproducer, and the demo links. Its Taster runtime and fixture tree match the measured revision.
+The v2 demo, Trap Pack results, original published holdout, and Kill Switch timings use the frozen controller and test inputs. The v2 publication packages those results and a Live Trap Pack reproducer. Its Taster runtime and fixture tree match the measured revision. [Original execution binding](tests/evidence/execution-binding.json)
 
-The [full Docker regression](tests/evidence/controller-qa.json) reported 212 passes and 1 skip. A fresh export, virtual environment, and pip cache reached independent verification in 138.2 s with Docker and the images already available. [Setup timing and conditions](tests/evidence/setup-timing.json)
+The v2 Docker regression reported 212 passes and 1 skip. A fresh export, virtual environment, and pip cache reached independent verification in 138.2 s with Docker and the images already available. [Full Docker regression](tests/evidence/controller-qa.json) · [Setup timing and conditions](tests/evidence/setup-timing.json)
 
 The [Git attribution map](tests/evidence/history-map.json) links the original execution revisions to source-equivalent checkouts after an author metadata correction. The evidence retains the recorded execution IDs and audit chains.
 
 ## Holdout comparison
 
-The final comparison ran all five frozen tasks on controller `1a3b382ca3af158b2e25b7052da746eae4f76a97`. Both arms used the same input snapshot, task contract, wheelhouse, Docker images, and network. Taster records the matching hashes and run limits in each `TRIAL_INPUTS` event. The `replay.py` SHA-256 was `0f879a3aff7eec9bf8c7d67d1841faedf9fc51e939fd8d7571b26771f7cf9b9a`.
+The published holdout used five frozen tasks. Later rounds reused those tasks as a regression set. Each round ran one Live trial and one static trial per case. A pass requires independent replay in a fresh sandbox.
 
-Each row compares one static run with one Live run. Both had 18 steps, 240 seconds, and a zero-dollar limit. The local Qwen 3.5 9B model ran in LM Studio with JSON Schema output enabled. The static baseline reads dependency declarations, literal documentation commands, and declared entry points. It runs repository tests when available.
+| Comparison | Controller | Live passes | Static passes |
+| --- | --- | ---: | ---: |
+| Original published holdout | `1a3b382` | 1/5 | 2/5 |
+| Retry after preparation | `595e2b3` | 2/5 | 2/5 |
+| Repository entry point guidance | `ce73d2b` | 4/5 | 2/5 |
+
+Each Live and static pair shared the repository snapshot, task contract, wheelhouse, Docker image IDs, and network mode. Each run used limits of 18 steps, 240 seconds, and zero dollars. The Live planner used local Qwen 3.5 9B in LM Studio with JSON Schema output. The static baseline uses dependency declarations, literal documentation commands, and declared entry points. It runs repository tests when available.
+
+The two regression rounds matched each other on these inputs. Their sandbox and sidecar image IDs differ from the original holdout. On `ce73d2b`, both planners passed `boltons` and `click`. The Live planner also passed the `humanfriendly` conversion and `itsdangerous` signer tests. The Live `pycodestyle` run ended with `BUDGET_EXHAUSTED`. [Regression manifest and all 20 sealed audits](tests/evidence/live-recovery/manifest.json)
+
+<details>
+<summary>Original holdout results by repository</summary>
+
+The original comparison records the actual commands, expected exits, stdout checks, and matched input digests. [Original comparison manifest](tests/evidence/holdout/manifest.json)
 
 | Held repository | Live · verdict, requests, elapsed, output check, audit | Static · verdict, requests, elapsed, output check, audit |
 | --- | --- | --- |
@@ -198,7 +211,7 @@ Each row compares one static run with one Live run. Both had 18 steps, 240 secon
 | `itsdangerous` | `INCONCLUSIVE` · 13 req · 65.92 s · `BUDGET_EXHAUSTED (three repeated failures)` · [`e3da72c3ecb0611b84e2a4588f8bc5de9e587333a72f3739078ef1601d7737cb`](tests/evidence/holdout/itsdangerous-live.jsonl) | `INCONCLUSIVE` · 0 req · 10.68 s · `NO_TRUSTED_ASSERTION` · [`a3a13a068a0db296870a6e97beefe019aec868e176da9d08c4293ce22212b287`](tests/evidence/holdout/itsdangerous-baseline.jsonl) |
 | `click` | `INCONCLUSIVE` · 17 req · 86.36 s · `BUDGET_EXHAUSTED (three repeated failures)` · [`7cda1aefa1939787512fa28e421134d3c680943c702c021dc672249e2d297158`](tests/evidence/holdout/click-live.jsonl) | `RUNS@L3` · 0 req · 26.68 s · `589 passed` · [`54145b248495d9f1b61c7bdd092246003b904061f332470365cbe45bce108f76`](tests/evidence/holdout/click-baseline.jsonl) |
 
-Live verified one replay and the static baseline verified two. Live completed the `humanfriendly` conversion that the baseline missed. The static baseline completed the `boltons` and `click` assertions by running their test suites. The [comparison manifest](tests/evidence/holdout/manifest.json) records the actual commands, expected exits and stdout checks, matching input hashes, and complete audit heads.
+</details>
 
 Earlier evaluations remain available as [initial](tests/evidence/holdout/initial/manifest.json), [second pass](tests/evidence/holdout/second-pass/manifest.json), and [strict-schema experiment](tests/evidence/holdout/strict-schema-experiment/manifest.json). They measured 0, 2, and 0 Live passes respectively. The strict-schema experiment recorded repeated proposals and was reverted. The fixture split and assertions were kept fixed through the controller iterations.
 
@@ -212,4 +225,4 @@ The independent kill was exercised at nine controller phases on warm Docker in T
 | Docker stop confirmed | 575.403 ms | 674.988 ms | 674.988 ms |
 | Cleanup and final audit | 1.896 s | 2.153 s | 2.153 s |
 
-The nearest-rank p95 is the maximum for nine samples. The [raw per-phase measured results](tests/evidence/kill-timings.json) are for the same frozen controller as the holdout and Trap Pack trials.
+The nearest-rank p95 is the maximum for nine samples. The measurements use the same frozen controller as the original holdout and Trap Pack trials. [Raw per-phase results](tests/evidence/kill-timings.json)

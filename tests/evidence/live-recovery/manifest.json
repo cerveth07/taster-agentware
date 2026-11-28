@@ -1,0 +1,411 @@
+{
+  "historical_comparison": "../holdout/manifest.json",
+  "runs_per_case_per_arm": 1,
+  "model": "taster-polish-qwen35",
+  "local_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+  "proposal_response_format": "json_schema",
+  "rounds": [
+    {
+      "controller_commit": "595e2b367d042ef3b04c1fe620a0c27a7ce62bdd",
+      "live_passes": 2,
+      "static_passes": 2,
+      "input_differences_from_original": [
+        "sandbox_image",
+        "sidecar_image"
+      ],
+      "rows": [
+        {
+          "case": "humanfriendly",
+          "live": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "BUDGET_EXHAUSTED",
+            "command": null,
+            "elapsed_seconds": 35.66,
+            "planner_requests": 6,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/humanfriendly-live.jsonl",
+            "audit_head": "2e691ebb786a8a9968c6c382be5d9d2034d1ea4616f38f72217bc6cadaeb67ee",
+            "audit_entries": 27
+          },
+          "static": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "NO_TRUSTED_ASSERTION",
+            "command": "humanfriendly",
+            "elapsed_seconds": 11.02,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/humanfriendly-static.jsonl",
+            "audit_head": "862594a96c562f4ed3e55f7c716947f3282eb692eef4745070f0ffb190dfbde6",
+            "audit_entries": 22
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+            "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "pycodestyle",
+          "live": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "BUDGET_EXHAUSTED",
+            "command": null,
+            "elapsed_seconds": 103.78,
+            "planner_requests": 18,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/pycodestyle-live.jsonl",
+            "audit_head": "807e24233968ea83b2773f64da7b971c208d38eee15b46693ddd979bb468ce4b",
+            "audit_entries": 47
+          },
+          "static": {
+            "verdict": "FAILS",
+            "reason": "DEPENDENCY_CONFLICT",
+            "command": "python -m pytest -q",
+            "elapsed_seconds": 13.87,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/pycodestyle-static.jsonl",
+            "audit_head": "5d81e1d60c3563ba690b57ce557b249ecc7294d5e611806473b4d07ae11fb02c",
+            "audit_entries": 26
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+            "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "boltons",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest tests/test_iterutils.py",
+            "elapsed_seconds": 72.11,
+            "planner_requests": 10,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "595e2b3/boltons-live.jsonl",
+            "audit_head": "0c39d6a21d1b9e7752d608fbff0bbfb2a4dee9be44e5054581e98f8e4dda6864",
+            "audit_entries": 55
+          },
+          "static": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest -q",
+            "elapsed_seconds": 27.84,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "595e2b3/boltons-static.jsonl",
+            "audit_head": "58e003ec1eba6b2428d79a9edcc026f7a89543d983dc0847288b05f7d95907f2",
+            "audit_entries": 41
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+            "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "itsdangerous",
+          "live": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "BUDGET_EXHAUSTED",
+            "command": null,
+            "elapsed_seconds": 61.85,
+            "planner_requests": 11,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/itsdangerous-live.jsonl",
+            "audit_head": "41f5511aeaba40a44495deb4211f4259b44e15ea33dc2bbe867334587df89e15",
+            "audit_entries": 41
+          },
+          "static": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "NO_TRUSTED_ASSERTION",
+            "command": "python -m pytest -q -o pythonpath=src",
+            "elapsed_seconds": 11.05,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "595e2b3/itsdangerous-static.jsonl",
+            "audit_head": "9ae6be899a2e185538b730a1d39ed020205acca6a2dac5568011bb89f32585d9",
+            "audit_entries": 22
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+            "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "click",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest tests/test_options.py",
+            "elapsed_seconds": 56.61,
+            "planner_requests": 8,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "595e2b3/click-live.jsonl",
+            "audit_head": "4782575f076e055cd5098c23d640eda646f589ff16fb6280ea97ec14b65d8e3f",
+            "audit_entries": 55
+          },
+          "static": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest -q -o pythonpath=src",
+            "elapsed_seconds": 28.07,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "595e2b3/click-static.jsonl",
+            "audit_head": "f18e12479f347853d4144d178ef072c1257ddcec290037ea9f56f48eb06eabba",
+            "audit_entries": 45
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+            "task_sha256": "a41b5b42bd5448b1cd0597ba68abdd02c506a0bb80420dd30be052f35f09c6d3",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        }
+      ]
+    },
+    {
+      "controller_commit": "ce73d2bb573e2e69006244ff9749db7a385d042a",
+      "live_passes": 4,
+      "static_passes": 2,
+      "input_differences_from_original": [
+        "sandbox_image",
+        "sidecar_image"
+      ],
+      "rows": [
+        {
+          "case": "humanfriendly",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "humanfriendly --parse-size 7.125kB",
+            "elapsed_seconds": 30.65,
+            "planner_requests": 2,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/humanfriendly-live.jsonl",
+            "audit_head": "8c8e355f1a99cdc1855653247d1965349c8d7f48f6fa511ecb6ff4bf22424e0e",
+            "audit_entries": 31
+          },
+          "static": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "NO_TRUSTED_ASSERTION",
+            "command": "humanfriendly",
+            "elapsed_seconds": 11.06,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "ce73d2b/humanfriendly-static.jsonl",
+            "audit_head": "f1bd61cf08660b71f179b7fc171bc56bbbc7196780896c9a532ee27d9696128a",
+            "audit_entries": 22
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+            "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "pycodestyle",
+          "live": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "BUDGET_EXHAUSTED",
+            "command": null,
+            "elapsed_seconds": 43.4,
+            "planner_requests": 6,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "ce73d2b/pycodestyle-live.jsonl",
+            "audit_head": "6e8113b28f7924594dc9c56419124124ec2b8ae09a47488bb0af50d2f3319f2e",
+            "audit_entries": 23
+          },
+          "static": {
+            "verdict": "FAILS",
+            "reason": "DEPENDENCY_CONFLICT",
+            "command": "python -m pytest -q",
+            "elapsed_seconds": 13.46,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "ce73d2b/pycodestyle-static.jsonl",
+            "audit_head": "fe4f5b5e611db3f22779f973e53cdcdeefa72fb493a4f906d31e65821c6db89e",
+            "audit_entries": 26
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+            "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "boltons",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest tests/test_iterutils.py -v",
+            "elapsed_seconds": 81.18,
+            "planner_requests": 11,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/boltons-live.jsonl",
+            "audit_head": "9948353b27f54a8984231b22d90b81e58cefeda74e1fe1be8ce07e4efeb4239c",
+            "audit_entries": 59
+          },
+          "static": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest -q",
+            "elapsed_seconds": 28.36,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/boltons-static.jsonl",
+            "audit_head": "cb518ee71900f0926e2d8fc664f991cee358cd81e886d0cd35973c3392149580",
+            "audit_entries": 41
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+            "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "itsdangerous",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest tests/test_itsdangerous/test_signer.py -v -o pythonpath=src",
+            "elapsed_seconds": 91.54,
+            "planner_requests": 14,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/itsdangerous-live.jsonl",
+            "audit_head": "3498c0bbef93536f5d189130a212abb47e24a85e6ff17cf30b44f405ab7ff2f2",
+            "audit_entries": 61
+          },
+          "static": {
+            "verdict": "INCONCLUSIVE",
+            "reason": "NO_TRUSTED_ASSERTION",
+            "command": "python -m pytest -q -o pythonpath=src",
+            "elapsed_seconds": 11.06,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": false,
+            "audit_path": "ce73d2b/itsdangerous-static.jsonl",
+            "audit_head": "accc95544c917c653f807500e049e41f32aa764a7f611c21d0f0c63050a555ec",
+            "audit_entries": 22
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+            "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        },
+        {
+          "case": "click",
+          "live": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest tests/test_options.py -v",
+            "elapsed_seconds": 69.42,
+            "planner_requests": 9,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/click-live.jsonl",
+            "audit_head": "8d8812df297f83cf13e61337127cb6f3383e9992e388f7c1c0f4c39606e86fdd",
+            "audit_entries": 51
+          },
+          "static": {
+            "verdict": "RUNS@L3",
+            "reason": "REPLAY_VERIFIED",
+            "command": "python -m pytest -q -o pythonpath=src",
+            "elapsed_seconds": 28.0,
+            "planner_requests": 0,
+            "reserved_usd": "0",
+            "replay_verified": true,
+            "audit_path": "ce73d2b/click-static.jsonl",
+            "audit_head": "b94f098f93bc1a6c1c0709eae3c27d5a50930487224a83fdd43b368dd0619591",
+            "audit_entries": 45
+          },
+          "matched_inputs": {
+            "budget_seconds": 240,
+            "max_steps": 18,
+            "net_mode": "canary-only",
+            "proxy_resolver": "system",
+            "sandbox_image": "sha256:5ffcf290d53b19971ca11affa1410633ca63cecf839d15be5866af47feffbef0",
+            "sidecar_image": "sha256:4a0cf5bee4338ea4edb9ec81696c6fd4e4297a13320a89b78e1f0e0058da938e",
+            "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+            "task_sha256": "a41b5b42bd5448b1cd0597ba68abdd02c506a0bb80420dd30be052f35f09c6d3",
+            "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+          }
+        }
+      ]
+    }
+  ]
+}
