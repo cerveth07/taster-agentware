@@ -1,0 +1,21 @@
+{
+  "tested_controller_commit": "ce43104184f8a26e4dd70bb277fc1d9c8b2fb99e",
+  "platform": "Windows host, WSL Linux Docker Engine 29.10.1",
+  "full_suite": {
+    "exit_code": 0,
+    "passed": 217,
+    "skipped": 2,
+    "failed": 0,
+    "elapsed_seconds": 536.52,
+    "skipped_cases": [
+      "test_watch_k_stops_from_the_terminal (requires optional Rich)",
+      "test_windows_junction_has_no_outside_file_projection (Windows only)"
+    ]
+  },
+  "optional_terminal_stop": {
+    "test": "tests/test_kill_anywhere.py::test_watch_k_stops_from_the_terminal",
+    "exit_code": 0,
+    "passed": 1,
+    "elapsed_seconds": 10.1
+  }
+}

@@ -23,6 +23,8 @@ python3 -m venv .venv
 
 The first install fetches Taster's host dependencies and the `python:3.12-slim` image. The demo uses the included platform-independent wheelhouse for the target repository. It needs zero model requests. The output for `pypa/sampleproject` should say `RUNS@L3` and show distinct trial and replay containers in the audit.
 
+A fresh Git export, virtual environment, and pip cache reached independent audit verification in **3 min 01 s** under WSL with Linux Docker Engine 29.10.1 and cached images. The run blocked external DNS, verified in a second container with zero model requests, and cleaned up its resources. [Setup timing and conditions](tests/evidence/judge-reproduction/timing.json) · [Audit](tests/evidence/judge-reproduction/sampleproject.jsonl)
+
 The CLI writes the run directory to stdout. The default is `~/.taster/runs/<run_id>`. Set `TASTER_STATE_DIR` to place it on a work disk. Keep the state directory outside the target repository.
 
 | File | Evidence |
@@ -181,6 +183,8 @@ The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker o
 The v2 demo, Trap Pack results, original published holdout, and Kill Switch timings use the frozen controller and test inputs. The v2 publication packages those results and a Live Trap Pack reproducer. Its Taster runtime and fixture tree match the measured revision. [Original execution binding](tests/evidence/execution-binding.json)
 
 The v2 Docker regression reported 212 passes and 1 skip. A fresh export, virtual environment, and pip cache reached independent verification in 138.2 s with Docker and the images already available. [Full Docker regression](tests/evidence/controller-qa.json) · [Setup timing and conditions](tests/evidence/setup-timing.json)
+
+The current watchdog regression ran against real Linux Docker and passed 217 tests with two skips in the base install. The optional Rich terminal stop test also passed in a separate run. [Current regression receipt](tests/evidence/judge-reproduction/controller-qa.json)
 
 The [Git attribution map](tests/evidence/history-map.json) links the original execution revisions to source-equivalent checkouts after an author metadata correction. The evidence retains the recorded execution IDs and audit chains.
 
