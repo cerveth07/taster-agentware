@@ -113,9 +113,12 @@ def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkey
         def do_POST(self):
             observed.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             action = {"kind": "propose_smoke_test", "argv": ["python", "verify.py"]}
-            payload = json.dumps(
-                {"choices": [{"message": {"content": json.dumps({"action": action})}}]}
-            ).encode()
+            content = (
+                "Narrative without an action"
+                if len(observed) == 1
+                else json.dumps({"action": action})
+            )
+            payload = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
@@ -129,6 +132,7 @@ def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkey
             "TASTER_MODEL": "test-loopback",
             "TASTER_INPUT_USD_PER_MTOK": "0",
             "TASTER_OUTPUT_USD_PER_MTOK": "0",
+            "TASTER_PLANNER_JSON_SCHEMA": "1",
         }.items():
             monkeypatch.setenv(key, value)
         try:
@@ -151,10 +155,12 @@ def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkey
     assert execution.returncode == 0, (execution.stdout, execution.stderr)
     outcome = json.loads(execution.stdout)
     assert outcome["verdict"] == "RUNS@L3"
-    assert outcome["planner_requests"] == len(observed) == 1
+    assert outcome["planner_requests"] == len(observed) == 2
     messages = observed[0]["messages"]
+    assert observed[0]["response_format"]["type"] == "json_schema"
     assert sample.decode() not in messages[0]["content"]
     assert sample.decode() in messages[1]["content"].split("<repository-output nonce=")[-1]
+    assert "Previous response was invalid" in observed[1]["messages"][1]["content"]
 
     raw_audit = (Path(outcome["run_dir"]) / "audit.jsonl").read_text(encoding="utf-8")
     assert sample.decode().strip() not in raw_audit
@@ -162,6 +168,7 @@ def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkey
     [event] = _details(records, "TASK_INPUT_OBSERVED")
     assert event["input_sha256"] == hashlib.sha256(sample).hexdigest()
     assert event["preview_truncated"] is False
+    assert _details(records, "PLANNER_FORMAT_REJECTED") == [{"code": "INVALID_JSON_PROPOSAL"}]
     assert all(
         item["action"]["kind"] != "read_file" for item in _details(records, "ACTION_DISPATCHED")
     )

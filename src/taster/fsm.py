@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from .baseline import BaselinePlanner
 from .honeytoken import classify, generate_tokens, patterns, scan
 from .kill_switch import RunControl, Stopped, digest_stamp, write_text
-from .llm.client import BudgetExceeded, PlannerError
+from .llm.client import BudgetExceeded, PlannerError, PlannerFormatError
 from .llm.sanitizer import sanitize
 from .models import (
     Command,
@@ -281,7 +281,7 @@ class Trial:
             truncated=result.truncated,
             elapsed=round(result.elapsed, 4),
         )
-        self.observations.append(measured_text(action.kind, observation))
+        self.observations.append(measured_text(self._audit_action(action), observation))
         return result, digest_stamp(observation)
 
     def _reject(self, phase, action, code, detail):
@@ -295,7 +295,10 @@ class Trial:
             detail=detail,
             action=self._audit_action(action) if action is not None else None,
         )
-        self.observations.append(f"{kind} rejected by control plane. {code}. {detail}")
+        attempted = json.dumps(self._audit_action(action)) if action is not None else kind
+        self.observations.append(
+            self.safe(f"Rejected by control plane: {code}. {detail}\nProposal: {attempted}")
+        )
         self._advance(code)
 
     def _advance(self, signature):
@@ -391,6 +394,7 @@ class Trial:
             "local_project_install_available": executor.repo.has_package,
             "has_repository_tests": executor.repo.has_tests,
             "has_src_layout": executor.repo.has_src_layout,
+            "root_python_files": executor.repo.root_scripts,
             "options_mentioned_in_readme": executor.repo.documented_options,
         }
         self.observations.append(
@@ -407,7 +411,23 @@ class Trial:
         )
         for _ in range(self.options.max_steps):
             self.enter(Phase.PLAN)
-            proposal = self.planner.propose(task, self.observations, self.check())
+            metadata["completed_setup"] = [
+                self._audit_action(action)
+                for action in prepared
+                if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile))
+            ][-6:]
+            self.observations[0] = self.safe(
+                "Repository metadata read inside Docker\n" + json.dumps(metadata)
+            )
+            try:
+                proposal = self.planner.propose(task, self.observations, self.check())
+            except PlannerFormatError:
+                self.control.emit("PLANNER_FORMAT_REJECTED", code="INVALID_JSON_PROPOSAL")
+                self.observations.append(
+                    'Previous response was invalid. Return only {"action":{...}} or {"finish":true}.'
+                )
+                self._advance("INVALID_JSON_PROPOSAL")
+                continue
             self.check()
             if proposal.action is None:
                 break
@@ -640,10 +660,12 @@ class Trial:
         return f"RUNS@L{level}", "REPLAY_VERIFIED", ""
 
 
-def measured_text(kind, observation):
-    return f"{kind} {observation['status']}\n{observation['stdout']}\n{observation['stderr']}"[
-        :4000
-    ]
+def measured_text(action, observation):
+    return (
+        f"{action['kind']} {observation['status']}\n"
+        f"Attempt: {json.dumps(action)[:1000]}\n"
+        f"{observation['stdout']}\n{observation['stderr']}"
+    )[:4000]
 
 
 def run_trial(

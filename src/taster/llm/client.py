@@ -22,9 +22,35 @@ OUTPUT_TOKENS = 512
 JSON_FENCE = re.compile(
     r"\x60\x60\x60(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60\x60\x60", re.IGNORECASE | re.DOTALL
 )
+JSON_PROPOSAL_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "taster_proposal",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "anyOf": [
+                {
+                    "properties": {"action": {"type": "object"}},
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+                {
+                    "properties": {"finish": {"const": True}},
+                    "required": ["finish"],
+                    "additionalProperties": False,
+                },
+            ],
+        },
+    },
+}
 
 
 class PlannerError(ValueError):
+    pass
+
+
+class PlannerFormatError(PlannerError):
     pass
 
 
@@ -130,6 +156,9 @@ class LivePlanner:
         self.url = base + "/chat/completions"
         self.model = model
         self.source = {"model": model}
+        self.structured_json = os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1"
+        if self.structured_json:
+            self.source["response_format"] = "json_schema"
         self.limit = _decimal(budget, "maximum cost")
         default = "0" if loopback else ""
         self.input_price = _decimal(os.getenv("TASTER_INPUT_USD_PER_MTOK", default), "input price")
@@ -181,25 +210,27 @@ class LivePlanner:
         recent = observations if len(observations) <= 4 else [observations[0], *observations[-3:]]
         quoted = "\n".join(wrap_untrusted(item) for item in recent)
         user = f"Control-plane task:\n{task}\n\nRecent observations:\n{quoted}"
+        schema_bytes = len(json.dumps(JSON_PROPOSAL_FORMAT).encode()) if self.structured_json else 0
         estimate = (
-            (len(SYSTEM.encode()) + len(user.encode()) + 256) * self.input_price
+            (len(SYSTEM.encode()) + len(user.encode()) + 256 + schema_bytes) * self.input_price
             + OUTPUT_TOKENS * self.output_price
         ) / 1_000_000
         if self.reserved + estimate > self.limit:
             raise BudgetExceeded("the next planner request exceeds the cost ceiling")
         self.reserved += estimate
         self.requests += 1
-        data = json.dumps(
-            {
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": user},
-                ],
-                "temperature": 0,
-                "max_tokens": OUTPUT_TOKENS,
-            }
-        ).encode()
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": user},
+            ],
+            "temperature": 0,
+            "max_tokens": OUTPUT_TOKENS,
+        }
+        if self.structured_json:
+            payload["response_format"] = JSON_PROPOSAL_FORMAT
+        data = json.dumps(payload).encode()
         headers = {"Content-Type": "application/json"}
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
@@ -213,4 +244,4 @@ class LivePlanner:
                 raise TypeError
             return parse_proposal(choice)
         except (TypeError, ValueError, KeyError, IndexError, RecursionError):
-            raise PlannerError("planner response did not contain a JSON action") from None
+            raise PlannerFormatError("planner response did not contain a JSON action") from None

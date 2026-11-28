@@ -62,6 +62,7 @@ class RepoFacts:
     has_tests: bool
     documented_options: tuple[str, ...] = ()
     has_src_layout: bool = False
+    root_scripts: tuple[str, ...] = ()
 
 
 def _setup_keywords(source):
@@ -192,6 +193,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         has_tests,
         options[:48],
         "src/" in root,
+        tuple(sorted(name for name in root if name.endswith(".py")))[:24],
     )
 
 
