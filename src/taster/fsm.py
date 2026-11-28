@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from packaging.utils import InvalidWheelFilename, parse_wheel_filename
 from pydantic import ValidationError
 
 from .baseline import BaselinePlanner
@@ -28,7 +29,7 @@ from .models import (
     WriteEnvFile,
     parse_action,
 )
-from .policy import PolicyViolation, evaluate
+from .policy import PolicyViolation, approved_dependencies, evaluate
 from .replay import Executor, facts, is_help, render_shell, trusted_level
 from .sandbox.docker_runner import (
     SANDBOX_IMAGE,
@@ -115,7 +116,6 @@ class Trial:
         self.events: list[SecurityEvent] = []
         self.attempts = []
         self.observations = []
-        self.seen = set()
         self.stagnation = ("", 0)
         self.docker = None
         self.sandbox = None
@@ -382,13 +382,35 @@ class Trial:
         )
         self.observations.append(preview)
 
-    def _explore(self, executor, initial):
+    def _explore(self, executor, initial, wheels):
         useful_level = None
         prepared = []
         last_reason = None
+        seen = set()
+        recent_failures = {}
+        baseline_packages = package_state = None
+        config_revision = 0
         if isinstance(self.planner, BaselinePlanner):
             self.planner.prepare(executor.repo)
+        approved = approved_dependencies(executor.repo.policy)
+        wheel_packages = set()
+        for filename in wheels:
+            try:
+                package, *_ = parse_wheel_filename(filename)
+            except InvalidWheelFilename:
+                continue
+            if package in approved:
+                wheel_packages.add(package)
+        install_guidance = {
+            "approved_packages": sorted(
+                approved, key=lambda name: (name not in wheel_packages, name)
+            )[:32],
+            "offline_wheelhouse_packages": sorted(wheel_packages)[:32],
+        }
         metadata = {
+            "completed_setup": [],
+            "recent_failures": [],
+            **install_guidance,
             "declared_entrypoints": sorted(executor.repo.policy.entrypoints),
             "declared_dependencies": executor.repo.declared,
             "local_project_install_available": executor.repo.has_package,
@@ -411,11 +433,16 @@ class Trial:
         )
         for _ in range(self.options.max_steps):
             self.enter(Phase.PLAN)
+            preparation = (package_state, config_revision)
             metadata["completed_setup"] = [
                 self._audit_action(action)
                 for action in prepared
                 if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile))
             ][-6:]
+            metadata["recent_failures"] = [
+                {**failure, "retry_allowed": is_command and (key, preparation) not in seen}
+                for key, (is_command, failure) in list(recent_failures.items())[-4:]
+            ]
             self.observations[0] = self.safe(
                 "Repository metadata read inside Docker\n" + json.dumps(metadata)
             )
@@ -438,23 +465,34 @@ class Trial:
                     "trial", None, "INVALID_ACTION", "proposal did not match the typed schema"
                 )
                 continue
-            try:
-                evaluate(action, executor.repo.policy)
-            except PolicyViolation as exc:
-                self._reject("trial", action, exc.code, exc.detail)
-                continue
             canonical = action.model_dump(mode="json", exclude={"timeout_seconds"})
-            if isinstance(action, Command):
+            is_command = isinstance(action, Command)
+            if is_command:
                 canonical["kind"] = "run_command"
                 if action.argv[0] == "python3":
                     canonical["argv"][0] = "python"
             if isinstance(action, InstallDeps):
                 canonical["packages"].sort(key=str.casefold)
             key = json.dumps(canonical, sort_keys=True)
-            if key in self.seen:
-                self._reject("trial", action, "DUPLICATE_ACTION", "proposal was already tried")
+            try:
+                evaluate(action, executor.repo.policy)
+            except PolicyViolation as exc:
+                detail = exc.detail
+                if isinstance(action, InstallDeps):
+                    detail = self.safe(f"{detail}. {json.dumps(install_guidance)}")
+                recent_failures[key] = (
+                    False, {"action": self._audit_action(action), "reason": exc.code}
+                )
+                self._reject("trial", action, exc.code, detail)
                 continue
-            self.seen.add(key)
+            attempt = (key, preparation if is_command else None)
+            if attempt in seen:
+                detail = "proposal was already tried"
+                if is_command:
+                    detail += " in the current environment"
+                self._reject("trial", action, "DUPLICATE_ACTION", detail)
+                continue
+            seen.add(attempt)
             self.enter(Phase.DISPATCH)
             requested = (
                 RunCommand(
@@ -471,6 +509,11 @@ class Trial:
                 executed = action.model_copy(update={"timeout_seconds": requested.timeout_seconds})
             else:
                 executed = action
+            before_install = None
+            if isinstance(action, InstallDeps):
+                before_install = executor.installed_packages(max(1, int(self.check())))
+                if baseline_packages is None:
+                    baseline_packages = before_install
             result, digest = self._execute(executor, executed, "trial")
             if proposal.expected_observation and proposal.expected_observation != digest:
                 self.control.emit(
@@ -479,23 +522,40 @@ class Trial:
                     expected=proposal.expected_observation,
                     observed=digest,
                 )
+            failure = None
             if requested is not None:
                 desired = trusted_level(requested, executor.repo, self.contract)
                 if desired is not None and executor.accepts(result, desired, self.contract):
                     return prepared, requested, desired
+                if desired is not None:
+                    failure = "task assertion not met"
                 if is_help(requested) and result.code == 0:
                     useful_level = 1
             if result.code:
                 if not result.timed_out:
                     last_reason = _failure(result.stderr) or last_reason
                 error = result.stderr.strip().splitlines()[-1:] or [f"exit {result.code}"]
+                failure = "timeout" if result.timed_out else self.safe(error[0], limit=240)
                 self._advance(
                     "TIMEOUT" if result.timed_out else re.sub(r"\d+", "#", error[0])[:240]
                 )
             else:
                 self._advance("")
+                if before_install is not None:
+                    after_install = executor.installed_packages(max(1, int(self.check())))
+                    if after_install is not None and after_install != before_install:
+                        package_state = (
+                            after_install if after_install != baseline_packages else None
+                        )
+                elif isinstance(action, (WriteEnvFile, CopyExampleConfig)):
+                    config_revision += 1
                 if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile, RunCommand)):
                     prepared.append(executed)
+            recent_failures.pop(key, None)
+            if failure is not None:
+                recent_failures[key] = (
+                    is_command, {"action": self._audit_action(action), "reason": failure}
+                )
         else:
             raise BudgetExceeded("planner step limit reached")
         self.level = useful_level
@@ -600,7 +660,7 @@ class Trial:
         )
         self.control.emit("PLANNER_READY", planner=self.planner.name, **self.planner.source)
         executor = self._new_sandbox("trial", stage, wheelhouse, image, sidecar)
-        prepared, acceptance, level = self._explore(executor, initial)
+        prepared, acceptance, level = self._explore(executor, initial, wheels)
         self.level = level
         self.enter(Phase.TRIAL_VERIFY)
         self._source_check(initial, prepared)

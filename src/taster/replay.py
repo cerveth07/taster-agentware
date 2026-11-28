@@ -225,6 +225,22 @@ class Executor:
         if result.code:
             raise DockerError("sandbox Python virtual environment could not be initialized")
 
+    def installed_packages(self, timeout: int) -> str | None:
+        source = """import json, os, sysconfig
+site = sysconfig.get_path('purelib', vars={'base': '/work/venv'})
+with os.scandir(site) as entries:
+    names = [entry.name for entry in entries if entry.name.endswith('.dist-info')
+             and entry.is_dir(follow_symlinks=False)]
+print(json.dumps(sorted(names)))
+"""
+        result = self.sandbox.exec(
+            (SYSTEM_PYTHON, "-IS", "-c", source),
+            timeout=min(timeout, 5),
+            cwd="/work",
+            observe=False,
+        )
+        return result.stdout if result.code == 0 and not result.truncated else None
+
     def apply(self, action, timeout: int):
         evaluate(action, self.repo.policy)
         if isinstance(action, (ReadFile, ListDir, WriteEnvFile, CopyExampleConfig)):

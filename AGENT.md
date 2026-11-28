@@ -6,7 +6,7 @@ Taster accepts a local Python repository or a public HTTPS Git URL. The operator
 
 1. The host hashes the source scope and creates a snapshot. The sandbox mounts it read-only and copies it to its temporary working directory.
 2. The planner receives sanitized observations from the sandbox. Each observation is limited to 4,000 characters and enclosed with a random nonce.
-3. The control plane validates the action schema and repository policy before dispatch. It rejects repeated actions and stops when progress or budgets run out.
+3. The control plane validates the action schema and repository policy before dispatch. A command may be tried once per verified dependency and configuration state. The controller rejects repeated preparation and inspection actions and stops when progress or budgets run out.
 4. The control plane evaluates an eligible command against the trusted assertions. It fingerprints the working source before accepting a candidate recipe.
 5. The control plane discards the first container. A new sandbox reads `recipe.json` and executes its typed actions through the same policy and evidence paths.
 6. A successful replay is provisional until source, host scopes, cleanup, and the audit chain verify.

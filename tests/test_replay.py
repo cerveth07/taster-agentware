@@ -263,3 +263,84 @@ def test_success_depending_on_failed_preparation_is_rejected_by_replay(tmp_path)
     assert recipe.actions == ()
     assert recipe.acceptance.argv == ("python", "verify.py")
     assert not (run_dir / "recipe.sh").exists()
+
+
+def test_command_retries_require_changed_preparation(tmp_path):
+    source = tmp_path / "project"
+    tests = source / "tests"
+    tests.mkdir(parents=True)
+    (tests / "test_trial.py").write_text(
+        "from pathlib import Path\n\n"
+        "def test_ready():\n"
+        "    assert Path('.env').read_text() == 'TRIAL_READY=placeholder\\n'\n",
+        encoding="utf-8",
+    )
+    task = tmp_path / "task.json"
+    task.write_text(
+        json.dumps(
+            {"task": {"description": "Run the ready check", "expected": {"stdout_contains": "1 passed"}}}
+        ),
+        encoding="utf-8",
+    )
+    argv = ["python", "-m", "pytest", "tests/test_trial.py", "-q"]
+    command = {"kind": "run_command", "argv": argv}
+    actions = [
+        command,
+        {"kind": "propose_smoke_test", "argv": ["python3", *argv[1:]]},
+        {"kind": "install_deps", "packages": ["pytest"]},
+        command,
+        {"kind": "install_deps", "packages": ["pytest>=8"]},
+        command,
+        {"kind": "install_deps", "packages": ["pytest==0"]},
+        command,
+        {"kind": "install_deps", "packages": ["undeclared-test-package"]},
+        {"kind": "write_env_file", "values": {"TRIAL_READY": "placeholder"}},
+        command,
+    ]
+    cassette = tmp_path / "retry.json"
+    cassette.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "model": "fixture-authored",
+                "recorded_at": "2026-11-28T00:00:00Z",
+                "steps": [{"action": action} for action in actions],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    execution = _cli(
+        "run", source,
+        "--task", task,
+        "--planner", "recorded",
+        "--cassette", cassette,
+        "--net-mode", "none",
+        "--wheelhouse", FIXTURES / "wheelhouse",
+        "--state-dir", tmp_path / "runs",
+    )
+    assert execution.returncode == 0, (execution.stdout, execution.stderr)
+    outcome = json.loads(execution.stdout)
+    assert outcome["verdict"] == "RUNS@L3" and outcome["replay_verified"], outcome
+    assert outcome["cleanup_ok"] and outcome["audit_verified"], outcome
+    run_dir = Path(outcome["run_dir"])
+    audit_text = (run_dir / "audit.jsonl").read_text(encoding="utf-8")
+    audit = [json.loads(line) for line in audit_text.splitlines()]
+    _assert_distinct_trial_and_replay(audit)
+    rejected = _details(audit, "POLICY_REJECTED")
+    assert [(event["kind"], event["code"]) for event in rejected] == [
+        ("propose_smoke_test", "DUPLICATE_ACTION"),
+        ("run_command", "DUPLICATE_ACTION"),
+        ("run_command", "DUPLICATE_ACTION"),
+        ("install_deps", "LLM_ADDED_DEP"),
+    ]
+    guidance = json.loads(rejected[-1]["detail"].partition(". ")[2])
+    assert guidance == {"approved_packages": ["pytest"], "offline_wheelhouse_packages": ["pytest"]}
+    results = [
+        event for event in _details(audit, "ACTION_RESULT") if event["kind"] == "run_command"
+    ]
+    assert [(event["phase"], event["status"]) for event in results] == [
+        ("trial", "exit 1"), ("trial", "exit 1"), ("trial", "exit 0"), ("replay", "exit 0"),
+    ]
+    assert "No module named pytest" in results[0]["stderr"]
+    assert "FileNotFoundError" in results[1]["stdout"]

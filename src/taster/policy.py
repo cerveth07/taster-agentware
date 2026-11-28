@@ -141,7 +141,7 @@ def repo_path(path: str, *, root_allowed: bool = False, env_target: bool = False
     return path
 
 
-def _approved_dependencies(context: PolicyContext) -> frozenset[str]:
+def approved_dependencies(context: PolicyContext) -> frozenset[str]:
     names = set()
     for declared in context.declared_dependencies | context.cpu_dependencies:
         try:
@@ -154,7 +154,7 @@ def _approved_dependencies(context: PolicyContext) -> frozenset[str]:
 
 
 def _check_install(action: InstallDeps, context: PolicyContext) -> None:
-    approved = _approved_dependencies(context)
+    approved = approved_dependencies(context)
     for package in action.packages:
         if package == ".":
             continue
