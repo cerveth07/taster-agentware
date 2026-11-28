@@ -63,6 +63,7 @@ class RepoFacts:
     documented_options: tuple[str, ...] = ()
     has_src_layout: bool = False
     root_scripts: tuple[str, ...] = ()
+    option_lines: tuple[str, ...] = ()
 
 
 def _setup_keywords(source):
@@ -148,8 +149,12 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         "",
     )
     document = text(readme)
-    options = tuple(
-        dict.fromkeys(re.findall(r"(?<![\w-])--[A-Za-z][A-Za-z0-9-]{1,47}\b", document))
+    option_pattern = re.compile(r"(?<![\w-])--[A-Za-z][A-Za-z0-9-]{1,47}\b")
+    options = tuple(dict.fromkeys(option_pattern.findall(document)))
+    option_lines = tuple(
+        dict.fromkeys(
+            line.strip()[:160] for line in document.splitlines() if option_pattern.search(line)
+        )
     )
     commands = []
     for line in document.splitlines():
@@ -194,6 +199,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         options[:48],
         "src/" in root,
         tuple(sorted(name for name in root if name.endswith(".py")))[:24],
+        option_lines[:16],
     )
 
 

@@ -265,8 +265,9 @@ class Trial:
                 )
             )
         self.peak = max(self.peak, self.sandbox.peak_work_bytes)
-        stdout = self.safe(result.stdout)
-        stderr = self.safe(result.stderr)
+        command_output = isinstance(action, Command)
+        stdout = self._output_preview(result.stdout) if command_output else self.safe(result.stdout)
+        stderr = self._output_preview(result.stderr) if command_output else self.safe(result.stderr)
         status = f"exit {result.code}" if not result.timed_out else "timeout"
         self.last = {"stdout": stdout, "stderr": stderr}
         if isinstance(action, Command):
@@ -283,6 +284,13 @@ class Trial:
         )
         self.observations.append(measured_text(self._audit_action(action), observation))
         return result, digest_stamp(observation)
+
+    def _output_preview(self, text):
+        clean = self.safe(text, limit=len(text))
+        if len(clean) <= 4000:
+            return clean
+        divider = "\n[output omitted]\n"
+        return clean[:2200] + divider + clean[-(1800 - len(divider)) :]
 
     def _reject(self, phase, action, code, detail):
         kind = action.kind if action is not None else "invalid"
@@ -396,6 +404,7 @@ class Trial:
             "has_src_layout": executor.repo.has_src_layout,
             "root_python_files": executor.repo.root_scripts,
             "options_mentioned_in_readme": executor.repo.documented_options,
+            "option_context_from_readme": executor.repo.option_lines,
         }
         self.observations.append(
             self.safe("Repository metadata read inside Docker\n" + json.dumps(metadata))
