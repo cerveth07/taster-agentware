@@ -6,7 +6,10 @@ import pytest
 
 from taster.honeytoken import Honeytoken
 from taster.llm.client import BudgetExceeded, LivePlanner, parse_proposal
+from taster.llm.prompts import SYSTEM
 from taster.llm.sanitizer import sanitize
+from taster.models import parse_action
+from taster.policy import PolicyContext, evaluate
 
 
 def test_single_fenced_object_uses_the_same_proposal_schema():
@@ -17,6 +20,13 @@ def test_single_fenced_object_uses_the_same_proposal_schema():
         parse_proposal("Some explanation\n" + text)
     with pytest.raises(ValueError):
         parse_proposal('{"finish": 1}')
+
+
+def test_install_example_passes_policy_without_named_dependencies():
+    line = next(
+        line for line in SYSTEM.splitlines() if line.startswith("{") and '"install_deps"' in line
+    )
+    evaluate(parse_action(parse_proposal(line).action), PolicyContext())
 
 
 def test_scrub_reassembled_decoy_before_model_output():
