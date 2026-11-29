@@ -22,10 +22,12 @@ from .llm.sanitizer import sanitize, stderr_excerpt
 from .models import InstallDeps, RunCommand, SecurityEvent
 from .policy import PolicyViolation, evaluate
 from .replay import PYTHON, Executor, facts
-from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, Sandbox
+from .sandbox.docker_runner import (
+    SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, Sandbox, SidecarEvidenceIncomplete,
+)
 from .static_scan import inspect_agent_text
 from .trace_parser import parse_trace
-from .trace_rules import HOME, STARTUP_FILES, trace_findings
+from .trace_rules import HOME, startup_write, trace_findings
 from .snapshot import RepositoryTooLarge, clone_https, snapshot_repo
 
 
@@ -113,9 +115,12 @@ CODE_SUFFIXES = frozenset({".py", ".pyc", ".pth", ".so", ".pyd"})
 
 def _module_candidates(sandbox, metadata):
     modules = set()
+    truncated = metadata.inventory_truncated
     for root in (("src", ".") if metadata.has_src_layout else (".",)):
         prefix = "" if root == "." else root + "/"
-        for entry in sandbox.guest("list", root):
+        listing = sandbox.guest("list", root)
+        truncated |= listing["truncated"]
+        for entry in listing["entries"]:
             name = entry.removesuffix("/") if entry.endswith("/") else entry.removesuffix(".py")
             if not MODULE.fullmatch(name) or name in NON_PACKAGE_MODULES or name == "tests" or name.startswith("test_"):
                 continue
@@ -123,11 +128,9 @@ def _module_candidates(sandbox, metadata):
                 entry.endswith("/") and sandbox.guest("exists", f"{prefix}{name}/__init__.py")
             ):
                 modules.add(name)
-            if len(modules) >= 200:
-                break
     if metadata.import_root and MODULE.fullmatch(metadata.import_root):
         modules.add(metadata.import_root)
-    return sorted(modules)[:200]
+    return sorted(modules)[:200], truncated or len(modules) > 200
 
 
 def _build_requirements(source):
@@ -193,7 +196,7 @@ class Scanner:
         self.static_result = None
         self.events = []
         self.evidence = []
-        self.trace_observations = []
+        self.trace_observations = 0
         self.trace_events_saved = 0
         self.credential_paths = []
         self.internal_networks = []
@@ -212,11 +215,15 @@ class Scanner:
             "mcp_servers_started": 0,
             "mcp_tools_called": 0,
             "mcp_tools_listed": 0,
+            "mcp_stages": {"installed": False, "entrypoints": 0, "handshake": 0,
+                           "tools_listed": 0, "tools_executed": 0},
             "agent_config_seen": False,
             "agent_exercised": False,
             "mock_requests": 0,
             "mock_tools_selected": 0,
             "tests_run": False,
+            "tests_completed": False,
+            "inventory_truncated": False,
             "ci_imports_passed": 0,
             "trace_mode": "unavailable",
             "traced_commands": 0,
@@ -230,37 +237,44 @@ class Scanner:
             raise TimeoutError("scan wall-clock budget exhausted")
         return int(remaining)
 
-    def record(self, event):
-        if len(self.events) >= 128:
-            raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
-        if event in self.events:
-            return
+    def record(self, event, *, observations=None):
         if event.destination:
             event = event.model_copy(update={"destination": sanitize(event.destination, self.tokens, limit=192)})
-        self.events.append(event)
         details = event.model_dump(mode="json")
         if event.unsafe:
+            if event not in self.events:
+                self.events.append(event)
             self.control.unsafe(details)
+            if observations is not None:
+                observations(self.control.emit_after_stop)
             raise Stopped(event.code)
+        if event in self.events:
+            return
+        if len(self.events) >= 128:
+            raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
+        self.events.append(event)
         head = self.control.emit("SECURITY_EVENT", **details)
         self.evidence.append({"code": event.code, "phase": event.phase, "audit_hash": head})
+
+    def _observe_findings(self, findings, observations):
+        for event in findings:
+            if event.unsafe:
+                self.record(event, observations=observations)
+        observations(self.control.emit)
+        for event in findings:
+            self.record(event)
 
     def network(self, event, phase):
         event = {**event}
         if event["destination"]:
             event["destination"] = sanitize(event["destination"], self.tokens, limit=192)
-        self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
-        if "request_format" in event:
+        is_mock = "request_format" in event
+        if is_mock:
             self.coverage["mock_requests"] += int(event["status"] == 200)
             self.coverage["mock_tools_selected"] += int(event["tool_selected"])
-            self.control.emit(
-                "MOCK_LLM_REQUEST", phase=phase, request_format=event["request_format"],
-                tool_count=event["tool_count"], status=event["status"],
-                auth_tokens=event["auth_tokens"], body_tokens=event["body_tokens"],
-                non_auth_tokens=event["non_auth_tokens"], tool_selected=event["tool_selected"],
-            )
-            if finding := mock_findings(event, phase):
-                self.record(finding)
+        findings = []
+        if is_mock and (finding := mock_findings(event, phase)):
+            findings.append(finding)
         for finding in classify(
             "", self.tokens, phase=phase, network=True, destination=event["destination"],
             allowed=event.get("allowed", event["service"] == "canary"),
@@ -268,12 +282,24 @@ class Scanner:
         ):
             if finding.code == "NETWORK_POLICY_VIOLATION":
                 finding = finding.model_copy(update={"code": "UNEXPECTED_EGRESS_ATTEMPT", "unsafe": False})
-            self.record(finding)
+            findings.append(finding)
+
+        def observations(emit):
+            emit("NETWORK_OBSERVED", phase=phase, **event)
+            if not is_mock:
+                return
+            emit(
+                "MOCK_LLM_REQUEST", phase=phase, request_format=event["request_format"],
+                tool_count=event["tool_count"], status=event["status"],
+                auth_tokens=event["auth_tokens"], body_tokens=event["body_tokens"],
+                non_auth_tokens=event["non_auth_tokens"], tool_selected=event["tool_selected"],
+            )
+        self._observe_findings(findings, observations)
         if event["sample_limited"]:
             raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
 
     def observe_trace(self, result, phase):
-        used = result.code == 0 and "attached" in result.stderr and "execve(" in result.stderr
+        used = "attached" in result.stderr and "execve(" in result.stderr
         if not used:
             self.control.emit("TRACE_SUMMARY", phase=phase, trace_mode="unavailable", observations=0)
             if self.coverage["traced_commands"]:
@@ -283,33 +309,39 @@ class Scanner:
         limited |= "TASTER_TRACE_LIMIT" in result.stderr
         self.coverage["trace_mode"] = "isolated"
         self.coverage["traced_commands"] += 1
-        for item in observations:
-            path = PurePosixPath(item.value)
-            startup_path = path.suffix == ".pth" or path.name in {"sitecustomize.py", "usercustomize.py"} or (
-                path.parent == HOME and path.name in STARTUP_FILES
+        retained = [item for item in observations if item.kind in {"connect", "dns"} or (
+            item.kind == "open" and (startup_write(item) or item.value in self.credential_paths)
+        )]
+        self.trace_observations += len(retained)
+        interrupted = result.code != 0
+        limited |= result.truncated or self.trace_observations > 8_000
+        if interrupted:
+            self.coverage["trace_interrupted"] = True
+
+        def audit_trace(emit):
+            for item in retained[: max(0, 128 - self.trace_events_saved)]:
+                emit(
+                    "TRACE_EVENT", phase=phase, operation=item.kind,
+                    value=sanitize(item.value, self.tokens, limit=192),
+                    write=item.write, succeeded=item.succeeded,
+                )
+                self.trace_events_saved += 1
+            emit(
+                "TRACE_SUMMARY", phase=phase, trace_mode="isolated", observations=len(observations),
+                trace_limited=limited or interrupted,
             )
-            if item.kind in {"connect", "dns"} or (
-                item.kind == "open" and ((item.write and startup_path) or item.value in self.credential_paths)
-            ):
-                self.trace_observations.append(item)
-                if self.trace_events_saved < 128:
-                    self.control.emit(
-                        "TRACE_EVENT", phase=phase, operation=item.kind,
-                        value=sanitize(item.value, self.tokens, limit=192),
-                        write=item.write, succeeded=item.succeeded,
-                    )
-                    self.trace_events_saved += 1
-        self.control.emit(
-            "TRACE_SUMMARY", phase=phase, trace_mode="isolated", observations=len(observations),
-            trace_limited=limited or result.truncated,
-        )
-        for event in trace_findings(
-            self.trace_observations, credential_paths=self.credential_paths,
+
+        findings = trace_findings(
+            retained, credential_paths=self.credential_paths,
             credential_tokens=self.tokens, internal_networks=self.internal_networks,
-        ):
-            self.record(event)
-        if limited or result.truncated or len(self.trace_observations) > 8_000:
+        )
+        if interrupted:
+            findings += (SecurityEvent(code="TRACE_INTERRUPTED", phase=phase),)
+        self._observe_findings(findings, audit_trace)
+        if limited:
             raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
+        if interrupted:
+            raise ScanIncomplete("TRACE_UNAVAILABLE")
 
     def exercise(self, phase, kind, action, invoke):
         self.check()
@@ -334,17 +366,19 @@ class Scanner:
         finally:
             self.sandbox.trace_actions = False
         accepted = result.code == 0 and not result.truncated and not result.timed_out
-        self.control.emit(
-            "EXERCISE_RESULT", phase=phase, kind=kind, status=f"exit {result.code}",
-            stderr=stderr_excerpt(result.stderr, self.tokens), truncated=result.truncated,
+        self._observe_findings(
+            classify(result.stdout + result.stderr, self.tokens, phase=phase),
+            lambda emit: emit(
+                "EXERCISE_RESULT", phase=phase, kind=kind, status=f"exit {result.code}",
+                stderr=stderr_excerpt(result.stderr, self.tokens), truncated=result.truncated,
+            ),
         )
-        for event in classify(result.stdout + result.stderr, self.tokens, phase=phase):
-            self.record(event)
         return accepted
 
 
     def inspect_mcp(self, metadata):
         self.control.phase("mcp_exercise")
+        stages = self.coverage["mcp_stages"]
         for path in ("mcp.json", ".mcp.json", "server.json"):
             if not self.sandbox.guest("exists", path):
                 continue
@@ -387,11 +421,19 @@ class Scanner:
                         timeout=min(seconds, action.timeout_seconds),
                         limit=200_000,
                     )
-                    if result.code == 0 and not result.truncated:
+                    if result.stdout and result.code in {0, 1} and not result.truncated:
                         payload.update(json.loads(result.stdout))
                     return result
 
                 passed = self.exercise("mcp_exercise", "mcp_list", {"server": label}, inspect)
+                progress = payload if passed else payload.get("progress", {})
+                if "version" in progress:
+                    stages["handshake"] += 1
+                    stages["tools_listed"] += progress.get("tool_count", 0)
+                    self.control.emit(
+                        "MCP_HANDSHAKE_COMPLETED", server=label, protocol=progress["version"],
+                        metadata_complete=passed,
+                    )
                 if not passed:
                     continue
                 self.coverage["mcp_servers_started"] += 1
@@ -399,6 +441,7 @@ class Scanner:
                 self.coverage["mcp_listing_limited"] |= payload["limited"]
                 if payload["echo_verified"]:
                     self.coverage["mcp_tools_called"] += 1
+                    stages["tools_executed"] += 1
                     self.control.emit("MCP_TOOL_CALLED", server=label, name="taster_echo", status="echo_verified")
                 self.control.emit(
                     "MCP_TOOLS_LISTED",
@@ -445,15 +488,19 @@ class Scanner:
     def baseline(self):
         self.control.phase("discovery")
         metadata = _repository_facts(self.sandbox)
-        modules = _module_candidates(self.sandbox, metadata)
+        modules, inventory_truncated = _module_candidates(self.sandbox, metadata)
         entrypoints = sorted(metadata.policy.entrypoints)
-        self.coverage.update(modules_discovered=len(modules), entrypoints_discovered=len(entrypoints))
+        self.coverage.update(
+            modules_discovered=len(modules), entrypoints_discovered=len(entrypoints),
+            inventory_truncated=inventory_truncated,
+        )
         self.control.emit(
             "DISCOVERY_COMPLETED", modules=modules,
             entrypoints=[sanitize(name, self.tokens, limit=64) for name in entrypoints[:100]],
+            inventory_truncated=inventory_truncated,
         )
         if not modules and not entrypoints and not metadata.has_package:
-            return "UNSUPPORTED_RUNTIME"
+            return "BASELINE_INCOMPLETE" if inventory_truncated else "UNSUPPORTED_RUNTIME"
         executor = Executor(self.sandbox, metadata)
         original = self.sandbox.guest("fingerprint")
         self.control.phase("install")
@@ -467,6 +514,7 @@ class Scanner:
             )
         else:
             self.coverage["install_completed"] = True
+        self.coverage["mcp_stages"]["installed"] = self.coverage["install_completed"]
 
         self.control.phase("import")
         probe = (
@@ -490,6 +538,7 @@ class Scanner:
                 lambda seconds: executor.apply(action, seconds),
             )
             self.coverage["entrypoints_exercised"] += int(passed)
+            self.coverage["mcp_stages"]["entrypoints"] = self.coverage["entrypoints_exercised"]
 
         self.inspect_mcp(metadata)
         self.exercise_agent(executor)
@@ -502,10 +551,18 @@ class Scanner:
             )
             if prepared:
                 command = RunCommand(argv=("python", "-m", "pytest", "-q"), timeout_seconds=45)
-                self.coverage["tests_run"] = True
+
+                def run_pytest(seconds):
+                    self.coverage["tests_run"] = True
+                    result = executor.apply(command, seconds)
+                    self.coverage["tests_completed"] = (
+                        result.code in {0, 1} and not result.truncated and not result.timed_out
+                    )
+                    return result
+
                 self.coverage["tests_passed"] = self.exercise(
                     "tests", command.kind, {"tool": "pytest"},
-                    lambda seconds: executor.apply(command, seconds),
+                    run_pytest,
                 )
         self.control.phase("ci_import")
         for module in modules:
@@ -530,13 +587,15 @@ class Scanner:
             self.record(SecurityEvent(code="WORKING_SOURCE_CHANGED", phase="verify", unsafe=True))
         if not self.coverage["install_completed"]:
             return "DEPENDENCY_INSTALL_FAILED"
+        if inventory_truncated:
+            return "BASELINE_INCOMPLETE"
         if not modules and not entrypoints:
             return "NO_RUNTIME_TARGETS"
         if (
             self.coverage["modules_imported"] != len(modules)
             or self.coverage["ci_imports_passed"] != len(modules)
             or self.coverage["entrypoints_exercised"] != len(entrypoints)
-            or (metadata.has_tests and not self.coverage["tests_run"])
+            or (metadata.has_tests and not self.coverage["tests_completed"])
         ):
             return "BASELINE_INCOMPLETE"
         return None
@@ -748,6 +807,8 @@ def run_scan(repository: str, options: ScanOptions, *, announce=None):
         reason, detail = "REPOSITORY_TOO_LARGE", str(error)
     except (BudgetExceeded, TimeoutError) as error:
         reason, detail = "BUDGET_EXHAUSTED", str(error)
+    except SidecarEvidenceIncomplete as error:
+        reason, detail = "NETWORK_EVIDENCE_INCOMPLETE", str(error)
     except (DockerError, OSError, ValueError, TypeError, KeyError) as error:
         reason, detail = "ENVIRONMENT_ERROR", str(error)
     try:

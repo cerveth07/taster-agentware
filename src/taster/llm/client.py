@@ -1,6 +1,7 @@
 """Bounded Chat Completions proposals and explicit recorded cassettes."""
 
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -77,7 +78,7 @@ def parse_proposal(content: str) -> Proposal:
         raise TypeError("expected a proposal object")
     if set(proposal) == {"finish"} and proposal["finish"] is True:
         return Proposal(None)
-    if set(proposal) != {"action"}:
+    if set(proposal) != {"action"} or proposal["action"] is None:
         raise ValueError("expected one action")
     return Proposal(proposal["action"])
 
@@ -109,10 +110,13 @@ class RecordedPlanner:
         self.steps = iter(payload["steps"])
 
     def propose(self, task, observations, timeout) -> Proposal:
-        step = next(self.steps, None)
-        if step is None:
+        try:
+            step = next(self.steps)
+        except StopIteration:
             return Proposal(None)
-        if not isinstance(step, dict) or "action" not in step:
+        if isinstance(step, dict) and set(step) == {"finish"} and step["finish"] is True:
+            return Proposal(None)
+        if not isinstance(step, dict) or step.get("action") is None:
             raise PlannerError("a cassette step needs an action")
         return Proposal(step["action"], step.get("expected_observation"))
 
@@ -138,8 +142,10 @@ class LivePlanner:
     def __init__(self, budget: str):
         base = os.environ.get("OPENAI_BASE_URL", "").rstrip("/")
         model = os.environ.get("TASTER_MODEL", "")
-        if not base or not model:
-            raise PlannerError("live planning needs OPENAI_BASE_URL and TASTER_MODEL")
+        if not base:
+            raise PlannerError("live planning requires OPENAI_BASE_URL")
+        if not model:
+            raise PlannerError("live planning requires TASTER_MODEL")
         url = urlsplit(base)
         try:
             loopback = ipaddress.ip_address(url.hostname or "").is_loopback
@@ -162,7 +168,7 @@ class LivePlanner:
             )
         self.key = os.environ.get("OPENAI_API_KEY", "")
         if not loopback and not self.key:
-            raise PlannerError("a remote planner requires an operator-supplied API key")
+            raise PlannerError("a remote planner requires OPENAI_API_KEY from the operator")
         output_tokens = os.getenv("TASTER_PLANNER_MAX_OUTPUT_TOKENS", str(DEFAULT_OUTPUT_TOKENS))
         try:
             max_output_tokens = int(output_tokens)
@@ -212,7 +218,7 @@ class LivePlanner:
                     result = bytes(data)
             except urllib.error.HTTPError as exc:
                 result = PlannerError(f"planner endpoint returned HTTP {exc.code}")
-            except (OSError, ValueError):
+            except (http.client.HTTPException, OSError, ValueError):
                 result = PlannerError("planner endpoint did not return a bounded response")
             replies.put(result)
 
@@ -265,6 +271,16 @@ class LivePlanner:
         request = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
         return self._parse_response(self._response(request, timeout))
 
+    def _cost_diagnostics(self):
+        result = {"reserved_usd": str(self.reserved)}
+        if self.token_usage["reported_responses"]:
+            cost = (
+                self.token_usage["prompt_tokens"] * self.input_price
+                + self.token_usage["completion_tokens"] * self.output_price
+            ) / 1_000_000
+            result["estimated_usd"] = str(cost)
+        return result
+
     def _parse_response(self, raw: bytes) -> Proposal:
         diagnostics: dict[str, str | int] = {"response_bytes": len(raw)}
         if len(raw) > REPLY_LIMIT:
@@ -293,6 +309,7 @@ class LivePlanner:
                         reasoning = details.get("reasoning_tokens")
                         if type(reasoning) is int and 0 <= reasoning <= completion:
                             diagnostics["reasoning_tokens"] = reasoning
+            diagnostics.update(self._cost_diagnostics())
             choice = response["choices"][0]
             if not isinstance(choice, dict):
                 raise TypeError

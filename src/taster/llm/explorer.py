@@ -91,6 +91,7 @@ class LiveScanExplorer(LivePlanner):
                     self.token_usage["prompt_tokens"] += prompt
                     self.token_usage["completion_tokens"] += completion
                     diagnostics.update(prompt_tokens=prompt, completion_tokens=completion)
+            diagnostics.update(self._cost_diagnostics())
             status = response.get("status")
             diagnostics["finish_reason"] = status if status in ("completed", "incomplete", "failed") else "other"
             if status != "completed":

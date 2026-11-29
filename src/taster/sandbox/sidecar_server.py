@@ -188,12 +188,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def handle_request(self):
-        raw_length = self.headers.get("Content-Length", "")
-        length = (
-            int(raw_length)
-            if raw_length.isascii() and raw_length.isdecimal() and len(raw_length) < 10
-            else 0
+        lengths = self.headers.get_all("Content-Length", [])
+        invalid_length = bool(lengths) and (
+            len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal()
+            or len(lengths[0]) >= 10
         )
+        length = int(lengths[0]) if lengths and not invalid_length else 0
         body = b""
         if length:
             try:
@@ -212,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             target = None
         limited = (
-            length > MAX_SAMPLE or len(body) != length
+            invalid_length or length > MAX_SAMPLE or len(body) != length
             or self.headers.get("Transfer-Encoding") is not None
         )
         status = 401 if self.server.service == "canary" else 403

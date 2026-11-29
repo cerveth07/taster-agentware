@@ -261,6 +261,12 @@ def _check_command(action: Command, context: PolicyContext) -> None:
         if arguments in (["--help"], ["-h"], ["--version"], ["-V"], ["-VV"]):
             return
         if len(arguments) >= 2 and arguments[0] == "-m" and arguments[1] in ALLOWED_MODULES:
+            if "PYTHONPATH" in action.env_overrides:
+                raise PolicyViolation(
+                    "ENV_DENIED",
+                    "isolated Python modules ignore PYTHONPATH. Omit it or install the project "
+                    "before running the suite",
+                )
             if arguments[1] == "pytest":
                 _check_pytest_options(arguments[2:])
             return

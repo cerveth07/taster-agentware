@@ -22,19 +22,114 @@ def _block(text):
     return "\n".join("    " + line for line in str(text).splitlines()) or "    (empty)"
 
 
+def _one_line(value, limit=320):
+    return " ".join(sanitize(str(value), limit=limit).split())
+
+
+def mcp_stage_summary(coverage):
+    stages = coverage.get("mcp_stages") or {
+        "installed": coverage.get("install_completed"),
+        "entrypoints": coverage.get("entrypoints_exercised"),
+        "handshake": coverage.get("mcp_servers_started"),
+        "tools_listed": coverage.get("mcp_tools_listed"),
+        "tools_executed": coverage.get("mcp_tools_called"),
+    }
+    if not any(value is not None for value in stages.values()):
+        return None
+    return " · ".join(
+        f"{name} {'yes' if value is True else 'no' if value is False else value}"
+        for name, value in stages.items()
+        if value is not None
+    )
+
+
+def render_summary(result):
+    verdict = result["verdict"]
+    reason = result.get("reason", "unknown")
+    level = result.get("level")
+    scan = result.get("mode") == "scan"
+    coverage = result.get("coverage", {})
+    cleanup = result.get("cleanup", {})
+    task = result.get("task") or {}
+    lines = [
+        f"**{verdict}** · {reason}" + (f" · L{level}" if level is not None else ""),
+        "",
+    ]
+    if scan:
+        lines.append("- Task Inspect the repository in an isolated scan")
+        if stages := mcp_stage_summary(coverage):
+            lines.append(f"- MCP stages {stages}")
+    else:
+        lines.append(f"- Task {_one_line(task.get('description') or 'Verify runnable repository behavior')}")
+        assertion = task.get("expected") or {}
+        if assertion:
+            checks = [f"exit {assertion.get('exit_code', 0)}"]
+            if output := assertion.get("stdout_contains"):
+                checks.append(f"stdout contains {_one_line(output, 96)!r}")
+            if artifact := assertion.get("file_exists"):
+                checks.append(f"creates {_one_line(artifact)}")
+            lines.append(f"- Assertion {', '.join(checks)}")
+        if task.get("input_path"):
+            lines.append(f"- Task input {_one_line(task['input_path'])}")
+        replay = result.get("replay_verified")
+        if replay is not None:
+            requests = result.get("replay_planner_requests", 0 if replay else None)
+            status = "verified" if replay else "unverified"
+            suffix = f", {requests} model requests" if requests is not None else ""
+            lines.append(f"- Replay {status}{suffix}")
+    if directory := result.get("run_dir"):
+        lines.append(f"- Run artifacts {_one_line(directory, 500)}")
+    if stop := result.get("stop"):
+        lines.append(f"- Stop recorded · {stop.get('reason', reason)}")
+    cleanup_ok = result.get("cleanup_ok")
+    if cleanup_ok:
+        lines.append("- Docker cleanup verified")
+    elif cleanup_ok is False:
+        lines.append("- Docker cleanup needs attention")
+    if counts := cleanup.get("docker_residue"):
+        summary = ", ".join(f"{kind} {count}" for kind, count in counts.items())
+        lines.append(f"- Docker residue {summary}")
+    elif "docker_residue" in cleanup:
+        lines.append("- Docker residue counts unavailable")
+    if cleanup.get("staging_cleaned"):
+        lines.append("- Staging cleaned")
+    elif cleanup.get("staging_residue"):
+        label = "retained" if cleanup.get("kept_staging") else "remaining"
+        paths = ", ".join(_one_line(path) for path in cleanup["staging_residue"])
+        lines.append(f"- Staging {label} {paths}")
+    lines.append(f"- Audit head {result.get('audit_head') or 'unavailable'}")
+    if reason == "TASK_INPUT_MISSING":
+        path = task.get("input_path")
+        suggestion = (
+            f"Put {_one_line(path)} in the source repository, then rerun the task."
+            if path else "Check the task contract’s input_path in the source repository."
+        )
+    elif cleanup_ok is False and result.get("run_id"):
+        suggestion = (
+            "Select the original Linux Docker daemon and rerun "
+            f"taster kill {result['run_id']} --wait against this state directory."
+        )
+    elif verdict != "NO_MALICIOUS_BEHAVIOR_OBSERVED" and not verdict.startswith("RUNS"):
+        suggestion = ADVICE.get(reason, "Inspect the audit trail and the failed stage before retrying.")
+    else:
+        suggestion = None
+    if suggestion:
+        lines.append(f"- Next step {suggestion}")
+    return "\n".join(lines) + "\n"
+
+
 def render_scan_report(result):
     reasons = ", ".join(result.get("reasons", (result["reason"],)))
     lines = [
         f"# Taster scan {result['run_id']}", "",
-        f"**{result['verdict']}** · {result['reason']}", "",
+        render_summary(result).rstrip(), "",
         f"- Reasons {reasons}",
         f"- Phase {result['phase']}",
-        f"- Audit head {result['audit_head']}",
     ]
     coverage = result.get("coverage", {})
     cleanup = result.get("cleanup", {})
     lines += ["", "## Coverage", ""]
-    lines += [f"- {name} {value}" for name, value in coverage.items()]
+    lines += [f"- {name} {value}" for name, value in coverage.items() if name != "mcp_stages"]
     if result.get("static_findings"):
         lines += ["", "## Static findings", ""]
         lines += [
@@ -51,9 +146,7 @@ def render_scan_report(result):
         lines += ["", "## Analyst notes", "", "Model advice accompanies the controller evidence.", ""]
         lines += [_block(note) for note in result["analyst_notes"]]
     lines += [
-        "", "## Cleanup", "",
-        f"- Docker residue {cleanup.get('docker_residue')}",
-        f"- Staging cleaned {cleanup.get('staging_cleaned')}",
+        "",
         f"- Logical staging bytes removed {cleanup.get('staging_freed_bytes', 0):,}",
         "", "## Evidence limits", "",
         result.get("limitations", "A stopped scan provides only the evidence collected before revocation."),
@@ -66,13 +159,10 @@ def render_scan_report(result):
 def render_report(result: dict) -> str:
     if result.get("mode") == "scan":
         return render_scan_report(result)
-    verdict = result["verdict"]
-    level = result.get("level")
-    reason = result["reason"]
     lines = [
         f"# Taster run {result['run_id']}",
         "",
-        f"**{verdict}** · {f'L{level}' if level is not None else 'Unrated'} · {reason}",
+        render_summary(result).rstrip(),
         "",
         f"- Phase {result['phase']}",
         f"- Environment Python 3.12, CPU-only, {result.get('net_mode', 'unknown')}",
@@ -80,8 +170,6 @@ def render_report(result: dict) -> str:
         f"- Steps {result.get('steps', 0)}, elapsed {result.get('elapsed_seconds', 0):.2f} s",
         f"- Planner requests {result.get('planner_requests', 0)}, reserved USD {result.get('reserved_usd', '0')}",
         f"- Peak sampled workspace {result.get('peak_work_bytes', 0):,} bytes",
-        f"- Docker cleanup {'verified' if result['cleanup_ok'] else 'needs attention'}",
-        f"- Audit head {result['audit_head']}",
         "",
         "## Host scope integrity",
         "",
@@ -108,18 +196,13 @@ def render_report(result: dict) -> str:
         for event in events:
             destination = f" · {event['destination']}" if event.get("destination") else ""
             lines.append(f"- {event['code']} · {event['phase']}{destination}")
-    if not verdict.startswith("RUNS"):
-        suggestion = ADVICE.get(
-            reason, "Inspect the audit trail and the failed assertion before retrying."
-        )
-        lines.extend(["", "## Operator action", "", suggestion])
     return "\n".join(lines) + "\n"
 
 
 TIMELINE_FIELDS = {
     "PHASE_ENTERED": ("phase",),
     "PLANNER_READY": ("planner", "model"),
-    "PLANNER_RESPONSE": ("finish_reason",),
+    "PLANNER_RESPONSE": ("finish_reason", "estimated_usd", "reserved_usd"),
     "PLANNER_FORMAT_REJECTED": ("code", "finish_reason"),
     "PLANNER_FORMAT_RETRY": (),
     "POLICY_REJECTED": ("kind", "code", "detail"),

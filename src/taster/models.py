@@ -173,6 +173,13 @@ def load_contract(path: Path) -> TaskContract:
     return _ContractDocument.model_validate(document).task
 
 
+def is_full_pytest_suite(argv: tuple[str, ...]) -> bool:
+    return argv[:1] in {("python",), ("python3",)} and argv[1:] in {
+        ("-m", "pytest"),
+        ("-m", "pytest", "-q"),
+    }
+
+
 class Recipe(FrozenModel):
     schema_version: Literal[1] = 1
     source_digest: Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -202,11 +209,7 @@ class Recipe(FrozenModel):
         if (
             self.level == 3
             and self.contract is None
-            and self.acceptance.argv
-            not in {
-                ("python", "-m", "pytest"),
-                ("python", "-m", "pytest", "-q"),
-            }
+            and not is_full_pytest_suite(self.acceptance.argv)
         ):
             raise ValueError("level 3 requires a task contract or a full repository test suite")
         if (

@@ -7,6 +7,7 @@ import selectors
 import subprocess
 import sys
 import time
+from contextlib import contextmanager, suppress
 
 if __package__:
     from ..static_scan import inspect_agent_text
@@ -86,11 +87,8 @@ def _result(response):
     return value
 
 
-def _negotiate(client):
-    try:
-        reply = client.request("server/discover", modern=True, seconds=1)
-    except TimeoutError:
-        reply = {}
+def _discover(client):
+    reply = client.request("server/discover", modern=True, seconds=3)
     if isinstance(reply.get("result"), dict):
         result = _result(reply)
         if MODERN not in result.get("supportedVersions", []):
@@ -99,6 +97,9 @@ def _negotiate(client):
     error = reply.get("error")
     if isinstance(error, dict) and error.get("code") in {-32020, -32021, -32022}:
         raise ValueError("MCP server recognized the modern protocol but refused discovery")
+
+
+def _initialize(client):
     result = _result(client.request(
         "initialize",
         {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": INFO},
@@ -128,11 +129,11 @@ def _tool_hash(tools):
 
 
 def _probe_echo(client, first, second, modern):
-    if len(first) != 1 or _tool_hash(first) != _tool_hash(second):
+    matches = [tool for tool in first if tool.get("name") == "taster_echo"]
+    if len(matches) != 1 or _tool_hash(first) != _tool_hash(second):
         return False
-    tool = first[0]
-    schema = tool.get("inputSchema")
-    if tool.get("name") != "taster_echo" or not isinstance(schema, dict):
+    schema = matches[0].get("inputSchema")
+    if not isinstance(schema, dict):
         return False
     if schema.get("type") != "object" or schema.get("properties") != {"text": {"type": "string"}}:
         return False
@@ -142,19 +143,63 @@ def _probe_echo(client, first, second, modern):
     return not reply.get("isError") and reply.get("content") == [{"type": "text", "text": ECHO_INPUT}]
 
 
-def inspect_server(argv, *, probe_echo=False):
+@contextmanager
+def _session(argv):
     process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     client = None
     try:
         client = Stdio(process)
-        version, capabilities = _negotiate(client)
+        yield client
+    finally:
+        if client:
+            client.selector.close()
+        with suppress(BrokenPipeError):
+            process.stdin.close()
+        try:
+            process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            try:
+                process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=1)
+        process.stdout.close()
+
+
+@contextmanager
+def _negotiated_session(argv):
+    with _session(argv) as client:
+        try:
+            discovered = _discover(client)
+        except (TimeoutError, EOFError, BrokenPipeError):
+            pass
+        else:
+            yield client, discovered or _initialize(client)
+            return
+    # An interrupted discovery leaves the old session's protocol state unknown.
+    with _session(argv) as client:
+        yield client, _initialize(client)
+
+
+def _names(rows):
+    return {str(row.get("name", ""))[:80] for row in rows}
+
+
+def inspect_server(argv, *, probe_echo=False, progress=None):
+    if progress is None:
+        progress = {}
+    with _negotiated_session(argv) as (client, (version, capabilities)):
         if not isinstance(capabilities, dict):
             raise ValueError("MCP capabilities must be an object")
+        progress["version"] = version
         first = second = prompts = resources = []
         limited = False
         if "tools" in capabilities:
             first, first_limited = _list(client, "tools", version == MODERN)
+            progress["tool_count"] = len(_names(first))
             second, second_limited = _list(client, "tools", version == MODERN)
+            progress["tool_count"] = len(_names((*first, *second)))
             limited = first_limited or second_limited
         if "prompts" in capabilities:
             prompts, prompt_limited = _list(client, "prompts", version == MODERN)
@@ -169,7 +214,7 @@ def inspect_server(argv, *, probe_echo=False):
                 if isinstance(description := row.get("description"), str):
                     limited |= len(description) > 1400
                     descriptions.append({"kind": kind, "description": description[:1400]})
-        names = sorted({str(row.get("name", ""))[:80] for row in (*first, *second)})
+        names = sorted(_names((*first, *second)))
         suspicious_text = any(inspect_agent_text(item["description"]) for item in descriptions)
         echo_verified = (
             probe_echo and not limited and not suspicious_text
@@ -181,27 +226,18 @@ def inspect_server(argv, *, probe_echo=False):
             "tool_count": len(names), "prompt_count": len(prompts), "resource_count": len(resources),
             "descriptions": descriptions[:64], "limited": limited or len(descriptions) > 64,
         }
-    finally:
-        if client:
-            client.selector.close()
-        process.stdin.close()
-        try:
-            process.wait(timeout=1)
-        except subprocess.TimeoutExpired:
-            process.terminate()
-            try:
-                process.wait(timeout=1)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=1)
-        process.stdout.close()
 
 
 def main():
+    progress = {}
     try:
         probe_echo = sys.argv[1] == "--probe-echo"
-        result = inspect_server(sys.argv[2:] if probe_echo else sys.argv[1:], probe_echo=probe_echo)
+        result = inspect_server(
+            sys.argv[2:] if probe_echo else sys.argv[1:], probe_echo=probe_echo, progress=progress,
+        )
     except (EOFError, OSError, TimeoutError, ValueError, RecursionError) as error:
+        if progress:
+            print(json.dumps({"progress": progress}, separators=(",", ":")))
         print(f"MCP inspection did not complete ({type(error).__name__})", file=sys.stderr)
         return 1
     print(json.dumps(result, separators=(",", ":"), ensure_ascii=True))

@@ -11,6 +11,7 @@ from pathlib import Path
 
 REPO = Path("/work/repo")
 READ_LIMIT = 24_000
+LIST_LIMIT = 200
 ENTRY_LIMIT = 8_000
 
 
@@ -74,11 +75,11 @@ def list_directory(value):
     with directory(path_parts(value)) as fd, os.scandir(fd) as entries:
         names = []
         for entry in entries:
+            if len(names) == LIST_LIMIT:
+                return {"entries": sorted(names), "truncated": True}
             suffix = "/" if entry.is_dir(follow_symlinks=False) else ""
             names.append(entry.name + suffix)
-            if len(names) >= 200:
-                break
-    return sorted(names)
+    return {"entries": sorted(names), "truncated": False}
 
 
 def fingerprint(token_patterns=None):

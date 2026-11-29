@@ -81,6 +81,9 @@ def test_container_mounts_proxy_limits_timeout_and_cleanup(tmp_path: Path):
         assert [(e["service"], e["destination"]) for e, _ in events] == [
             ("sinkhole", "http://example.com/health"),
         ]
+        for code in (124, 137):
+            result = sandbox.exec(("python", "-Ic", f"raise SystemExit({code})"), timeout=3)
+            assert result.code == code and not result.timed_out
         result = sandbox.exec(("sleep", "30"), timeout=1)
         assert result.timed_out
         with pytest.raises(ResourceAbuse, match="left running processes"):

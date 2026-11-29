@@ -82,12 +82,12 @@ def test_discovery_uses_strict_guest_relative_paths():
     class Guest:
         def guest(self, verb, path):
             if verb == "list":
-                return ["docs/", "example/", "utility.py"]
+                return {"entries": ["docs/", "example/", "utility.py"], "truncated": False}
             assert not path.startswith("./")
             return path == "example/__init__.py"
 
-    metadata = SimpleNamespace(has_src_layout=False, import_root=None)
-    assert _module_candidates(Guest(), metadata) == ["example", "utility"]
+    metadata = SimpleNamespace(has_src_layout=False, import_root=None, inventory_truncated=False)
+    assert _module_candidates(Guest(), metadata) == (["example", "utility"], False)
 
 
 

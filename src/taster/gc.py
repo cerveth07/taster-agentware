@@ -5,7 +5,9 @@ import stat
 from pathlib import Path
 
 from .kill_switch import RunControl
-from .sandbox.docker_runner import RUN_ID, SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError
+from .sandbox.docker_runner import (
+    RUN_ID, SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, run_residue,
+)
 
 
 def _real_directory(path):
@@ -48,19 +50,14 @@ def collect(root: Path, *, dry_run: bool, keep_runs: int | None = None, prune_im
         entry = {"run_id": control.run_id, "resources": None}
         report["runs"].append(entry)
         try:
-            if not control.daemon_file.is_file():
-                if any(docker.resources(control.run_id, kind) for kind in ("container", "network", "volume")):
-                    raise DockerError("run has Docker resources without a daemon record")
-            else:
-                control.require_daemon(docker)
-            entry["resources"] = {
-                kind: len(docker.resources(control.run_id, kind))
-                for kind in ("container", "network", "volume")
-            }
+            control.require_daemon(docker)
+            entry["resources"] = run_residue(docker, control.run_id)
+            if any(entry["resources"].values()) and not control.daemon_file.is_file():
+                raise DockerError("run has Docker resources without a daemon record")
             if not dry_run:
                 docker.clean(control.run_id)
                 docker.release_images(control.run_id)
-                if any(docker.resources(control.run_id, kind) for kind in entry["resources"]):
+                if any(run_residue(docker, control.run_id).values()):
                     raise DockerError("finished run still has Docker resources")
             if control.run_id in older:
                 path = control.directory.resolve(strict=True)

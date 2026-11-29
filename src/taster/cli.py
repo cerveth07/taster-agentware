@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import platform
 import sys
 from pathlib import Path
 
@@ -20,9 +22,12 @@ from .sandbox.docker_runner import (
 
 
 def _doctor(args: argparse.Namespace) -> int:
+    version = platform.python_version()
+    print(f"Python {version} · {sys.executable}", file=sys.stderr, flush=True)
     if args.build:
         docker = Docker()
         if docker.run("image", "inspect", BASE).code:
+            print(f"Pulling Docker base image {BASE}", file=sys.stderr, flush=True)
             docker.checked("pull", BASE, timeout=300)
         images = [
             ("Dockerfile.sandbox", SANDBOX_IMAGE),
@@ -31,6 +36,7 @@ def _doctor(args: argparse.Namespace) -> int:
         if args.trace:
             images.append(("Dockerfile.tracer", TRACER_IMAGE))
         for filename, tag in images:
+            print(f"Building {tag} from {filename}", file=sys.stderr, flush=True)
             docker.checked(
                 "build",
                 "-f",
@@ -42,10 +48,40 @@ def _doctor(args: argparse.Namespace) -> int:
             )
     from .snapshot import git_version_warning
 
+    print(f"Checking Linux Docker with network mode {args.net_mode}", file=sys.stderr, flush=True)
     result = doctor(args.project, network=args.net_mode, trace=args.trace)
-    result["git_warning"] = git_version_warning()
+    next_run = "scan REPOSITORY" if args.trace else "demo sampleproject"
+    result.update(
+        python=version,
+        net_mode=args.net_mode,
+        next_command=f"taster {next_run} --net-mode {args.net_mode}",
+        git_warning=git_version_warning(),
+    )
+    if result["git_warning"]:
+        print(f"Git: {result['git_warning']}", file=sys.stderr)
+    print(f"Docker daemon: {result['docker']}\nNext: {result['next_command']}", file=sys.stderr)
     print(json.dumps(result, indent=2))
     return 0
+
+
+def _quote_path(path: Path) -> str:
+    value = str(path)
+    escaped = value.replace("'", "''" if os.name == "nt" else "'\"'\"'")
+    return f"'{escaped}'"
+
+
+def _announce(control, *, scan=False):
+    directory = control.directory
+    root = directory.parent
+    print(
+        f"{'Run' if scan else 'Taster run'} {control.run_id}\n"
+        f"state_dir: {root}\n"
+        f"run_dir: {directory}\n"
+        f"Watch: taster watch {_quote_path(directory)}\n"
+        f"Stop: taster kill {control.run_id} --state-dir {_quote_path(root)} --wait",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -98,11 +134,7 @@ def _run(args: argparse.Namespace) -> int:
         options,
         planner,
         contract,
-        announce=lambda control: print(
-            f"Taster run {control.run_id} | taster kill {control.run_id} --state-dir {args.state_dir}",
-            file=sys.stderr,
-            flush=True,
-        ),
+        announce=_announce,
     )
     print(json.dumps(outcome, indent=2))
     return 0 if outcome["verdict"].startswith("RUNS@") else 1
@@ -119,7 +151,10 @@ def _kill(args: argparse.Namespace) -> int:
             path.name
             for path in args.state_dir.glob("*")
             if RUN_ID.fullmatch(path.name)
-            and not RunControl(args.state_dir, path.name).result_file.is_file()
+            and path.is_dir()
+            and not path.is_symlink()
+            and not path.is_junction()
+            and RunControl(args.state_dir, path.name).needs_cleanup()
         ]
     else:
         runs = [args.run_id]
@@ -127,7 +162,12 @@ def _kill(args: argparse.Namespace) -> int:
     print(json.dumps(responses if args.all else responses[0], indent=2))
     return (
         1
-        if any(response.get("stop_error") or response.get("revoke_error") for response in responses)
+        if any(
+            response.get("stop_error")
+            or response.get("revoke_error")
+            or response.get("cleanup_ok") is False
+            for response in responses
+        )
         else 0
     )
 
@@ -245,24 +285,72 @@ def _finalize_stop(args: argparse.Namespace) -> int:
     from .kill_switch import RunControl
 
     control = RunControl(args.state_dir, args.run_id)
-    if not control.stop_file.is_file():
+    if control.stop_marker() is None:
         raise ValueError("this run has no stop request")
     control.finish(Docker())
     return 0
 
 
 def _verify(args: argparse.Namespace) -> int:
-    from .audit import verify
+    from .audit import AuditError, verify
 
-    result = verify(args.log, args.expected_head)
-    print(json.dumps({"head": result.head, "entries": result.entries}))
+    expected = args.expected_head is not None
+    status = {
+        "head": None, "entries": None,
+        "expected_head_provided": expected, "chain_valid": False, "head_matched": None,
+    }
+    try:
+        result = verify(args.log)
+    except FileNotFoundError:
+        message = f"Audit log missing at {args.log.absolute()}. Pass the saved audit.jsonl path."
+    except (OSError, AuditError) as exc:
+        message = f"{exc}. Use the original unmodified audit log."
+    else:
+        status.update(
+            head=result.head, entries=result.entries, chain_valid=True,
+            head_matched=args.expected_head == result.head if expected else None,
+        )
+        message = (
+            "Audit head differs from the independently saved head. "
+            "Check that the complete log belongs to that receipt."
+            if status["head_matched"] is False
+            else None
+        )
+    print(json.dumps(status))
+    if message:
+        raise AuditError(message)
     return 0
+
+
+def _verify_evidence(args: argparse.Namespace) -> int:
+    from .evidence import verify_evidence
+
+    print(json.dumps(verify_evidence(args.directory), indent=2))
+    return 0
+
+
+def _run_for_read(root: Path, target: str):
+    from .kill_switch import RunControl
+    from .sandbox.docker_runner import RUN_ID
+
+    path = Path(target).expanduser()
+    explicit_path = path.anchor or "/" in target or (os.name == "nt" and "\\" in target)
+    directory = (path if explicit_path else root / target).absolute()
+    if (
+        not RUN_ID.fullmatch(directory.name)
+        or not directory.is_dir()
+        or directory.is_symlink()
+        or directory.is_junction()
+    ):
+        raise ValueError(f"Unknown Taster run. Searched {directory}")
+    return RunControl(directory.parent, directory.name)
 
 
 def _watch(args: argparse.Namespace) -> int:
     from .tui import watch
 
-    watch(args.state_dir, args.run_id, once=args.once)
+    control = _run_for_read(args.state_dir, args.run_id)
+    watch(control.directory.parent, control.run_id, once=args.once)
     return 0
 
 
@@ -277,7 +365,7 @@ def _scan(args: argparse.Namespace) -> int:
     )
     result = run_scan(
         args.repository, options,
-        announce=lambda control: print(f"Run {control.run_id}", file=sys.stderr, flush=True),
+        announce=lambda control: _announce(control, scan=True),
     )
     print(json.dumps(result, indent=2))
     return 0 if result["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" else 1
@@ -303,16 +391,20 @@ def _gc(args: argparse.Namespace) -> int:
 
 
 def _report(args: argparse.Namespace) -> int:
-    from .kill_switch import RunControl, read_json
-    from .report import render_timeline
+    from .kill_switch import read_json
+    from .report import render_summary, render_timeline
 
-    control = RunControl(args.state_dir, args.run_id)
-    if control.directory.is_symlink() or not control.result_file.is_file():
-        raise ValueError("report requires a finalized Taster run")
+    control = _run_for_read(args.state_dir, args.run_id)
+    if not control.result_file.is_file():
+        raise ValueError(f"run {control.run_id} is still running or finalizing at {control.directory}")
     result = read_json(control.result_file)
     if not result.get("audit_verified") or not result.get("audit_head"):
-        raise ValueError("report requires a verified audit head")
-    print(render_timeline(control.audit.path, result["audit_head"]), end="")
+        raise ValueError(f"saved result at {control.result_file} has no verified audit head")
+    timeline = render_timeline(control.audit.path, result["audit_head"])
+    print(f"Saved result at {control.result_file}\nAudit reference head from local result.json\n")
+    if "verdict" in result:
+        print(render_summary(result))
+    print(timeline, end="")
     return 0
 
 
@@ -340,9 +432,19 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--build", action="store_true", help="Build the local sandbox images")
     check.add_argument("--trace", action="store_true", help="Test the optional isolated syscall tracer")
     check.add_argument("--project", type=Path, default=CHECKOUT)
-    check.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
+    check.add_argument(
+        "--net-mode", choices=NETWORK_MODES, default="canary-only",
+        help="Check the network mode used by your next run (default: canary-only)",
+    )
     check.set_defaults(handler=_doctor)
-    run = commands.add_parser("run", help="Trial a local repository or public HTTPS Git URL")
+    run = commands.add_parser(
+        "run", help="Trial a local repository or public HTTPS Git URL",
+        epilog=(
+            "Live planning needs OPENAI_BASE_URL and TASTER_MODEL. A remote endpoint also "
+            "needs OPENAI_API_KEY, TASTER_INPUT_USD_PER_MTOK, TASTER_OUTPUT_USD_PER_MTOK, "
+            "and a budget covering the request."
+        ),
+    )
     run.add_argument("repository")
     run.add_argument("--task", type=Path)
     run.add_argument(
@@ -371,6 +473,7 @@ def _parser() -> argparse.ArgumentParser:
             "--planner",
             choices=("live", "recorded"),
             default="recorded" if trial is demo else "live",
+            help="Planning source (default: %(default)s)",
         )
         trial.add_argument("--cassette", type=Path)
         trial.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
@@ -379,7 +482,9 @@ def _parser() -> argparse.ArgumentParser:
         trial.add_argument("--keep-staging", action="store_true", help="Retain run input and scratch directories")
         trial.add_argument("--max-steps", type=_bounded(128), default=24)
         trial.add_argument("--budget-seconds", type=_bounded(600), default=120)
-        trial.add_argument("--max-cost-usd", default="0")
+        trial.add_argument(
+            "--max-cost-usd", default="0", help="Cap for Live planner requests in USD (default: 0)"
+        )
         trial.set_defaults(handler=_run)
     scan = commands.add_parser("scan", help="Collect bounded repository security observations")
     scan.add_argument("repository")
@@ -400,7 +505,7 @@ def _parser() -> argparse.ArgumentParser:
     kill = commands.add_parser("kill", help="Independently revoke and force-stop a run")
     kill.add_argument("run_id", nargs="?")
     kill.add_argument("--all", action="store_true")
-    kill.add_argument("--wait", action="store_true", help="Wait for Stage B and print timings")
+    kill.add_argument("--wait", action="store_true", help="Wait for verified cleanup and print timings")
     kill.add_argument("--state-dir", type=Path, default=state_directory())
     kill.set_defaults(handler=_kill)
     finalizer = commands.add_parser("_finalize-stop")
@@ -413,8 +518,13 @@ def _parser() -> argparse.ArgumentParser:
     verify.add_argument("log", type=Path)
     verify.add_argument("--expected-head")
     verify.set_defaults(handler=_verify)
-    report = commands.add_parser("report", help="Render a verified run as a readable timeline")
-    report.add_argument("run_id")
+    evidence = commands.add_parser(
+        "verify-evidence", help="Check release file hashes and audit chains offline"
+    )
+    evidence.add_argument("directory", type=Path)
+    evidence.set_defaults(handler=_verify_evidence)
+    report = commands.add_parser("report", help="Render a saved result and verified timeline")
+    report.add_argument("run_id", metavar="RUN", help="Run ID or path to the run directory")
     report.add_argument("--state-dir", type=Path, default=state_directory())
     report.set_defaults(handler=_report)
     gc = commands.add_parser("gc", help="Clean finalized runs in a Taster state directory")
@@ -424,12 +534,12 @@ def _parser() -> argparse.ArgumentParser:
     gc.add_argument("--dry-run", action="store_true")
     gc.set_defaults(handler=_gc)
     matrix = commands.add_parser(
-        "bench-poison", help="Verify preregistered defensive observation records",
+        "bench-poison", help="Check expected classifications of saved defensive observations",
     )
     matrix.add_argument("--manifest", type=Path, default=CHECKOUT / "fixtures/scan_examples/preregistration.json")
     matrix.set_defaults(handler=_bench_observations)
     benchmark = commands.add_parser(
-        "benchmark", help="Compare trials with rules on the held-out set"
+        "benchmark", help="Compare trials with rules on the historical holdout regression set"
     )
     benchmark.add_argument("--case")
     benchmark.add_argument("--baseline-only", action="store_true")
@@ -453,10 +563,11 @@ def _parser() -> argparse.ArgumentParser:
     batch.add_argument("--max-cost-usd", default="0")
     batch.set_defaults(handler=_batch)
     watch = commands.add_parser("watch", help="Read the audit timeline and stop a run with K")
-    watch.add_argument("run_id")
+    watch.add_argument("run_id", metavar="RUN", help="Run ID or path to the run directory")
     watch.add_argument("--state-dir", type=Path, default=state_directory())
     watch.add_argument("--once", action="store_true", help="Print the current view")
     watch.set_defaults(handler=_watch)
+    commands.metavar = "{" + ",".join(verb for verb in commands.choices if not verb.startswith("_")) + "}"
     return parser
 
 
@@ -464,9 +575,12 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.no_docker and not (
-            args.verb in {"verify-audit", "report", "bench-poison"} or (args.verb == "watch" and args.once)
+            args.verb in {"verify-audit", "verify-evidence", "report", "bench-poison"}
+            or (args.verb == "watch" and args.once)
         ):
-            raise ValueError("--no-docker supports verify-audit, report, bench-poison and watch --once")
+            raise ValueError(
+                "--no-docker supports verify-audit, verify-evidence, report, bench-poison and watch --once"
+            )
         return args.handler(args)
     except (DockerError, OSError, ValueError) as exc:
         print(f"taster: {exc}", file=sys.stderr)

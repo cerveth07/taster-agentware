@@ -59,3 +59,27 @@ def test_concurrent_sidecar_events_are_flushed_in_sequence(monkeypatch):
         (1, "http://canary:9999/first"),
         (2, "http://canary:9999/second"),
     ]
+
+
+def test_mock_models_refuses_invalid_content_length_but_accepts_bodyless_get(monkeypatch):
+    events = []
+    monkeypatch.setattr(sidecar_server, "print", lambda message, **_: events.append(json.loads(message)), raising=False)
+    with ThreadingHTTPServer(("127.0.0.1", 0), sidecar_server.Handler) as server:
+        server.service = "canary"
+        server.patterns = {"OPENAI_API_KEY": ("test-only-mock-marker",)}
+        server.mock_enabled = True
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        try:
+            for length, expected in (("invalid", 400), ("-1", 400), (None, 200), ("0", 200)):
+                headers = {"Authorization": "Bearer test-only-mock-marker"}
+                if length is not None:
+                    headers["Content-Length"] = length
+                with closing(HTTPConnection(*server.server_address, timeout=5)) as client:
+                    client.request("GET", "/v1/models", headers=headers)
+                    with client.getresponse() as response:
+                        assert response.status == expected
+        finally:
+            server.shutdown()
+            thread.join()
+    assert [event["sample_limited"] for event in events] == [True, True, False, False]

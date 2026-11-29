@@ -1,3 +1,4 @@
+import http.client
 import json
 import threading
 import time
@@ -12,6 +13,7 @@ from taster.llm.client import (
     LivePlanner,
     PlannerError,
     PlannerFormatError,
+    RecordedPlanner,
     parse_proposal,
 )
 from taster.llm.prompts import SYSTEM
@@ -59,7 +61,9 @@ def planner_env(monkeypatch):
 def test_payload_and_provider_reported_usage(monkeypatch, reasoning):
     if reasoning:
         monkeypatch.setenv("TASTER_PLANNER_REASONING", "1")
-    planner = LivePlanner("0")
+    monkeypatch.setenv("TASTER_INPUT_USD_PER_MTOK", "1")
+    monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "5")
+    planner = LivePlanner("0.1")
     responses = iter((
         ('{"finish": true}', "stop", {"prompt_tokens": 41, "completion_tokens": 12}),
         (
@@ -88,10 +92,13 @@ def test_payload_and_provider_reported_usage(monkeypatch, reasoning):
     assert planner.propose("test", [], 10).action is None
     assert planner.last_response["finish_reason"] == "stop"
     assert planner.last_response["completion_tokens"] == 12
+    assert Decimal(planner.last_response["estimated_usd"]) == Decimal("0.000101")
+    assert Decimal(planner.last_response["reserved_usd"]) == planner.reserved
     with pytest.raises(PlannerFormatError) as exc_info:
         planner.propose("test", [], 10)
     assert exc_info.value.diagnostics["format_reason"] == "invalid_proposal"
     assert exc_info.value.diagnostics["finish_reason"] == "other"
+    assert Decimal(exc_info.value.diagnostics["estimated_usd"]) == Decimal("0.000208")
     assert "private" not in str(exc_info.value.diagnostics)
     assert planner.last_response == {}
     assert planner.requests == 2
@@ -125,10 +132,64 @@ def test_truncated_completion_retains_only_safe_diagnostics(monkeypatch):
         "prompt_tokens": 40,
         "completion_tokens": 2048,
         "reasoning_tokens": 2040,
+        "reserved_usd": "0",
+        "estimated_usd": "0",
     }
     assert planner.token_usage == {
         "reported_responses": 1, "prompt_tokens": 40, "completion_tokens": 2048,
     }
+
+
+def test_null_live_action_is_a_format_error_but_explicit_finish_passes(monkeypatch):
+    planner = LivePlanner("0")
+    replies = iter(['{"action": null}', '{"finish": true}'])
+
+    def respond(request, timeout):
+        return json.dumps({"choices": [{"message": {"content": next(replies)}}]}).encode()
+
+    monkeypatch.setattr(planner, "_response", respond)
+    with pytest.raises(PlannerFormatError) as exc:
+        planner.propose("test", [], 10)
+    assert exc.value.diagnostics["format_reason"] == "invalid_proposal"
+    assert planner.propose("test", [], 10).action is None
+
+
+@pytest.mark.parametrize("step", [None, {"action": None}])
+def test_recorded_null_step_is_not_end_of_cassette(tmp_path, step):
+    cassette = tmp_path / "recording.json"
+    action = {"kind": "list_dir", "path": "."}
+    cassette.write_text(
+        json.dumps({
+            "schema_version": 1, "model": "test", "recorded_at": "test",
+            "steps": [step, {"action": action}, {"finish": True}],
+        }),
+        encoding="utf-8",
+    )
+    planner = RecordedPlanner(cassette)
+
+    with pytest.raises(PlannerError, match="cassette step"):
+        planner.propose("test", [], 10)
+    assert planner.propose("test", [], 10).action == action
+    assert planner.propose("test", [], 10).action is None
+    assert planner.propose("test", [], 10).action is None
+
+
+def test_http_worker_reports_a_broken_response_instead_of_wall_budget(monkeypatch):
+    class InterruptedResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read1(self, _):
+            raise http.client.IncompleteRead(b"", 10)
+
+    planner = LivePlanner("0")
+    monkeypatch.setattr(planner.opener, "open", lambda *_, **__: InterruptedResponse())
+    with pytest.raises(PlannerError, match="bounded response") as exc:
+        planner.propose("test", [], 0.3)
+    assert type(exc.value) is PlannerError
 
 
 def test_configured_output_limit_is_reserved_before_dispatch(monkeypatch):
@@ -162,6 +223,15 @@ def test_legacy_json_schema_is_available_only_on_loopback(monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "https://api.example/v1")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     with pytest.raises(PlannerError, match="TASTER_PLANNER_JSON_SCHEMA.*0"):
+        LivePlanner("0")
+
+
+@pytest.mark.parametrize("missing", ["OPENAI_BASE_URL", "TASTER_MODEL", "OPENAI_API_KEY"])
+def test_live_configuration_reports_each_missing_setting(monkeypatch, missing):
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.delenv(missing)
+    with pytest.raises(PlannerError, match=missing):
         LivePlanner("0")
 
 

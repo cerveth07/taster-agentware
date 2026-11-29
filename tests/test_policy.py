@@ -45,6 +45,19 @@ def test_valid_operations(payload):
     evaluate(parse_action(payload), CONTEXT)
 
 
+@pytest.mark.parametrize("module", ["pytest", "unittest"])
+def test_isolated_module_rejects_ignored_pythonpath(module):
+    action = RunCommand(argv=("python", "-m", module), env_overrides={"PYTHONPATH": "src"})
+    with pytest.raises(PolicyViolation, match="isolated.*PYTHONPATH") as exc:
+        evaluate(action, CONTEXT)
+    assert exc.value.code == "ENV_DENIED"
+
+
+def test_python_script_still_accepts_workspace_pythonpath():
+    action = RunCommand(argv=("python", "main.py"), env_overrides={"PYTHONPATH": "src"})
+    evaluate(action, CONTEXT)
+
+
 @pytest.mark.parametrize(
     ("payload", "code"),
     [

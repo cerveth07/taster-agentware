@@ -295,3 +295,15 @@ def test_proxy_token_policy_covers_every_registered_scan_decoy():
     for token in generate_tokens(scanner=True):
         assert token.name in TOKEN_NAMES
         assert 1 <= len(patterns(token)) <= 16
+
+
+def test_first_overflow_keeps_the_detected_marker_name():
+    stream = io.StringIO()
+    log = proxy.EventLog(stream, maximum=1)
+    assert log.event("https://pypi.org:443", [], allowed=True)
+    assert not log.event(None, ["TASTER_FIXTURE_MARKER"], allowed=False)
+    assert not log.event(None, [], allowed=False)
+    records = [json.loads(line) for line in stream.getvalue().splitlines()]
+    assert len(records) == 2
+    assert records[1]["sample_limited"]
+    assert records[1]["tokens"] == ["TASTER_FIXTURE_MARKER"]

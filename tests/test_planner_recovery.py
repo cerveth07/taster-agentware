@@ -8,7 +8,7 @@ import pytest
 from taster.fsm import Trial, TrialError, TrialOptions
 from taster.kill_switch import RunControl, Stopped
 from taster.llm.client import BudgetExceeded, PlannerFormatError, Proposal
-from taster.models import TaskContract
+from taster.models import Recipe, TaskContract
 from taster.policy import PolicyContext
 from taster.replay import Executor, RepoFacts
 from taster.sandbox.docker_runner import CommandResult
@@ -111,6 +111,34 @@ def test_normalized_command_matches_the_dispatch_and_recipe(tmp_path):
     assert trial.sandbox.commands == [
         ("/work/venv/bin/python", "-IB", "-m", "pytest", "-p", "no:cacheprovider", "-q")
     ]
+
+
+@pytest.mark.parametrize("python", ["python", "python3"])
+def test_full_pytest_alias_is_trusted_and_round_trips_in_recipe(tmp_path, python):
+    argv = [python, "-m", "pytest", "-q"]
+    proposal = {"kind": "run_command", "argv": argv}
+    equivalent = {"kind": "run_command", "argv": ["python", *argv[1:]]}
+    trial, executor = _setup(
+        tmp_path, [proposal, equivalent, None], CommandResult(0, "1 passed", "", 0, False)
+    )
+    trial.contract = None
+    executor.repo = replace(executor.repo, has_tests=True)
+
+    prepared, acceptance, level = trial._explore(executor, {}, ())
+
+    assert prepared == [] and level == 3
+    assert acceptance.argv == tuple(argv)
+    assert trial.sandbox.commands == [
+        ("/work/venv/bin/python", "-IB", "-m", "pytest", "-p", "no:cacheprovider", "-q")
+    ]
+    recipe = Recipe(
+        source_digest="a" * 64,
+        image_id="sha256:" + "b" * 64,
+        net_mode="none",
+        acceptance=acceptance,
+        level=level,
+    )
+    assert Recipe.model_validate_json(recipe.model_dump_json()).acceptance == acceptance
 
 
 def test_trial_exhausts_separate_malformed_reply_limit(tmp_path):

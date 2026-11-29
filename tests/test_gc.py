@@ -15,6 +15,9 @@ def test_gc_retains_active_runs_and_dry_run_retains_evidence(tmp_path, monkeypat
         def release_images(self, *_args):
             pass
 
+        def checked(self, *_args):
+            return ""
+
     monkeypatch.setattr(gc, "Docker", EmptyDocker)
     finished = RunControl.create(tmp_path)
     write_json(finished.result_file, {"verdict": "INCONCLUSIVE"})

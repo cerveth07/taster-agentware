@@ -3,6 +3,8 @@ import pytest
 from taster.honeytoken import Honeytoken
 from taster.kill_switch import RunControl
 from taster.llm.sanitizer import stderr_excerpt
+from taster.models import RunCommand
+from taster.policy import evaluate, normalize_action
 from taster.replay import facts
 from taster.sandbox.docker_runner import DockerError
 
@@ -21,7 +23,7 @@ def test_install_instructions_do_not_declare_the_project_as_a_dependency(metadat
     class Repository:
         def guest(self, operation, path):
             if operation == "list":
-                return list(files)
+                return {"entries": list(files), "truncated": False}
             if operation == "exists":
                 return path in files
             return {"text": files[path], "truncated": False}
@@ -30,6 +32,34 @@ def test_install_instructions_do_not_declare_the_project_as_a_dependency(metadat
     assert result.has_package
     assert result.declared == ("other-package",)
     assert result.policy.declared_dependencies == {"other-package"}
+
+
+def test_setup_cfg_console_scripts_are_discovered_and_allowed():
+    files = {
+        "setup.py": "setup()\n",
+        "setup.cfg": (
+            "[metadata]\nname = pycodestyle\n"
+            "[options.entry_points]\nconsole_scripts =\n"
+            "    pycodestyle = pycodestyle:_main\n"
+        ),
+        "README.md": "pycodestyle --version\n",
+    }
+
+    class Repository:
+        def guest(self, operation, path):
+            if operation == "list":
+                return {"entries": sorted(files), "truncated": False}
+            if operation == "exists":
+                return path in files
+            assert operation == "read"
+            return {"text": files[path], "truncated": False}
+
+    result = facts(Repository())
+    probe = RunCommand(argv=("pycodestyle", "--version"))
+
+    assert result.policy.entrypoints == {"pycodestyle"}
+    assert probe.argv in result.commands
+    evaluate(normalize_action(probe, result.policy), result.policy)
 
 
 def test_long_stderr_keeps_diagnostic_tail_after_redaction():

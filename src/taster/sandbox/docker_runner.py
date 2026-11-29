@@ -1,6 +1,7 @@
 """The host-side Docker boundary. Repository programs run only through docker exec."""
 
 import json
+import logging
 import os
 import queue
 import re
@@ -24,6 +25,7 @@ NETWORK_MODES = ("canary-only", "none", "pypi-proxy")
 RUN_ID = re.compile(r"[a-f0-9]{16}\Z")
 CAPTURE_LIMIT = 40_000
 WORK_LIMIT = 192 * 1024**2
+TIMEOUT_DIAGNOSTIC = re.compile(rb"(?m)^timeout: sending signal KILL to command ")
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,10 @@ class ResourceAbuse(DockerError):
     pass
 
 
+class SidecarEvidenceIncomplete(DockerError):
+    pass
+
+
 def parse_sidecar_event(line: str, service: str, known_tokens=None):
     known_tokens = (
         ("OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER")
@@ -152,16 +158,19 @@ class CommandResult:
     stderr: str
     elapsed: float
     truncated: bool
-
-    @property
-    def timed_out(self) -> bool:
-        return self.code in {124, 137}
+    timed_out: bool = False
 
 
-def _drain(pipe, data: bytearray, limit: int):
-    with pipe:
-        for block in iter(lambda: pipe.read1(8192), b""):
-            data.extend(block[: max(0, limit + 1 - len(data))])
+def _drain(pipe, data: bytearray, limit: int, failed: threading.Event, tail=None):
+    try:
+        with pipe:
+            for block in iter(lambda: pipe.read1(8192), b""):
+                data.extend(block[: max(0, limit + 1 - len(data))])
+                if tail is not None:
+                    tail.extend(block)
+                    del tail[:-1024]
+    except OSError:
+        failed.set()
 
 
 def _command(argv, timeout, limit, tick, launch):
@@ -177,10 +186,11 @@ def _command(argv, timeout, limit, tick, launch):
     except OSError as exc:
         raise DockerError(str(exc)) from exc
     with process:
-        stdout, stderr = bytearray(), bytearray()
+        stdout, stderr, stderr_tail = bytearray(), bytearray(), bytearray()
+        failed = threading.Event()
         readers = [
-            threading.Thread(target=_drain, args=(pipe, data, limit), daemon=True)
-            for pipe, data in ((process.stdout, stdout), (process.stderr, stderr))
+            threading.Thread(target=_drain, args=(pipe, data, limit, failed, tail), daemon=True)
+            for pipe, data, tail in ((process.stdout, stdout, None), (process.stderr, stderr, stderr_tail))
         ]
         for reader in readers:
             reader.start()
@@ -200,12 +210,17 @@ def _command(argv, timeout, limit, tick, launch):
                 process.wait(timeout=3)
             for reader in readers:
                 reader.join(timeout=2)
+    # GNU timeout reports its own deadline separately from the payload's exit status.
+    timed_out = process.returncode in {124, 137, -9} and bool(
+        TIMEOUT_DIAGNOSTIC.search(stderr) or TIMEOUT_DIAGNOSTIC.search(stderr_tail)
+    )
     return CommandResult(
         process.returncode,
         stdout[:limit].decode("utf-8", "replace"),
         stderr[:limit].decode("utf-8", "replace"),
         time.monotonic() - started,
-        max(len(stdout), len(stderr)) > limit,
+        failed.is_set() or any(reader.is_alive() for reader in readers) or max(len(stdout), len(stderr)) > limit,
+        timed_out,
     )
 
 
@@ -220,6 +235,19 @@ def _labels(run_id: str):
     if not RUN_ID.fullmatch(run_id):
         raise ValueError("expected a 16-digit lowercase hexadecimal run ID")
     return ("--label", "taster.managed=true", "--label", f"taster.run_id={run_id}")
+
+
+def run_image_tags(docker, run_id: str) -> list[str]:
+    _labels(run_id)
+    tags = docker.checked("image", "ls", "--format", "{{.Tag}}", "taster-run-image")
+    return [tag for tag in tags.splitlines() if tag.startswith(run_id + "-")]
+
+
+def run_residue(docker, run_id: str) -> dict[str, int]:
+    return {
+        **{kind: len(docker.resources(run_id, kind)) for kind in ("container", "volume", "network")},
+        "run_image": len(run_image_tags(docker, run_id)),
+    }
 
 
 class Docker:
@@ -264,11 +292,11 @@ class Docker:
         _check(tagged, "docker image tag")
 
     def release_images(self, run_id: str):
-        _labels(run_id)
-        for role in ("sandbox", "sidecar", "tracer"):
-            pin = f"taster-run-image:{run_id}-{role}"
-            if self.run("image", "inspect", pin, limit=4096).code == 0:
-                self.checked("image", "rm", "--no-prune", pin)
+        for tag in run_image_tags(self, run_id):
+            pin = f"taster-run-image:{tag}"
+            result = self.run("image", "rm", "--no-prune", pin)
+            if (result.code or result.truncated) and tag in run_image_tags(self, run_id):
+                _check(result, "docker image rm")
 
     def resources(self, run_id: str, kind: str, running: bool = False) -> list[str]:
         _labels(run_id)
@@ -318,6 +346,7 @@ class SidecarFeed:
     def __init__(self, binary: str, name: str):
         self.pending = queue.Queue(maxsize=512)
         self.overflow = False
+        self.failed = False
         self.process = subprocess.Popen(
             [binary, "logs", "--follow", name],
             stdin=subprocess.DEVNULL,
@@ -328,24 +357,34 @@ class SidecarFeed:
         self.reader.start()
 
     def _read(self):
-        with self.process.stdout as stream:
-            while raw := stream.readline(4096):
-                try:
-                    self.pending.put_nowait(raw.decode("utf-8", "replace"))
-                except queue.Full:
-                    self.overflow = True
-                    return
+        try:
+            with self.process.stdout as stream:
+                while raw := stream.readline(4096):
+                    try:
+                        self.pending.put_nowait(raw.decode("utf-8", "replace"))
+                    except queue.Full:
+                        self.overflow = True
+                        return
+        except OSError:
+            self.failed = True
 
     def drain(self):
-        if self.overflow or self.process.poll() is not None:
-            raise DockerError("Sidecar log feed stopped or exceeded its buffer")
+        stopped = self.process.poll() is not None
+        if stopped:
+            self.reader.join(timeout=0.1)
         while not self.pending.empty():
             yield self.pending.get_nowait()
+        if self.overflow or self.failed or stopped:
+            raise DockerError("Sidecar log feed stopped or exceeded its buffer")
 
     def close(self):
         if self.process.poll() is None:
             self.process.terminate()
-        self.process.wait(timeout=3)
+        try:
+            self.process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait(timeout=2)
         self.reader.join(timeout=2)
 
 
@@ -559,24 +598,43 @@ class Sandbox:
         return {line.split()[0] for line in result.splitlines()[1:] if line.strip()}
 
     def observe_network(self, *, sync=False):
+        first_failure = None
         for name, last in self.sidecars.items():
-            lines = list(self.feeds[name].drain())
-            if sync:
-                result = self.docker.run("logs", "--tail", "512", name, limit=500_000)
-                lines.extend(_check(result, "docker logs").splitlines())
+            lines = []
+            failure = None
+            try:
+                lines.extend(self.feeds[name].drain())
+            except DockerError as error:
+                failure = error
+            if sync or failure is not None:
+                try:
+                    result = self.docker.run("logs", "--tail", "512", name, limit=500_000)
+                    lines.extend(result.stdout.splitlines())
+                    if result.code or result.truncated:
+                        failure = failure or DockerError("Synchronized sidecar logs were incomplete")
+                except DockerError as error:
+                    failure = failure or error
             service = name.split("_")[1]
             for line in lines:
-                event = parse_sidecar_event(line, service, self.token_patterns)
+                try:
+                    event = parse_sidecar_event(line, service, self.token_patterns)
+                except DockerError as error:
+                    failure = failure or error
+                    break
                 if event is None:
                     continue
                 seq = event["seq"]
                 if seq <= last:
                     continue
                 if seq != last + 1:
-                    raise DockerError("Sidecar evidence sequence has a gap")
+                    failure = failure or DockerError("Sidecar evidence sequence has a gap")
+                    break
                 self.sidecars[name] = last = seq
                 if self.on_network is not None:
                     self.on_network(event, self.current_evidence_phase)
+            first_failure = first_failure or failure
+        if first_failure is not None:
+            raise SidecarEvidenceIncomplete(str(first_failure)) from first_failure
 
     def _tick(self):
         if self.on_tick is not None:
@@ -660,6 +718,7 @@ class Sandbox:
             *overrides,
             self.runner,
             "timeout",
+            "--verbose",
             "--signal=KILL",
             "--kill-after=2",
             str(timeout),
@@ -687,7 +746,11 @@ class Sandbox:
             limit=2_000_000,
             observe=False,
         )
-        return json.loads(_check(result, f"guest {verb}"))
+        payload = json.loads(_check(result, f"guest {verb}"))
+        if verb == "list" and isinstance(payload, list):
+            # Earlier images returned a bare list with a 200-entry cap.
+            return {"entries": payload, "truncated": len(payload) >= 200}
+        return payload
 
     def close(self):
         try:
@@ -697,7 +760,10 @@ class Sandbox:
 
     def close_feeds(self):
         for feed in self.feeds.values():
-            feed.close()
+            try:
+                feed.close()
+            except (OSError, subprocess.TimeoutExpired):
+                logging.getLogger(__name__).warning("Could not close a Docker log follower", exc_info=True)
 
 
 def doctor(workdir: Path, *, network: str = "canary-only", trace: bool = False):

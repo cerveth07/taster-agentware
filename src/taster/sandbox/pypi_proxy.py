@@ -265,7 +265,7 @@ class EventLog:
                 "seq": self.count,
                 "service": "proxy",
                 "destination": None if full else destination,
-                "tokens": [] if full else tokens,
+                "tokens": tokens,
                 "sample_limited": full or sample_limited,
                 "allowed": allowed,
             }

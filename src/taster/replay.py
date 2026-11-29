@@ -21,6 +21,7 @@ from .models import (
     RunCommand,
     TaskContract,
     WriteEnvFile,
+    is_full_pytest_suite,
 )
 from .policy import PolicyContext, evaluate
 from .sandbox.docker_runner import CommandResult, DockerError, Sandbox
@@ -44,7 +45,6 @@ PIP = (
 )
 PATH = "/work/venv/bin:/usr/local/bin:/usr/bin:/bin"
 HELP = frozenset({"--help", "-h", "--version", "-V", "-VV"})
-TEST_SUITES = {("python", "-m", "pytest"), ("python", "-m", "pytest", "-q")}
 
 
 def _pip_argv(net_mode):
@@ -65,6 +65,7 @@ class RepoFacts:
     documented_options: tuple[str, ...] = ()
     has_src_layout: bool = False
     root_scripts: tuple[str, ...] = ()
+    inventory_truncated: bool = False
 
 
 def _setup_keywords(source):
@@ -101,17 +102,21 @@ def _setup_keywords(source):
     return result
 
 
-def _setup_cfg_name(source):
+def _setup_cfg_metadata(source):
     config = ConfigParser(interpolation=None)
     try:
         config.read_string(source)
-        return config.get("metadata", "name", fallback=None)
+        return (
+            config.get("metadata", "name", fallback=None),
+            config.get("options.entry_points", "console_scripts", fallback=""),
+        )
     except ConfigError:
-        return None
+        return None, ""
 
 
 def facts(sandbox: Sandbox) -> RepoFacts:
-    root = set(sandbox.guest("list", "."))
+    listing = sandbox.guest("list", ".")
+    root = set(listing["entries"])
 
     def text(path):
         if path not in root or not sandbox.guest("exists", path):
@@ -135,12 +140,15 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         requirements.extend(setup["install_requires"])
     setup_entries = setup.get("entry_points")
     console = setup_entries.get("console_scripts") if isinstance(setup_entries, dict) else None
-    if isinstance(console, (list, tuple)):
-        entrypoints.update(item.split("=")[0].strip() for item in console if isinstance(item, str))
-    elif isinstance(console, str):
-        entrypoints.update(
-            line.split("=")[0].strip() for line in console.splitlines() if "=" in line
-        )
+    if isinstance(console, str):
+        console = console.splitlines()
+    cfg_name, cfg_console = _setup_cfg_metadata(text("setup.cfg"))
+    setup_console = console if isinstance(console, (list, tuple)) else ()
+    entrypoints.update(
+        line.split("=", 1)[0].strip()
+        for line in (*setup_console, *cfg_console.splitlines())
+        if isinstance(line, str) and "=" in line
+    )
     requirements.extend(
         line.split("#")[0].strip() for line in text("requirements.txt").splitlines()
     )
@@ -178,7 +186,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
 
     has_package = "setup.py" in root or "pyproject.toml" in root
     name = project.get("name")
-    distribution = name or setup.get("name") or _setup_cfg_name(text("setup.cfg"))
+    distribution = name or setup.get("name") or cfg_name
     own_package = (
         canonicalize_name(distribution) if has_package and isinstance(distribution, str) else None
     )
@@ -214,6 +222,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         options[:48],
         "src/" in root,
         tuple(sorted(name for name in root if name.endswith(".py")))[:24],
+        inventory_truncated=listing["truncated"],
     )
 
 
@@ -226,7 +235,7 @@ def trusted_level(command: RunCommand, repo: RepoFacts, contract: TaskContract |
         return None
     if contract is not None:
         return 3
-    if command.argv in TEST_SUITES and repo.has_tests:
+    if is_full_pytest_suite(command.argv) and repo.has_tests:
         return 3
     if command.argv[0] in repo.policy.entrypoints or command.argv in repo.commands:
         return 2
@@ -274,9 +283,11 @@ print(json.dumps(sorted(names)))
                 value = self.sandbox.guest(verb, *(getattr(action, key) for key in args))
             except DockerError as exc:
                 return CommandResult(1, "", str(exc), 0, False)
-            data = value["text"] if isinstance(action, ReadFile) else json.dumps(value)
-            truncated = isinstance(action, ReadFile) and value["truncated"]
-            return CommandResult(0, data, "", 0, truncated)
+            if isinstance(action, ReadFile):
+                return CommandResult(0, value["text"], "", 0, value["truncated"])
+            if isinstance(action, ListDir):
+                return CommandResult(0, json.dumps(value["entries"]), "", 0, value["truncated"])
+            return CommandResult(0, json.dumps(value), "", 0, False)
         if isinstance(action, InstallDeps):
             return self.install(action.packages, timeout)
         return self.command(action, timeout)
@@ -286,10 +297,10 @@ print(json.dumps(sorted(names)))
         names = tuple(item for item in packages if item != ".")
         if names:
             result = self.sandbox.exec((*pip, *names), timeout=timeout, cwd="/work")
-            if result.code or "." not in packages:
+            if result.code or result.truncated or "." not in packages:
                 return result
         tools = self.sandbox.exec((*pip, "setuptools", "wheel"), timeout=timeout, cwd="/work")
-        if tools.code:
+        if tools.code or tools.truncated:
             return tools
         self.sandbox.guest("prepare-build")
         return self.sandbox.exec(

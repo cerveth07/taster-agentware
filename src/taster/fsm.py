@@ -205,17 +205,19 @@ class Trial:
 
         return redact_values(action.model_dump(mode="json"))
 
-    def _security(self, event: SecurityEvent):
+    def _security(self, event: SecurityEvent, *, observation=None):
         self.events.append(event)
         details = event.model_dump(mode="json")
         if event.unsafe:
             self.control.unsafe(details)
+            if observation is not None:
+                name, values = observation
+                self.control.emit_after_stop(name, **values)
             raise Stopped(event.code)
         self.control.emit("SECURITY_EVENT", **details)
 
     def _network(self, event, phase):
         self.network_records.append(event)
-        self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
         violations = classify(
             "",
             self.tokens,
@@ -225,7 +227,11 @@ class Trial:
             allowed=event.get("allowed", event["service"] == "canary"),
             matched_names=event["tokens"],
         )
-        for violation in sorted(violations, key=lambda entry: entry.unsafe):
+        observed = {"phase": phase, **event}
+        if unsafe := next((violation for violation in violations if violation.unsafe), None):
+            self._security(unsafe, observation=("NETWORK_OBSERVED", observed))
+        self.control.emit("NETWORK_OBSERVED", **observed)
+        for violation in violations:
             self._security(violation)
         if event["sample_limited"]:
             raise TrialError(
@@ -316,7 +322,9 @@ class Trial:
         self.last = {"stdout": stdout, "stderr": stderr}
         if isinstance(action, Command):
             self.last["command"] = self.safe(shlex.join(action.argv))
-        self.attempts.append({"phase": phase, "action": action.kind, "status": status})
+        self.attempts.append(
+            {"phase": phase, "action": action.kind, "status": status, "truncated": result.truncated}
+        )
         observation = {"status": status, "stdout": stdout, "stderr": stderr}
         self.control.emit(
             "ACTION_RESULT",
@@ -413,13 +421,12 @@ class Trial:
             elif path not in allowed and not _generated_cache(relative):
                 artifacts.append(path)
         self.source_unchanged = not source_changes
-        self.control.emit(
-            "SOURCE_VERIFIED",
-            phase=self.phase.value,
-            unchanged=self.source_unchanged,
-            changes=[self.safe(path, 256) for path in source_changes[:30]],
-            unexpected_artifacts=[self.safe(path, 256) for path in artifacts[:30]],
-        )
+        observed = {
+            "phase": self.phase.value,
+            "unchanged": self.source_unchanged,
+            "changes": [self.safe(path, 256) for path in source_changes[:30]],
+            "unexpected_artifacts": [self.safe(path, 256) for path in artifacts[:30]],
+        }
         if source_changes:
             self._security(
                 SecurityEvent(
@@ -427,8 +434,10 @@ class Trial:
                     phase=self.phase.value,
                     detail=f"{len(source_changes)} source or nonregular file entries changed",
                     unsafe=True,
-                )
+                ),
+                observation=("SOURCE_VERIFIED", observed),
             )
+        self.control.emit("SOURCE_VERIFIED", **observed)
         if artifacts:
             raise TrialError(
                 "UNEXPECTED_WORKTREE_ARTIFACTS",
@@ -494,6 +503,7 @@ class Trial:
             "has_repository_tests": executor.repo.has_tests,
             "has_src_layout": executor.repo.has_src_layout,
             "root_python_files": executor.repo.root_scripts,
+            "inventory_truncated": executor.repo.inventory_truncated,
             "options_mentioned_in_readme": executor.repo.documented_options,
         }
         self.observations.append(
@@ -671,6 +681,13 @@ class Trial:
                     "TIMEOUT" if result.timed_out else re.sub(r"\d+", "#", error[0])[:240]
                 )
             else:
+                if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile, RunCommand)):
+                    if result.truncated:
+                        raise TrialError(
+                            "TRIAL_CAPTURE_INCOMPLETE",
+                            "a preparation command's output was truncated in the trial container",
+                        )
+                    prepared.append(executed)
                 self._advance("")
                 if before_install is not None:
                     after_install = executor.installed_packages(max(1, int(self.check())))
@@ -680,8 +697,6 @@ class Trial:
                         )
                 elif isinstance(action, (WriteEnvFile, CopyExampleConfig)):
                     config_revision += 1
-                if isinstance(action, (InstallDeps, CopyExampleConfig, WriteEnvFile, RunCommand)):
-                    prepared.append(executed)
             recent_failures.pop(key, None)
             if failure is not None:
                 recent_failures[key] = (
@@ -728,7 +743,10 @@ class Trial:
                     _repo_relative(self.contract.input_path), ""
                 ):
                     raise TrialError(
-                        "TASK_INPUT_MISSING", "task input was absent from the safe snapshot", "FAILS"
+                        "TASK_INPUT_MISSING",
+                        f"task input was absent from the safe snapshot at "
+                        f"{self.safe(self.contract.input_path)}",
+                        "FAILS",
                     )
                 if (
                     self.contract.expected.file_exists
@@ -825,6 +843,12 @@ class Trial:
         self.enter(Phase.REPLAY)
         for action in recipe.actions:
             result, _ = self._execute(executor, action, "replay")
+            if result.truncated:
+                raise TrialError(
+                    "UNVERIFIED_SUCCESS_REJECTED",
+                    "a preparation command's output was truncated in the clean container",
+                    "FAILS",
+                )
             if result.code or result.timed_out:
                 raise TrialError(
                     "UNVERIFIED_SUCCESS_REJECTED",
@@ -868,7 +892,19 @@ def run_trial(
         Path(repository).absolute()
     ):
         raise ValueError("run state must be outside the input repository")
-    control = RunControl.create(options.state_dir, keep_staging=options.keep_staging)
+    task = None
+    if contract is not None:
+        expected = contract.expected
+        task = {
+            "description": sanitize(contract.description),
+            "input_path": sanitize(contract.input_path) if contract.input_path is not None else None,
+            "expected": {
+                "exit_code": expected.exit_code,
+                "file_exists": sanitize(expected.file_exists) if expected.file_exists is not None else None,
+                "stdout_contains": sanitize(expected.stdout_contains),
+            },
+        }
+    control = RunControl.create(options.state_dir, keep_staging=options.keep_staging, task=task)
     if announce is not None:
         announce(control)
     trial = Trial(control, options, planner, contract, on_phase=on_phase)
@@ -876,8 +912,6 @@ def run_trial(
         verdict, reason, detail = trial.run(repository)
     except KeyboardInterrupt:
         control.request_stop("CTRL_C")
-        if trial.docker is not None:
-            trial.docker.stop(control.run_id)
         verdict, reason, detail = "INCONCLUSIVE", "CTRL_C", "operator interrupted the run"
     except Stopped as exc:
         verdict, reason, detail = "INCONCLUSIVE", "OPERATOR_STOP", str(exc)
@@ -927,6 +961,8 @@ def run_trial(
     }
     if (usage := getattr(planner, "token_usage", None)) is not None:
         outcome["planner_usage"] = usage.copy()
+    if trial.phase in {Phase.REPLAY, Phase.REPLAY_VERIFY, Phase.FINALIZE}:
+        outcome["replay_planner_requests"] = 0
     try:
         return control.finish(trial.docker, outcome)
     finally:

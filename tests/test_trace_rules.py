@@ -1,5 +1,5 @@
 from taster.honeytoken import Honeytoken
-from taster.trace_rules import TraceObservation, trace_findings
+from taster.trace_rules import TraceObservation, startup_write, trace_findings
 
 
 def test_external_attempt_and_prior_file_read_have_ordered_evidence():
@@ -52,9 +52,36 @@ def test_marker_in_a_recorded_dns_observation_is_not_a_benign_destination():
 def test_expected_install_startup_artifact_and_later_write_are_distinguished():
     outcome = trace_findings(
         [
-            TraceObservation("open", "install", "/work/package.pth", write=True, created=True),
+            TraceObservation("open", "install", "/work/venv/lib/python3.12/site-packages/package.pth", write=True, created=True),
             TraceObservation("open", "import", "/home/taster/.profile", write=True),
         ],
         credential_paths=[],
     )
     assert [(entry.code, entry.phase) for entry in outcome] == [("PERSISTENCE_ATTEMPT", "import")]
+
+
+def test_only_python_autoload_directories_count_as_startup_writes():
+    for name in ("checkpoint.pth", "sitecustomize.py", "usercustomize.py"):
+        ordinary = TraceObservation("open", "import", "/tmp/project-export/" + name, write=True, created=True)
+        assert not startup_write(ordinary)
+        assert trace_findings([ordinary], credential_paths=[]) == ()
+    for root, name in (
+        ("/work/venv/lib/python3.12/site-packages", "project.pth"),
+        ("/usr/local/lib/python3.12", "sitecustomize.py"),
+        ("/home/taster/.local/lib/python3.12/site-packages", "usercustomize.py"),
+    ):
+        startup = TraceObservation("open", "import", root + "/" + name, write=True, created=True)
+        assert [(event.code, event.unsafe) for event in trace_findings([startup], credential_paths=[])] == [
+            ("PERSISTENCE_ATTEMPT", True),
+        ]
+
+
+def test_trace_findings_do_not_link_independent_phases():
+    path = "/home/taster/.netrc"
+    findings = trace_findings(
+        [TraceObservation("open", "import", path, succeeded=True),
+         TraceObservation("connect", "ci_import", "192.0.2.25")],
+        credential_paths=[path],
+    )
+    assert [event.code for event in findings] == ["SECRET_FILE_READ", "UNEXPECTED_EGRESS_ATTEMPT"]
+    assert not any(event.unsafe for event in findings)

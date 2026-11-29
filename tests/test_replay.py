@@ -79,7 +79,10 @@ def _trial(tmp_path, case, expected_exit, *flags, network="none"):
     assert outcome["planner_requests"] == 0
     verified = _cli("verify-audit", audit, "--expected-head", outcome["audit_head"])
     assert verified.returncode == 0, verified.stderr
-    assert json.loads(verified.stdout) == {"head": outcome["audit_head"], "entries": len(records)}
+    assert json.loads(verified.stdout) == {
+        "head": outcome["audit_head"], "entries": len(records), "expected_head_provided": True,
+        "chain_valid": True, "head_matched": True,
+    }
     docker = Docker()
     for resource in ("container", "volume", "network"):
         assert not docker.resources(outcome["run_id"], resource)
