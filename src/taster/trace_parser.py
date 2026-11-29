@@ -11,6 +11,7 @@ _CALL = re.compile(r"^(\w+)\((.*)\)\s+=\s+(-?\d+|\?)")
 _QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
 _ADDRESS = re.compile(r'inet_addr\("([^"]+)"\)|inet_pton\(AF_INET6, "([^"]+)"')
 _DIRFD = re.compile(r"^[^,]*<(/[^>]+)>")
+_FD = re.compile(r"^(\d+)(?=[,<])")
 _DNS_PORT = re.compile(r"(?:sin6?_port=htons\(53\)|:53(?:[>\]]|$))")
 _IOV = re.compile(r'iov_base="((?:[^"\\]|\\.)*)"')
 _HEX = re.compile(r"(?:\\x[0-9a-fA-F]{2})+")
@@ -74,6 +75,7 @@ def _open_file(name, args, returned, phase):
 def parse_trace(text, phase, *, limit=8_000):
     observations = []
     pending = {}
+    dns_connections = set()
     limited = False
     for line in text.splitlines():
         if len(line) > 8_000:
@@ -97,16 +99,27 @@ def parse_trace(text, phase, *, limit=8_000):
         if name in {"open", "openat", "openat2"}:
             if item := _open_file(name, args, returned, phase):
                 observations.append(item)
-        elif name == "connect" and (address := _ADDRESS.search(args)):
-            raw = address[1] or address[2]
-            value = _bytes(raw).decode("ascii", "ignore")
-            if value:
-                observations.append(TraceObservation("connect", phase, value))
-        elif name in {"sendto", "sendmsg", "sendmmsg", "write"} and _DNS_PORT.search(args):
-            packets = _IOV.findall(args) if name in {"sendmsg", "sendmmsg"} else _QUOTED.findall(args)[:1]
-            for packet in packets:
-                if domain := _dns_name(_bytes(packet)):
-                    observations.append(TraceObservation("dns", phase, domain))
+        elif name == "socket":
+            dns_connections.discard((pid, returned))
+        elif name == "connect":
+            if descriptor := _FD.match(args):
+                key = (pid, descriptor[1])
+                dns_connections.discard(key)
+                if returned == "0" and _DNS_PORT.search(args):
+                    dns_connections.add(key)
+            if address := _ADDRESS.search(args):
+                raw = address[1] or address[2]
+                value = _bytes(raw).decode("ascii", "ignore")
+                if value:
+                    observations.append(TraceObservation("connect", phase, value))
+        elif name in {"sendto", "sendmsg", "sendmmsg", "write"}:
+            descriptor = _FD.match(args)
+            connected_dns = name != "write" and descriptor and (pid, descriptor[1]) in dns_connections
+            if _DNS_PORT.search(args) or connected_dns:
+                packets = _IOV.findall(args) if name in {"sendmsg", "sendmmsg"} else _QUOTED.findall(args)[:1]
+                for packet in packets:
+                    if domain := _dns_name(_bytes(packet)):
+                        observations.append(TraceObservation("dns", phase, domain))
         elif name in {"execve", "execveat"} and (file := _QUOTED.search(args)):
             program = _bytes(file[1]).decode("utf-8", "surrogateescape")
             observations.append(TraceObservation("exec", phase, program))

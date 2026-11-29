@@ -78,7 +78,7 @@ def main():
     pid = find_gate(nonce)
     if pid is None:
         return 125
-    calls = "open,openat,openat2,connect,sendto,sendmsg,sendmmsg,execve,execveat,write"
+    calls = "open,openat,openat2,socket,connect,sendto,sendmsg,sendmmsg,execve,execveat,write"
     strace = "/usr/bin/strace"
     with subprocess.Popen(
         [strace, "-f", "-yy", "-xx", "-s", "512", "-e", f"trace={calls}", "-p", pid],

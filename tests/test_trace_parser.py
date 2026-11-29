@@ -34,6 +34,24 @@ def test_normalizes_dns_from_inert_batched_trace_text():
     assert [(row.kind, row.value) for row in items] == [("dns", "example.invalid")]
 
 
+def test_connected_dns_uses_prior_port_without_socket_annotations():
+    packet = bytes.fromhex("abcd01000001000000000000") + b"\x07example\x07invalid\x00\x00\x01\x00\x01"
+    escaped = r"\x" + r"\x".join(f"{value:02x}" for value in packet)
+    send = f'sendto(3, "{escaped}", {len(packet)}, MSG_NOSIGNAL, NULL, 0) = {len(packet)}'
+    data = "\n".join((
+        'connect(3, {sin_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("127.0.0.1")}, 16) = 0',
+        send,
+        "socket(AF_INET, SOCK_DGRAM, IPPROTO_IP) = 3",
+        send,
+    ))
+    items, limited = parse_trace(data, "test")
+    assert not limited
+    assert [(row.kind, row.value) for row in items] == [
+        ("connect", "127.0.0.1"),
+        ("dns", "example.invalid"),
+    ]
+
+
 
 def test_tracer_relay_discards_unrelated_library_reads():
     from io import BytesIO
