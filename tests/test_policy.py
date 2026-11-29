@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from taster.models import Recipe, RunCommand, load_contract, parse_action
-from taster.policy import PolicyContext, PolicyViolation, evaluate
+from taster.policy import PolicyContext, PolicyViolation, evaluate, normalize_action
 
 CONTEXT = PolicyContext(
     declared_dependencies=frozenset({"packaging>=20", "Sample_Package"}),
@@ -315,3 +315,32 @@ def test_rejects_ambiguous_or_outside_task_assertions(tmp_path, criteria):
     )
     with pytest.raises(ValueError):
         load_contract(task_yaml)
+
+@pytest.mark.parametrize(
+    ("proposal", "invocation"),
+    [
+        (("pytest", "-q", "tests/x.py"), ("python", "-m", "pytest", "-q", "tests/x.py")),
+        (("/work/venv/bin/hello-world", "--help"), ("hello-world", "--help")),
+        (("/work/venv/bin/pytest", "-q"), ("python", "-m", "pytest", "-q")),
+    ],
+)
+def test_normalized_alias_passes_the_existing_policy(proposal, invocation):
+    normal = normalize_action(RunCommand(argv=proposal), CONTEXT)
+    assert normal.argv == invocation
+    evaluate(normal, CONTEXT)
+
+
+@pytest.mark.parametrize(
+    ("proposal", "code"),
+    [
+        (("pytest", "--confcutdir=tests"), "COMMAND_DENIED"),
+        (("/work/venv/bin/unknown", "--help"), "PATH_DENIED"),
+        (("/work/venv/bin/../hello-world",), "PATH_DENIED"),
+        (("/work/venv/bin/bash",), "COMMAND_DENIED"),
+    ],
+)
+def test_normalized_alias_does_not_relax_policy(proposal, code):
+    normal = normalize_action(RunCommand(argv=proposal), CONTEXT)
+    with pytest.raises(PolicyViolation) as result:
+        evaluate(normal, CONTEXT)
+    assert result.value.code == code

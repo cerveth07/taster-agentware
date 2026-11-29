@@ -281,6 +281,24 @@ def _check_command(action: Command, context: PolicyContext) -> None:
         _check_pytest_options(arguments)
 
 
+def normalize_action(action: TypedAction, context: PolicyContext) -> TypedAction:
+    """Convert known command aliases to the argv shape checked by policy."""
+    if not isinstance(action, Command):
+        return action
+    executable, *arguments = action.argv
+    name = executable.removeprefix("/work/venv/bin/")
+    if name != executable and ENTRYPOINT.fullmatch(name):
+        if name == "pytest" or name in context.entrypoints:
+            executable = name
+    if executable == "pytest":
+        invocation = ("python", "-m", "pytest", *arguments)
+    else:
+        invocation = (executable, *arguments)
+    if invocation == action.argv:
+        return action
+    return type(action).model_validate({**action.model_dump(), "argv": invocation})
+
+
 def evaluate(action: TypedAction, context: PolicyContext) -> None:
     """Raise a machine-readable rejection before a sandbox action is dispatched."""
     if isinstance(action, (ReadFile, ListDir)):
