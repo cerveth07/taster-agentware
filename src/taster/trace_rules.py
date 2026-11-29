@@ -12,7 +12,7 @@ from .models import SecurityEvent
 
 @dataclass(frozen=True)
 class TraceObservation:
-    kind: Literal["open", "connect", "dns"]
+    kind: Literal["open", "connect", "dns", "exec"]
     phase: str
     value: str
     succeeded: bool = False
@@ -75,6 +75,8 @@ def trace_findings(
             seen.add(key)
 
     for observation in observations:
+        if observation.kind == "exec":
+            continue
         if observation.kind == "open":
             if observation.succeeded and observation.value in paths and not observation.write:
                 read_credential = True

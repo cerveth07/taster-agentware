@@ -1,0 +1,34 @@
+from taster.trace_parser import parse_trace
+
+
+def test_normalized_open_and_benign_exec_metadata():
+    data = (
+        'openat(AT_FDCWD</work/repo>, "\\x61\\x2e\\x74\\x78\\x74", O_RDONLY) = 3</work/repo/a.txt>\n'
+        'openat2(AT_FDCWD, "/tmp/counter.txt", {flags=O_RDWR|O_CREAT}, 24) = 4\n'
+        'execve("/usr/bin/true", ["true"], 0x7fff /* 2 vars */) = 0\n'
+    )
+    items, limited = parse_trace(data, "import")
+    assert not limited
+    assert [row.kind for row in items] == ["open", "open", "exec"]
+    assert items[0].value == "/work/repo/a.txt"
+    assert items[1].write and items[1].created
+
+
+def test_joins_interleaved_outbound_observation_without_sending_traffic():
+    data = (
+        '[pid 10] connect(3, {sin_family=AF_INET, sin_port=htons(80), '
+        'sin_addr=inet_addr("192.0.2.31")}, 16 <unfinished ...>\n'
+        '[pid 11] write(1, "fixture", 7) = 7\n'
+        '[pid 10] <... connect resumed>) = -1 ENETUNREACH (Network is unreachable)\n'
+    )
+    items, limited = parse_trace(data, "test")
+    assert not limited
+    assert [(row.kind, row.value) for row in items] == [("connect", "192.0.2.31")]
+
+
+def test_normalizes_dns_from_inert_batched_trace_text():
+    packet = bytes.fromhex("abcd01000001000000000000") + b"\x07example\x07invalid\x00\x00\x01\x00\x01"
+    escaped = r"\x" + r"\x".join(f"{value:02x}" for value in packet)
+    data = 'sendmmsg(3<UDP:[127.0.0.1:53]>, [{msg_hdr={msg_iov=[{iov_base="'+escaped+'"}]}}], 1, 0) = 1'
+    items, _ = parse_trace(data, "test")
+    assert [(row.kind, row.value) for row in items] == [("dns", "example.invalid")]
