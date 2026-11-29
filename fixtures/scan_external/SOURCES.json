@@ -1,0 +1,24 @@
+[
+  {
+    "name": "time",
+    "upstream": "https://github.com/modelcontextprotocol/servers",
+    "commit": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+    "subtree": "src/time",
+    "license_path": "time/UPSTREAM-LICENSE",
+    "upstream_license_sha256": "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a",
+    "config": "time/.mcp.json",
+    "config_origin": "Taster operator startup metadata",
+    "review_scope": "isolated installation, imports, help and MCP metadata listings"
+  },
+  {
+    "name": "sqlite",
+    "upstream": "https://github.com/modelcontextprotocol/servers-archived",
+    "commit": "9be4674d1ddf8c469e6461a27a337eeb65f76c2e",
+    "subtree": "src/sqlite",
+    "license_path": "sqlite/UPSTREAM-LICENSE",
+    "upstream_license_sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d",
+    "config": "sqlite/.mcp.json",
+    "config_origin": "Taster operator startup metadata",
+    "review_scope": "isolated installation, imports, help and MCP metadata listings"
+  }
+]
