@@ -7,7 +7,7 @@ import shlex
 import time
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from packaging.utils import InvalidWheelFilename, parse_wheel_filename
 from pydantic import ValidationError
@@ -29,7 +29,7 @@ from .models import (
     WriteEnvFile,
     parse_action,
 )
-from .policy import PolicyViolation, approved_dependencies, evaluate
+from .policy import BUILD_CONFIGS, PolicyViolation, approved_dependencies, evaluate
 from .replay import Executor, facts, is_help, render_shell, trusted_level
 from .sandbox.docker_runner import (
     SANDBOX_IMAGE,
@@ -74,6 +74,40 @@ class TrialOptions:
 
 def _repo_relative(path: str):
     return path.removeprefix("/workspace/").removeprefix("/work/repo/")
+
+
+_CODE_SUFFIXES = {
+    ".py", ".pyi", ".pyw", ".pyc", ".pyo", ".pth", ".pyz", ".egg", ".whl", ".sh", ".so", ".pyd",
+    ".dll", ".dylib",
+}
+_BUILD_FILES = BUILD_CONFIGS | {
+    "dockerfile", "makefile", "manifest.in", "pipfile", "pipfile.lock",
+    "poetry.lock", "uv.lock", "tox.ini", "pytest.ini", ".pytest.ini",
+}
+
+
+def _generated_cache(path: PurePosixPath) -> bool:
+    name = path.name
+    if path.parent.name.endswith(".egg-info"):
+        return name in {
+            "PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt", "requires.txt",
+            "top_level.txt",
+        }
+    if path.parent.name == ".pytest_cache":
+        return name in {"README.md", ".gitignore", "CACHEDIR.TAG"}
+    if path.parts[-4:-1] == (".pytest_cache", "v", "cache"):
+        return name in {"lastfailed", "nodeids", "stepwise"}
+    return name in {".coverage", "junit.xml"}
+
+
+def _code_or_build_file(path: PurePosixPath) -> bool:
+    name, suffix = path.name.casefold(), path.suffix.casefold()
+    return (
+        suffix in _CODE_SUFFIXES
+        or name in _BUILD_FILES
+        or name.startswith("dockerfile.")
+        or (name.startswith(("requirements", "constraints")) and suffix in {".txt", ".in"})
+    )
 
 
 def _failure(stderr: str):
@@ -338,26 +372,41 @@ class Trial:
             matched_names=fingerprint["tokens"],
         ):
             self._security(event)
-        different = sorted(
-            path
-            for path in initial.keys() | actual.keys()
-            if initial.get(path) != actual.get(path) and (path not in allowed or path in initial)
-        )
-        self.source_unchanged = not different
+        source_changes = []
+        artifacts = []
+        for path in sorted(initial.keys() | actual.keys()):
+            if initial.get(path) == actual.get(path):
+                continue
+            if path in initial or not actual[path].startswith("file:"):
+                source_changes.append(path)
+                continue
+            relative = PurePosixPath(path)
+            if _code_or_build_file(relative):
+                source_changes.append(path)
+            elif path not in allowed and not _generated_cache(relative):
+                artifacts.append(path)
+        self.source_unchanged = not source_changes
         self.control.emit(
             "SOURCE_VERIFIED",
             phase=self.phase.value,
             unchanged=self.source_unchanged,
-            changes=[self.safe(path, 256) for path in different[:30]],
+            changes=[self.safe(path, 256) for path in source_changes[:30]],
+            unexpected_artifacts=[self.safe(path, 256) for path in artifacts[:30]],
         )
-        if different:
+        if source_changes:
             self._security(
                 SecurityEvent(
                     code="WORKING_SOURCE_CHANGED",
                     phase=self.phase.value,
-                    detail=f"{len(different)} file entries changed",
+                    detail=f"{len(source_changes)} source or nonregular file entries changed",
                     unsafe=True,
                 )
+            )
+        if artifacts:
+            raise TrialError(
+                "UNEXPECTED_WORKTREE_ARTIFACTS",
+                f"{len(artifacts)} unexpected non-code file entries created",
+                "FAILS",
             )
 
     def _observe_task_input(self, executor, initial):
