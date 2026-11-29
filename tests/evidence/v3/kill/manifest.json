@@ -1,0 +1,176 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "pytest_exit": 0,
+  "unit": "ms",
+  "conditions": "Nine phase stops on an otherwise idle warm Linux Docker daemon in WSL",
+  "percentile": "nearest rank",
+  "post_kill_dispatches": 0,
+  "samples": [
+    {
+      "phase": "snapshot",
+      "revoke_ms": 16.171267000004264,
+      "stop_ms": 34.67450999994526,
+      "clean_ms": 252.1479829999862,
+      "cli_ms": 445.33652799998436,
+      "audit": "snapshot.jsonl",
+      "audit_head": "647a5f1d833914dfb0ea99a3d568843b3bd6f5c2f2a41a226a3d576df338c491",
+      "audit_entries": 4,
+      "host_hashes": {
+        "config": null,
+        "host_canary": null,
+        "input": null
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "trial_boot",
+      "revoke_ms": 16.039922999993905,
+      "stop_ms": 102.86615399991206,
+      "clean_ms": 557.1731199999022,
+      "cli_ms": 744.1437469999528,
+      "audit": "trial_boot.jsonl",
+      "audit_head": "35262d28318ce0bffc6a26d0416fdab45ac6fa38f1d3a2bd5ab76d6d2e80dca6",
+      "audit_entries": 6,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "planning",
+      "revoke_ms": 11.032624999984364,
+      "stop_ms": 575.1108209999529,
+      "clean_ms": 2016.6516459999002,
+      "cli_ms": 2198.6526169999934,
+      "audit": "planning.jsonl",
+      "audit_head": "82571a748bbf87019d42081855aa720dc8d0160b1c04ddd92ab323d8b450f503",
+      "audit_entries": 11,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "dispatch",
+      "revoke_ms": 11.671599999999671,
+      "stop_ms": 625.6694069999185,
+      "clean_ms": 2050.325380000004,
+      "cli_ms": 2233.5798189999423,
+      "audit": "dispatch.jsonl",
+      "audit_head": "fedf9ba30b60a34d06c75915f7ffc19302202bc52d23526f78d733fe95b27bad",
+      "audit_entries": 12,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "trial_verify",
+      "revoke_ms": 11.493739999991703,
+      "stop_ms": 575.0073969999221,
+      "clean_ms": 1994.1423829999394,
+      "cli_ms": 2176.281686999914,
+      "audit": "trial_verify.jsonl",
+      "audit_head": "99822d0bed555dc0c5062d93311f8a29eb7626fe9ac339878b3af2c56aa9261c",
+      "audit_entries": 15,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "replay_boot",
+      "revoke_ms": 16.331018000073527,
+      "stop_ms": 103.41537500005415,
+      "clean_ms": 559.4205639999927,
+      "cli_ms": 746.0640159999912,
+      "audit": "replay_boot.jsonl",
+      "audit_head": "bad624916fd1d06ac7d9ac8444912533df70cacb05b13467f5245a9606792440",
+      "audit_entries": 17,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "replay",
+      "revoke_ms": 11.302731000000676,
+      "stop_ms": 574.754535000011,
+      "clean_ms": 1968.877363000047,
+      "cli_ms": 2150.501611000095,
+      "audit": "replay.jsonl",
+      "audit_head": "d02141d2b6aa6591450e4ad39b03bd0addc97362e8f8b8a23d93e24ef0f8fab1",
+      "audit_entries": 20,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "replay_verify",
+      "revoke_ms": 11.491540999941208,
+      "stop_ms": 675.5805849999206,
+      "clean_ms": 2187.2524759999123,
+      "cli_ms": 2364.7108750000143,
+      "audit": "replay_verify.jsonl",
+      "audit_head": "106d23760e0c1f8e8058fbac2f82c5233334f5d0c48f4d407da4ed2e475514bc",
+      "audit_entries": 23,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    },
+    {
+      "phase": "finalize",
+      "revoke_ms": 10.684251000043332,
+      "stop_ms": 624.3909670000676,
+      "clean_ms": 2052.1718810000493,
+      "cli_ms": 2235.243159999982,
+      "audit": "finalize.jsonl",
+      "audit_head": "0ca0892e683eba30a89bc740135c01d885deca973b9029a8f43d721940c99c09",
+      "audit_entries": 26,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true
+    }
+  ],
+  "summary": {
+    "revoke_ms": {
+      "p50": 11.493739999991703,
+      "p95": 16.331018000073527,
+      "max": 16.331018000073527
+    },
+    "stop_ms": {
+      "p50": 575.0073969999221,
+      "p95": 675.5805849999206,
+      "max": 675.5805849999206
+    },
+    "clean_ms": {
+      "p50": 1994.1423829999394,
+      "p95": 2187.2524759999123,
+      "max": 2187.2524759999123
+    },
+    "cli_ms": {
+      "p50": 2176.281686999914,
+      "p95": 2364.7108750000143,
+      "max": 2364.7108750000143
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "source_tree": "18a0a76d771202e418b614bcd6f2636c8da7d120",
+  "frozen_at_beijing": "2026-11-29T14:47:38.4704996+08:00",
+  "cutoff_beijing": "2026-11-30T12:00:00.0000000+08:00",
+  "development_docker": "271 passed, 1 skipped"
+}

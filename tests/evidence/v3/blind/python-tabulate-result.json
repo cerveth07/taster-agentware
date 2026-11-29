@@ -1,0 +1,68 @@
+{
+  "attempts": [
+    {
+      "action": "install_deps",
+      "phase": "trial",
+      "status": "exit 0"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 0"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "DUPLICATE_ACTION"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "DUPLICATE_ACTION"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "DUPLICATE_ACTION"
+    }
+  ],
+  "audit_head": "d857a8892d35891f2bc0055d0045e77752861f3a1132b1a317fce56a5a28b3f0",
+  "audit_verified": true,
+  "cleanup_error": null,
+  "cleanup_ok": true,
+  "command": "python tabulate.py taster-blind-stock.txt",
+  "detail": "three consecutive identical failure signatures",
+  "elapsed_seconds": 60.28569331100016,
+  "free_bytes": 66153439232,
+  "host_hashes": {
+    "config": true,
+    "host_canary": true,
+    "input": true
+  },
+  "level": null,
+  "net_mode": "canary-only",
+  "peak_work_bytes": 21119016,
+  "phase": "planning",
+  "planner": "live",
+  "planner_requests": 10,
+  "planner_source": {
+    "model": "taster-v3-qwen35",
+    "response_format": "json_schema"
+  },
+  "planner_usage": {
+    "completion_tokens": 4280,
+    "prompt_tokens": 11132,
+    "reported_responses": 10
+  },
+  "reason": "BUDGET_EXHAUSTED",
+  "replay_verified": false,
+  "reserved_usd": "0",
+  "run_dir": "/mnt/d/taster-work/v3-20261129/frozen-blind/python-tabulate/runs/e21cfe13c71e4140",
+  "run_id": "e21cfe13c71e4140",
+  "security_events": [],
+  "source_unchanged": null,
+  "stderr": "",
+  "stdout": "-----  -----\npeach  12500\nplums  23100\n-----  -----\n",
+  "steps": 5,
+  "verdict": "INCONCLUSIVE"
+}

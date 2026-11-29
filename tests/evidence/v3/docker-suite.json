@@ -1,0 +1,18 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "command": "TASTER_TEST_DOCKER=1 python -m pytest -q",
+  "pass": 271,
+  "skip": 1,
+  "failed": 0,
+  "exit_code": 0,
+  "seconds": 520.48,
+  "pytest_stdout_sha256": "ce1b8a461bca30cf7d7d31a1ad29c7f4a5441c745f0b4f930a3e8f8f3466f3ff",
+  "docker_doctor": {
+    "docker": "Linux",
+    "base": "sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b",
+    "sandbox": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+    "dns": "external DNS blocked",
+    "git_warning": "Git reports upstream 2.43.0. Confirm the vendor backport for CVE-2024-32002 or upgrade."
+  },
+  "stdout": "docker-pytest.log"
+}

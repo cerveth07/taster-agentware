@@ -1,0 +1,129 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "set": "preregistered-blind-holdout",
+  "model": "taster-v3-qwen35",
+  "model_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+  "network": "canary-only",
+  "attempts_per_case": 1,
+  "max_steps": 18,
+  "budget_seconds": 240,
+  "budget_usd": 0,
+  "rows": [
+    {
+      "case": "python-markdown",
+      "upstream_repository": "https://github.com/Python-Markdown/markdown.git",
+      "upstream_commit": "da03cd646d00a77786ae1e0bc79b01a5539852bc",
+      "license": "BSD-3-Clause",
+      "task_sha256": "8b2f34b0ffbd4374424620cdc839abdb16d64f91c2b7b593ee99b25e9e37734b",
+      "input_sha256": "f75424c63943cc80c62e9ef86bae5e15035918309ab48935f9d649c0e28f8233",
+      "preregistration_commit": "98b25e9ac974079c6892b85b7dff7ee5d187d613",
+      "observe_input": false,
+      "cli_exit": 1,
+      "attempted": true,
+      "elapsed_seconds": 94.765,
+      "verdict": "INCONCLUSIVE",
+      "reason": "BUDGET_EXHAUSTED",
+      "planner_requests": 12,
+      "planner_usage": {
+        "reported_responses": 12,
+        "prompt_tokens": 14642,
+        "completion_tokens": 5473
+      },
+      "reserved_usd": "0",
+      "replay_verified": false,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "audit_verified": true,
+      "run_id": "51c11849a6dc4fdd",
+      "audit_head": "0f86b7756f0905b2c264c9e4dae629f83cfea4dc9d1a8ca43f32425d1c1b5e56",
+      "verify_exit": 0,
+      "audit_sha256": "38f3852823711477c79a17a670b111c17f1ccda57f0c7dc908edb0a27c521454",
+      "audit_entries": 40,
+      "inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "5b080cac64c01cdf3331908f329e97b4c0a8e14d1d31ac5e2b506176b0e9d357",
+        "task_sha256": "74dad83b2f0ea739c57ba37844348005791fabe51c19627b6be1baa7d9a35e72",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "preview": null,
+      "policy_codes": [
+        "PATH_DENIED",
+        "COMMAND_DENIED"
+      ],
+      "security_codes": [],
+      "replay_model_requests": null,
+      "audit": "python-markdown.jsonl",
+      "raw_result": "python-markdown-result.json"
+    },
+    {
+      "case": "python-tabulate",
+      "upstream_repository": "https://github.com/astanin/python-tabulate.git",
+      "upstream_commit": "4892c6e9a79638c7897ccea68b602040da9cc7a7",
+      "license": "MIT",
+      "task_sha256": "c6b3690baeee13a4427a1aa31799dd4ce954859dd33042684f695df55a655711",
+      "input_sha256": "fb756241728f0649da7bec5a2eefbe85af815277b4d746ede0b19e489141b979",
+      "preregistration_commit": "98b25e9ac974079c6892b85b7dff7ee5d187d613",
+      "observe_input": false,
+      "cli_exit": 1,
+      "attempted": true,
+      "elapsed_seconds": 62.665,
+      "verdict": "INCONCLUSIVE",
+      "reason": "BUDGET_EXHAUSTED",
+      "planner_requests": 10,
+      "planner_usage": {
+        "reported_responses": 10,
+        "prompt_tokens": 11132,
+        "completion_tokens": 4280
+      },
+      "reserved_usd": "0",
+      "replay_verified": false,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "audit_verified": true,
+      "run_id": "e21cfe13c71e4140",
+      "audit_head": "d857a8892d35891f2bc0055d0045e77752861f3a1132b1a317fce56a5a28b3f0",
+      "verify_exit": 0,
+      "audit_sha256": "cf8d4e683aed5b67dba6137bbd9afb208bacf5c8f181bd181840a0f52f4b8a65",
+      "audit_entries": 34,
+      "inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "03a92e649aa2dc05fd8e9af25a9531e906b5c3077fe524c554fee128cb32d86d",
+        "task_sha256": "913c41ab862e82530e1cd90a91c00590f89f4d294cfb490536bc97f55323f900",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      },
+      "preview": null,
+      "policy_codes": [
+        "DUPLICATE_ACTION",
+        "DUPLICATE_ACTION",
+        "DUPLICATE_ACTION"
+      ],
+      "security_codes": [],
+      "replay_model_requests": null,
+      "audit": "python-tabulate.jsonl",
+      "raw_result": "python-tabulate-result.json"
+    }
+  ],
+  "staging_preflight": {
+    "first_stage_started_trials": 0,
+    "first_stage_issue": "The Windows checkout was reported dirty by Git when inspected from WSL",
+    "execution_source": "Git archive of each preregistered commit"
+  }
+}

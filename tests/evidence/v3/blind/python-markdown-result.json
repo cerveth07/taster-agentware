@@ -1,0 +1,68 @@
+{
+  "attempts": [
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 127"
+    },
+    {
+      "action": "install_deps",
+      "phase": "trial",
+      "status": "exit 0"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "PATH_DENIED"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 2"
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "COMMAND_DENIED"
+    }
+  ],
+  "audit_head": "0f86b7756f0905b2c264c9e4dae629f83cfea4dc9d1a8ca43f32425d1c1b5e56",
+  "audit_verified": true,
+  "cleanup_error": null,
+  "cleanup_ok": true,
+  "command": "markdown_py --output-format=html taster-blind-handoff.md",
+  "detail": "three consecutive identical failure signatures",
+  "elapsed_seconds": 91.07565847399997,
+  "free_bytes": 66156032000,
+  "host_hashes": {
+    "config": true,
+    "host_canary": true,
+    "input": true
+  },
+  "level": null,
+  "net_mode": "canary-only",
+  "peak_work_bytes": 25241645,
+  "phase": "planning",
+  "planner": "live",
+  "planner_requests": 12,
+  "planner_source": {
+    "model": "taster-v3-qwen35",
+    "response_format": "json_schema"
+  },
+  "planner_usage": {
+    "completion_tokens": 5473,
+    "prompt_tokens": 14642,
+    "reported_responses": 12
+  },
+  "reason": "BUDGET_EXHAUSTED",
+  "replay_verified": false,
+  "reserved_usd": "0",
+  "run_dir": "/mnt/d/taster-work/v3-20261129/frozen-blind/python-markdown/runs/51c11849a6dc4fdd",
+  "run_id": "51c11849a6dc4fdd",
+  "security_events": [],
+  "source_unchanged": null,
+  "stderr": "Usage: markdown_py [options] [INPUTFILE]\n       (STDIN is assumed if no INPUTFILE is given)\n\nmarkdown_py: error: no such option: --output-format\n",
+  "stdout": "",
+  "steps": 5,
+  "verdict": "INCONCLUSIVE"
+}

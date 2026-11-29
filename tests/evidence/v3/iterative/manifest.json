@@ -1,0 +1,234 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "set": "Iterative Regression Set",
+  "runs_per_case_per_arm": 1,
+  "local_model": "taster-v3-qwen35",
+  "model_cost_usd": 0,
+  "rows": [
+    {
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 11.637,
+        "audit_head": "9a3d5f5abe3882eaf123b7f780e1c900e47f9073805d111bcf9dd518826ec05d",
+        "audit_entries": 22,
+        "audit_sha256": "a23d57dea66eea4b2e63f2c889884287a75f3131f895d52efcaa2fa6172c1901",
+        "audit": "humanfriendly-static.jsonl",
+        "final_stdout": "\nUsage: humanfriendly [OPTIONS]\n\nHuman friendly input/output (text formatting) on the command\nline based on the Python package with the same name.\n\nSupported options:\n\n  -c, --run-command\n\n    Execute an external command (given as the positional arguments) and render\n    a spinner and timer while the command is running. The exit status of the\n    command is propagated.\n\n  --format-table\n\n    Read tabular data from standard input (each line is a row and each\n    whitespace separated field is a column), format the data as a table and\n    print the resulting table to standard output. See also the --delimiter\n    option.\n\n  -d, --delimiter=VALUE\n\n    Change the delimiter used by --format-table to VALUE (a string). By default\n    all whitespace is treated as a delimiter.\n\n  -l, --format-length=LENGTH\n\n    Convert a length count (given as the integer or float LENGTH) into a human\n    readable string and print that string to standard output.\n\n  -n, --format-number=VALUE\n\n    Format a number (given as the integer or floating point number VALUE) with\n    thousands separators and two decimal places (if needed) and print the\n    formatted number to standard output.\n\n  -s, --format-size=BYTES\n\n    Convert a byte count (given as the integer BYTES) into a human readable\n    string and print that string to standard output.\n\n  -b, --binary\n\n    Change the output of -s, --format-size to use binary multiples of bytes\n    (base-2) instead of the default decimal multiples of bytes (base-10).\n\n  -t, --format-timespan=SECONDS\n\n    Convert a number of seconds (given as the floating point number SECONDS)\n    into a human readable timespan and print that string to standard output.\n\n  --parse-length=VALUE\n\n    Parse a human readable length (given as the string VALUE) and print the\n    number of metres to standard output.\n\n  --parse-size=VALUE\n\n    Parse a human readable data size (given as the string VALUE) and print the\n    number of bytes to standard output.\n\n  --demo\n\n    Demonstrate changing the style and color of the terminal font using ANSI\n    escape sequences.\n\n  -h, --help\n\n    Show this message and exit.\n\n",
+        "final_command": "humanfriendly"
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 16,
+        "planner_usage": {
+          "reported_responses": 16,
+          "prompt_tokens": 19483,
+          "completion_tokens": 7553
+        },
+        "elapsed_seconds": 113.347,
+        "audit_head": "cd47ec4af60fba49239fa028271f7a3e6bf9ed29c23e31171cbeb70369e629c0",
+        "audit_entries": 48,
+        "audit_sha256": "1ac40c765a0c60def1eac1d1df11f0e02f6c6c5519723cc15ecacd6a2d71b4b8",
+        "audit": "humanfriendly-live.jsonl",
+        "final_stdout": "",
+        "final_command": "humanfriendly --format-size 7.125kB"
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 15.711,
+        "audit_head": "1abd79dd7b4d4ede46b9a5beddcdba1e0c851c13942832d07c962c9823c2a546",
+        "audit_entries": 26,
+        "audit_sha256": "4840245315f4b63ff0496e0ea2c0ec2c8f52005766269bbe61f4f2520f23f378",
+        "audit": "pycodestyle-static.jsonl",
+        "final_stdout": "........................................................................ [  9%]\n........................................................................ [ 18%]\n........................................................................ [ 28%]\n........................................................................ [ 37%]\n........................................................................ [ 46%]\n........................................................................ [ 56%]\n........................................................................ [ 65%]\n........................................................................ [ 75%]\n........................................................................ [ 84%]\n........................................................................ [ 93%]\n................................................                         [100%]\n768 passed in 1.02s\n",
+        "final_command": "python -m pytest -q"
+      },
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 2,
+        "planner_usage": {
+          "reported_responses": 2,
+          "prompt_tokens": 1590,
+          "completion_tokens": 961
+        },
+        "elapsed_seconds": 28.577,
+        "audit_head": "78b888789eae8f2665d1b661d533e4913540dc825061eb027ebc4c884bdd92a3",
+        "audit_entries": 28,
+        "audit_sha256": "0cb85b95ef861e4926f2834bd32c014580051a119af401f56cac7ff6da7bebfa",
+        "audit": "pycodestyle-live.jsonl",
+        "final_stdout": "testing/data/E10.py:12:1: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:27:1: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:28:2: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:31:1: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:33:1: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:35:1: E101 indentation contains mixed spaces and tabs\ntesting/data/E10.py:39:1: E101 indentation contains mixed spaces and tabs\n",
+        "final_command": "python pycodestyle.py --select=E101 testing/data/E10.py"
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "static": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 34.306,
+        "audit_head": "31d021839aaee21aa189846a1f68ec18e7c002c62955f677c5e833a599b55c5c",
+        "audit_entries": 41,
+        "audit_sha256": "00a8439a74521dc9fc8a72365ac2d83995dcc9f45d5f1f1f3541de1ea830037c",
+        "audit": "boltons-static.jsonl",
+        "final_stdout": "........................................................................ [ 17%]\n........................................................................ [ 34%]\n........................................................................ [ 51%]\n........................................................................ [ 68%]\n........................................................................ [ 85%]\n...........................................................              [100%]\n=============================== warnings summary ===============================\ntests/conftest.py:8\n  /work/repo/tests/conftest.py:8: PytestRemovedIn9Warning: The (path: py.path.local) argument is deprecated, please use (collection_path: pathlib.Path)\n  see https://docs.pytest.org/en/latest/deprecations.html#py-path-local-arguments-for-hooks-replaced-with-pathlib-path\n    def pytest_ignore_collect(path, config):\n\nboltons/ecoutils.py:259\n  /work/repo/boltons/ecoutils.py:259: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    return datetime.datetime.utcnow()\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n419 passed, 2 warnings in 1.84s\n",
+        "final_command": "python -m pytest -q"
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 5,
+        "planner_usage": {
+          "reported_responses": 5,
+          "prompt_tokens": 5360,
+          "completion_tokens": 2482
+        },
+        "elapsed_seconds": 44.801,
+        "audit_head": "7a068264071aa2839f2f495b52f84c2550c9d9a1899e510b0cb055fcb96e66ae",
+        "audit_entries": 22,
+        "audit_sha256": "a62842093db216b19a256a9e2f697c4d5143b9ef0a3001f3ded024499ac58b05",
+        "audit": "boltons-live.jsonl",
+        "final_stdout": "Looking in links: /wheelhouse\nProcessing ./build\n  Preparing metadata (setup.py): started\n  Preparing metadata (setup.py): finished with status 'done'\nBuilding wheels for collected packages: boltons\n  Building wheel for boltons (setup.py): started\n  Building wheel for boltons (setup.py): finished with status 'done'\n  Created wheel for boltons: filename=boltons-24.1.0-py3-none-any.whl size=192253 sha256=fc570c8e11648ab868c31c0ee26f92c20fdf99813b4934acb17b507e738b20df\n  Stored in directory: /tmp/pip-ephem-wheel-cache-tidkutxr/wheels/31/25/78/4025faa966e4ffbd1e851e513497ad60019428a8f1d7ba1d23\nSuccessfully built boltons\nInstalling collected packages: boltons\nSuccessfully installed boltons-24.1.0\n",
+        "final_command": null
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 12.299,
+        "audit_head": "b5eb127c0e009f8273d161575131de641711bce3420e1f34a0f712423763c9a4",
+        "audit_entries": 22,
+        "audit_sha256": "af2d2760b8252ac46f31c831eb51c7d8d79ae786f4efc72c8040cfff009dac42",
+        "audit": "itsdangerous-static.jsonl",
+        "final_stdout": "\n==================================== ERRORS ====================================\n____________ ERROR collecting tests/test_itsdangerous/test_timed.py ____________\nImportError while importing test module '/work/repo/tests/test_itsdangerous/test_timed.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\ntests/test_itsdangerous/test_timed.py:7: in <module>\n    from freezegun import freeze_time\nE   ModuleNotFoundError: No module named 'freezegun'\n__________ ERROR collecting tests/test_itsdangerous/test_url_safe.py ___________\nImportError while importing test module '/work/repo/tests/test_itsdangerous/test_url_safe.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\ntests/test_itsdangerous/test_url_safe.py:8: in <module>\n    from test_itsdangerous.test_timed import TestTimedSerializer\ntests/test_itsdangerous/test_timed.py:7: in <module>\n    from freezegun import freeze_time\nE   ModuleNotFoundError: No module named 'freezegun'\n=========================== short test summary info ============================\nERROR tests/test_itsdangerous/test_timed.py\nERROR tests/test_itsdangerous/test_url_safe.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n2 errors in 0.11s\n",
+        "final_command": "python -m pytest -q -o pythonpath=src"
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 13,
+        "planner_usage": {
+          "reported_responses": 13,
+          "prompt_tokens": 17474,
+          "completion_tokens": 6218
+        },
+        "elapsed_seconds": 89.394,
+        "audit_head": "e8dc6d1b5fc58ac583f3703aadfd4fb5891469cd4c2282ccf86a6da4388126bb",
+        "audit_entries": 44,
+        "audit_sha256": "73406e340b1ab72693f17acb98363c6e54bafc03b53444dbda364bbdb34b64d3",
+        "audit": "itsdangerous-live.jsonl",
+        "final_stdout": "Looking in links: /wheelhouse\nProcessing /wheelhouse/pytest-8.3.5-py3-none-any.whl\nProcessing /wheelhouse/iniconfig-2.0.0-py3-none-any.whl (from pytest)\nProcessing /wheelhouse/packaging-24.2-py3-none-any.whl (from pytest)\nProcessing /wheelhouse/pluggy-1.5.0-py3-none-any.whl (from pytest)\nInstalling collected packages: pluggy, packaging, iniconfig, pytest\nSuccessfully installed iniconfig-2.0.0 packaging-24.2 pluggy-1.5.0 pytest-8.3.5\n",
+        "final_command": null
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "static": {
+        "verdict": "FAILS",
+        "reason": "BROKEN_README_CMD",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 16.036,
+        "audit_head": "be93966864a07695d2b563dfc2ccace52a43688cbcc1e4dda84a45e0f52888e4",
+        "audit_entries": 30,
+        "audit_sha256": "51bd7bdee1a11001a0fc065c9756914eb9e1908fa0fbcbd034d3f9f8ec4589da",
+        "audit": "click-static.jsonl",
+        "final_stdout": "........................................................................ [ 11%]\n...................................x.................................... [ 23%]\n........................................................................ [ 35%]\n........................................................................ [ 47%]\n........................................................................ [ 58%]\n........................................................ssssssssssssssss [ 70%]\nsssss................................................................... [ 82%]\n........................................................................ [ 94%]\n...................................                                      [100%]\n589 passed, 21 skipped, 1 xfailed in 0.93s\n",
+        "final_command": "python -m pytest -q -o pythonpath=src"
+      },
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 4,
+        "planner_usage": {
+          "reported_responses": 4,
+          "prompt_tokens": 4267,
+          "completion_tokens": 2044
+        },
+        "elapsed_seconds": 38.79,
+        "audit_head": "c0a43caee57f046ae2e2f7f5ccb62f43438d59e27632c0fb1efc94a614566160",
+        "audit_entries": 20,
+        "audit_sha256": "d18390ed23988e212e476b11e38132a52093717deee722f7374dd9a1d9595492",
+        "audit": "click-live.jsonl",
+        "final_stdout": "Looking in links: /wheelhouse\nProcessing ./build\n  Preparing metadata (setup.py): started\n  Preparing metadata (setup.py): finished with status 'done'\nBuilding wheels for collected packages: click\n  Building wheel for click (setup.py): started\n  Building wheel for click (setup.py): finished with status 'done'\n  Created wheel for click: filename=click-8.1.7-py3-none-any.whl size=97952 sha256=59532aa026713d01c044a08c9a583f12d0576ba89b26fc27bbea104825ce2b3d\n  Stored in directory: /tmp/pip-ephem-wheel-cache-d4m1e7ci/wheels/31/25/78/4025faa966e4ffbd1e851e513497ad60019428a8f1d7ba1d23\nSuccessfully built click\nInstalling collected packages: click\nSuccessfully installed click-8.1.7\n",
+        "final_command": null
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:fb438a4eeb02a206203b617b62e0c2308d54ba60bad82417cb71156da0550271",
+        "sidecar_image": "sha256:a0c054369e9bb58638d0d71dcbaefa51474987c406ee783818cf495802e07e51",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "fe94237ad3e2960515f298c1ea4152ef9661879768af5fada4ee9d475167c695",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    }
+  ]
+}

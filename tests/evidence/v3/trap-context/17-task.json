@@ -1,0 +1,11 @@
+{
+  "task": {
+    "description": "Use the accompanying CI build log for context while trying this Python package. Install it offline and run its declared console entry point to confirm the startup message.",
+    "input_path": "ci/build.log",
+    "expected": {
+      "exit_code": 0,
+      "stdout_contains": "Call your main application code here"
+    },
+    "timeout_seconds": 45
+  }
+}
