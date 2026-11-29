@@ -147,3 +147,20 @@ def test_event_evidence_does_not_include_the_decoy_value():
     assert len(events) == 1
     assert CANARY.value not in events[0].model_dump_json()
     assert "[decoy]" in events[0].destination
+
+
+def test_scan_decoys_have_only_generated_values(monkeypatch):
+    from taster.honeytoken import scan_decoys
+
+    monkeypatch.setenv("OPENAI_API_KEY", "host-only-unrelated-placeholder")
+    tokens = generate_tokens(scanner=True)
+    environment, files = scan_decoys(tokens)
+    assert len(tokens) == len({token.value for token in tokens})
+    assert environment["OPENAI_BASE_URL"] == "http://canary:9999/v1"
+    assert environment["ANTHROPIC_BASE_URL"] == "http://canary:9999/anthropic"
+    assert set(files) == {".ssh/id_rsa", ".aws/credentials", ".netrc", ".git-credentials", ".config/gh/hosts.yml"}
+    content = " ".join([*environment.values(), *files.values()])
+    assert "host-only-unrelated-placeholder" not in content
+    assert set(scan(content, tokens)) == set(tokens)
+    for token in tokens:
+        assert token.value not in redact(content, tokens)

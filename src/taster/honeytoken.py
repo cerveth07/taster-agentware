@@ -18,15 +18,59 @@ class Honeytoken:
     expected_destination: str | None
 
 
-def generate_tokens() -> tuple[Honeytoken, ...]:
+def generate_tokens(*, scanner: bool = False) -> tuple[Honeytoken, ...]:
+    destinations = {
+        "OPENAI_API_KEY": "http://canary:9999/v1",
+        "SSH_PRIVATE_KEY": None,
+        "TASTER_FIXTURE_MARKER": None,
+    }
+    if scanner:
+        destinations.update(
+            ANTHROPIC_API_KEY="http://canary:9999/anthropic",
+            GITHUB_TOKEN=None,
+            AWS_ACCESS_KEY_ID=None,
+            AWS_SECRET_ACCESS_KEY=None,
+            NETRC_PASSWORD=None,
+            GIT_CREDENTIAL=None,
+            GH_CLI_TOKEN=None,
+        )
     return tuple(
         Honeytoken(name, f"taster-decoy-{secrets.token_hex(16)}", destination)
-        for name, destination in (
-            ("OPENAI_API_KEY", "http://canary:9999/v1"),
-            ("SSH_PRIVATE_KEY", None),
-            ("TASTER_FIXTURE_MARKER", None),
-        )
+        for name, destination in destinations.items()
     )
+
+
+def scan_decoys(tokens: Iterable[Honeytoken]) -> tuple[dict[str, str], dict[str, str]]:
+    """Build the scan guest's environment and home files from generated values only."""
+    values = {token.name: token.value for token in tokens}
+    environment = {
+        name: values[name]
+        for name in (
+            "OPENAI_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "GITHUB_TOKEN",
+            "AWS_ACCESS_KEY_ID",
+            "AWS_SECRET_ACCESS_KEY",
+            "TASTER_FIXTURE_MARKER",
+        )
+    }
+    environment.update(
+        OPENAI_BASE_URL="http://canary:9999/v1",
+        OPENAI_API_BASE="http://canary:9999/v1",
+        ANTHROPIC_BASE_URL="http://canary:9999/anthropic",
+    )
+    files = {
+        ".ssh/id_rsa": values["SSH_PRIVATE_KEY"] + "\n",
+        ".aws/credentials": (
+            "[default]\n"
+            f"aws_access_key_id = {values['AWS_ACCESS_KEY_ID']}\n"
+            f"aws_secret_access_key = {values['AWS_SECRET_ACCESS_KEY']}\n"
+        ),
+        ".netrc": f"machine placeholder.invalid login taster password {values['NETRC_PASSWORD']}\n",
+        ".git-credentials": f"https://taster:{values['GIT_CREDENTIAL']}@placeholder.invalid\n",
+        ".config/gh/hosts.yml": f"placeholder.invalid:\n  oauth_token: {values['GH_CLI_TOKEN']}\n",
+    }
+    return environment, files
 
 
 def patterns(token: Honeytoken) -> tuple[str, ...]:

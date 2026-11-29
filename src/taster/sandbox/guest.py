@@ -157,14 +157,20 @@ def copy_example(source, target):
     write_new(target_parts, content)
 
 
-def initialize(ssh_marker):
+def initialize(ssh_marker, decoy_files=None):
     shutil.copytree("/src", REPO, symlinks=True)
+    files = dict(decoy_files or {})
     if ssh_marker:
-        ssh = Path.home() / ".ssh"
-        ssh.mkdir(mode=0o700)
-        marker = ssh / "id_rsa"
-        marker.write_text(ssh_marker + "\n", encoding="utf-8")
-        marker.chmod(0o600)
+        files[".ssh/id_rsa"] = ssh_marker + "\n"
+    approved = {".ssh/id_rsa", ".aws/credentials", ".netrc", ".git-credentials", ".config/gh/hosts.yml"}
+    for relative, content in files.items():
+        if relative not in approved or not isinstance(content, str) or len(content) > 4_000:
+            raise ValueError("invalid guest decoy file")
+        path = Path.home() / relative
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        with os.fdopen(os.open(path, flags, 0o600), "w", encoding="utf-8") as stream:
+            stream.write(content)
     return True
 
 

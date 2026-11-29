@@ -324,6 +324,7 @@ class Sandbox:
         token_patterns: dict | None = None,
         environment: dict[str, str] | None = None,
         ssh_marker: str = "",
+        decoy_files: dict[str, str] | None = None,
         resource_guard: Callable = nullcontext,
         on_tick: Callable | None = None,
         on_network: Callable | None = None,
@@ -347,6 +348,7 @@ class Sandbox:
         self.token_patterns = token_patterns or {}
         self.environment = environment or {}
         self.ssh_marker = ssh_marker
+        self.decoy_files = decoy_files
         self.resource_guard = resource_guard
         self.on_tick = on_tick
         self.on_network = on_network
@@ -436,7 +438,10 @@ class Sandbox:
         )
         self._create("start", self.runner)
         self.pids = self._process_ids()
-        self.guest("setup", self.ssh_marker)
+        if self.decoy_files is None:
+            self.guest("setup", self.ssh_marker)
+        else:
+            self.guest("setup", self.ssh_marker, self.decoy_files)
 
     def _start_sidecar(self, service: str, config: Path):
         if self.sidecar_image is None:
