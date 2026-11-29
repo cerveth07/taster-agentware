@@ -29,4 +29,4 @@ The separate hosted Terra run started a controlled workload inside Docker. Docke
 - [External MCP outcomes and recorded diagnostics](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/mcp-reruns.json)
 - [Official contextual Trap Pack outcomes](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/trap-pack-live.json)
 
-The timed reproduction uses the prepared WSL host with Docker Engine 29.10.1 and cached base images. A separate public-main clone will record elapsed time through audit verification.
+A fresh clone of public main reached verification in **231.8 seconds**. The measurement started before cloning and ended after SHA-256 audit verification in a new virtual environment and pip cache. The same prepared WSL host already had Docker Engine 29.10.1 and cached base images. First-time image downloads are outside the measured interval. [Setup record](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/clean-clone.json)

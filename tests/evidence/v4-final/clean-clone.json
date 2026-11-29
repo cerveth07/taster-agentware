@@ -1,0 +1,41 @@
+{
+  "protocol": "fresh public main clone, fresh venv and pip cache, warm WSL host",
+  "docker_engine": "29.10.1",
+  "base_images_cached": true,
+  "steps": {
+    "clone": {
+      "exit": 0,
+      "seconds": 22.369
+    },
+    "venv": {
+      "exit": 0,
+      "seconds": 30.087
+    },
+    "install": {
+      "exit": 0,
+      "seconds": 149.954
+    },
+    "doctor": {
+      "exit": 0,
+      "seconds": 6.943
+    },
+    "demo": {
+      "exit": 0,
+      "seconds": 19.174
+    },
+    "verify-audit": {
+      "exit": 0,
+      "seconds": 1.102
+    }
+  },
+  "checkout_commit": "ab3a9b2f0675b772b99d0e83304091d2524f9516",
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "seconds": 231.847,
+  "verdict": "RUNS@L3",
+  "git_status": "clean",
+  "audit_head": "9cc2dc1bdd850df20b9736b893159a1d05ac06ea30a917e5509717aa75fd3411",
+  "audit_entries": 37,
+  "model_requests": 0,
+  "audit": "clean-clone.jsonl",
+  "audit_sha256": "8ec4c10240920134c0195da1ae8eb51ac6594f8c25c0b3bc14d197cdfe741111"
+}

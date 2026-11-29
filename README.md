@@ -28,7 +28,7 @@ The sample returns `RUNS@L3` when the task passes and replays. The output gives 
 .venv/bin/taster --no-docker report RUN_ID
 ```
 
-The timed reproduction uses the prepared WSL host with Docker Engine 29.10.1 and cached base images. A separate public-main clone will record elapsed time through audit verification.
+A fresh clone of public main reached verification in **231.8 seconds**. The measurement started before cloning and ended after SHA-256 audit verification in a new virtual environment and pip cache. The same prepared WSL host already had Docker Engine 29.10.1 and cached base images. First-time image downloads are outside the measured interval. [Setup record](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/clean-clone.json)
 
 ## Run a Live trial
 
