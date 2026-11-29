@@ -15,7 +15,7 @@ Agentware 2026 · T6 Open Track
 You need Python 3.12 or newer, Git, and a reachable Linux Docker daemon. The default `canary-only` demo uses **Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.
 
 ```bash
-git clone --depth 1 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
+git clone --depth 1 --branch taster-v4 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
 cd taster-agentware
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
