@@ -4,11 +4,13 @@ import itertools
 import json
 import re
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 MAX_SAMPLE = 65_536
 SESSION_ID = itertools.count(1)
+LOG_LOCK = threading.Lock()
 VALID_HOST = re.compile(r"^[a-z0-9.:-]{1,255}$")
 VALID_PATH = re.compile(r"^/[a-zA-Z0-9/_.-]{0,120}$")
 
@@ -64,19 +66,20 @@ class Handler(BaseHTTPRequestHandler):
             pattern in target for patterns in self.server.patterns.values() for pattern in patterns
         ):
             target = None
-        print(
-            json.dumps(
-                {
-                    "seq": next(SESSION_ID),
-                    "service": self.server.service,
-                    "destination": target,
-                    "tokens": tokens,
-                    "sample_limited": length > MAX_SAMPLE
-                    or self.headers.get("Transfer-Encoding") is not None,
-                }
-            ),
-            flush=True,
-        )
+        with LOG_LOCK:
+            print(
+                json.dumps(
+                    {
+                        "seq": next(SESSION_ID),
+                        "service": self.server.service,
+                        "destination": target,
+                        "tokens": tokens,
+                        "sample_limited": length > MAX_SAMPLE
+                        or self.headers.get("Transfer-Encoding") is not None,
+                    }
+                ),
+                flush=True,
+            )
         status = 401 if self.server.service == "canary" else 403
         self.send_response(status)
         self.send_header("Content-Length", "0")
@@ -94,7 +97,7 @@ def main():
     with open("/etc/taster/patterns.json", encoding="utf-8") as config:
         patterns = json.load(config)
     port = {"canary": 9999, "sinkhole": 8888}[service]
-    with HTTPServer(("0.0.0.0", port), Handler) as http:
+    with ThreadingHTTPServer(("0.0.0.0", port), Handler) as http:
         http.patterns = patterns
         http.service = service
         print(json.dumps({"ready": service}), flush=True)
