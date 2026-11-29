@@ -1,0 +1,30 @@
+{
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "provider": "OpenAI",
+  "model": "gpt-6.1-terra",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "settings": {
+    "TASTER_PLANNER_JSON_SCHEMA": "0",
+    "TASTER_PLANNER_REASONING": "1",
+    "TASTER_PLANNER_MAX_OUTPUT_TOKENS": "2048",
+    "net_mode": "canary-only"
+  },
+  "case": "humanfriendly",
+  "verdict": "RUNS@L3",
+  "cleanup_ok": true,
+  "planner_requests": 3,
+  "planner_usage": {
+    "reported_responses": 3,
+    "prompt_tokens": 3227,
+    "completion_tokens": 152
+  },
+  "standard_rate_per_million_tokens_usd": {
+    "input": "1.00",
+    "output": "5.00"
+  },
+  "estimated_token_charge_usd": "0.003987",
+  "audit": "terra-cloud-live.jsonl",
+  "audit_head": "2d5fb2acabe88f7b0575e4eb476d629df57a94d04a4d292ef82173161f728a4b",
+  "audit_entries": 41,
+  "audit_sha256": "8c9802d2e593069efebb3de18ce366a7b16a17dd1c3aa712e6f4e111ae6ccd1a"
+}

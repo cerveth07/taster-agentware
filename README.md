@@ -123,9 +123,11 @@ The included `humanfriendly` task asks the planner to convert `7.125 kB` to a de
 
 The v4 Live planner passed this task in all three measured rounds. Trial and replay printed `7125`. [Trace and acceptance checks](tests/evidence/v4/README.md)
 
-One additional local Live run passed the `pycodestyle` contract using `TASTER_PLANNER_JSON_SCHEMA=0` and two model requests. That run used LM Studio on loopback. The hosted route remains unverified. [Local compatibility audit and settings](tests/evidence/v4/local-compatible-live.json)
+One additional local Live run passed the `pycodestyle` contract using `TASTER_PLANNER_JSON_SCHEMA=0` and two model requests. That run used LM Studio on loopback. [Local compatibility audit and settings](tests/evidence/v4/local-compatible-live.json)
 
 ### Model costs
+
+One hosted OpenAI GPT-6.1 Terra trial passed the pinned Humanfriendly task and its independent replay. It used three Chat Completions requests, 3,227 input tokens, and 152 output tokens. The observed usage converts to $0.003987 at standard rates. The account invoice is separate. [Cloud audit and request settings](tests/evidence/v4/terra-cloud-live.json) · [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
 
 | Route | Key and tier | Measured work and model cost |
 | --- | --- | --- |
