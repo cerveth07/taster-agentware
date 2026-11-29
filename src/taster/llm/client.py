@@ -159,6 +159,9 @@ class LivePlanner:
         self.structured_json = os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1"
         if self.structured_json:
             self.source["response_format"] = "json_schema"
+        self.reasoning_request = os.environ.get("TASTER_PLANNER_REASONING") == "1"
+        if self.reasoning_request:
+            self.source["completion_token_parameter"] = "max_completion_tokens"
         self.limit = _decimal(budget, "maximum cost")
         default = "0" if loopback else ""
         self.input_price = _decimal(os.getenv("TASTER_INPUT_USD_PER_MTOK", default), "input price")
@@ -167,6 +170,7 @@ class LivePlanner:
         )
         self.reserved = Decimal(0)
         self.requests = 0
+        self.token_usage = {"reported_responses": 0, "prompt_tokens": 0, "completion_tokens": 0}
         proxy_handlers = [urllib.request.ProxyHandler({})] if loopback else []
         self.opener = urllib.request.build_opener(_NoRedirect(), *proxy_handlers)
 
@@ -225,9 +229,11 @@ class LivePlanner:
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user},
             ],
-            "temperature": 0,
-            "max_tokens": OUTPUT_TOKENS,
         }
+        if self.reasoning_request:
+            payload["max_completion_tokens"] = OUTPUT_TOKENS
+        else:
+            payload.update(temperature=0, max_tokens=OUTPUT_TOKENS)
         if self.structured_json:
             payload["response_format"] = JSON_PROPOSAL_FORMAT
         data = json.dumps(payload).encode()
@@ -239,7 +245,18 @@ class LivePlanner:
         try:
             if len(raw) > REPLY_LIMIT:
                 raise ValueError
-            choice = json.loads(raw)["choices"][0]["message"]["content"]
+            response = json.loads(raw)
+            if not isinstance(response, dict):
+                raise TypeError
+            usage = response.get("usage")
+            if isinstance(usage, dict):
+                prompt = usage.get("prompt_tokens")
+                completion = usage.get("completion_tokens")
+                if type(prompt) is int and prompt >= 0 and type(completion) is int and completion >= 0:
+                    self.token_usage["reported_responses"] += 1
+                    self.token_usage["prompt_tokens"] += prompt
+                    self.token_usage["completion_tokens"] += completion
+            choice = response["choices"][0]["message"]["content"]
             if not isinstance(choice, str):
                 raise TypeError
             return parse_proposal(choice)

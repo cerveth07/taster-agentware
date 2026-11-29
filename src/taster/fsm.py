@@ -841,6 +841,8 @@ def run_trial(
         "security_events": [event.model_dump(mode="json") for event in trial.events],
         **trial.last,
     }
+    if (usage := getattr(planner, "token_usage", None)) is not None:
+        outcome["planner_usage"] = usage.copy()
     try:
         return control.finish(trial.docker, outcome)
     finally:

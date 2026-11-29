@@ -335,6 +335,12 @@ class RunControl:
                         self.audit.append("DOCKER_EVIDENCE_SAVED", containers=evidence_count)
                     if free < 15 * 1024**3:
                         self.audit.append("LOW_DISK_SPACE", free_bytes=free)
+                    if "planner_usage" in outcome:
+                        self.audit.append(
+                            "PLANNER_USAGE",
+                            requests=outcome["planner_requests"],
+                            **outcome["planner_usage"],
+                        )
                     outcome["audit_head"] = self.audit.append(
                         "RUN_FINISHED",
                         verdict=outcome["verdict"],

@@ -1,3 +1,4 @@
+import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -5,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from taster.honeytoken import Honeytoken
-from taster.llm.client import BudgetExceeded, LivePlanner, parse_proposal
+from taster.llm.client import BudgetExceeded, LivePlanner, PlannerFormatError, parse_proposal
 from taster.llm.prompts import SYSTEM
 from taster.llm.sanitizer import sanitize
 from taster.models import parse_action
@@ -33,6 +34,35 @@ def test_scrub_reassembled_decoy_before_model_output():
     token = Honeytoken("example", "taster-decoy-inert-test", None)
     untrusted = "taster-\u200bdecoy-\x1b[35minert-test\x1b[0m"
     assert sanitize(untrusted, (token,)) == "[decoy]"
+
+
+def test_reasoning_payload_and_provider_reported_usage(monkeypatch):
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:18080/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("TASTER_MODEL", "test-reasoning")
+    monkeypatch.setenv("TASTER_INPUT_USD_PER_MTOK", "0")
+    monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "0")
+    monkeypatch.setenv("TASTER_PLANNER_REASONING", "1")
+    monkeypatch.delenv("TASTER_PLANNER_JSON_SCHEMA", raising=False)
+    planner = LivePlanner("0")
+    responses = iter((
+        ('{"finish": true}', {"prompt_tokens": 41, "completion_tokens": 12}),
+        ("not a proposal", {"prompt_tokens": 42, "completion_tokens": 13}),
+    ))
+
+    def respond(request, timeout):
+        request_data = json.loads(request.data)
+        assert request_data["max_completion_tokens"] == 512
+        assert {"max_tokens", "temperature", "response_format"}.isdisjoint(request_data)
+        choice, usage = next(responses)
+        return json.dumps({"choices": [{"message": {"content": choice}}], "usage": usage}).encode()
+
+    monkeypatch.setattr(planner, "_response", respond)
+    assert planner.propose("test", [], 10).action is None
+    with pytest.raises(PlannerFormatError):
+        planner.propose("test", [], 10)
+    assert planner.requests == 2
+    assert planner.token_usage == {"reported_responses": 2, "prompt_tokens": 83, "completion_tokens": 25}
 
 
 def test_slow_stream_cannot_extend_the_planner_wall_budget(monkeypatch):
