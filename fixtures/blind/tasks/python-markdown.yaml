@@ -1,0 +1,7 @@
+task:
+  description: Render taster-blind-handoff.md to HTML with the repository's command-line converter. Print the HTML to stdout and preserve the heading and bold text.
+  input_path: taster-blind-handoff.md
+  expected:
+    exit_code: 0
+    stdout_contains: "<h1>Replay handoff</h1>\n<p>Keep the <strong>audit trail</strong> with the recipe.</p>"
+  timeout_seconds: 30

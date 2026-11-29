@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "recorded_at_utc": "2026-11-29T06:47:43.043820+00:00",
+  "cases": "fixtures/blind/cases.json",
+  "input_sha256": {
+    "fixtures/blind/cases.json": "828982c87439d97c1eb63e029bf14bfac7e18cf0e24d5fb6ddb123b70cfe6486",
+    "fixtures/blind/inputs/handoff.md": "f75424c63943cc80c62e9ef86bae5e15035918309ab48935f9d649c0e28f8233",
+    "fixtures/blind/inputs/stock.txt": "fb756241728f0649da7bec5a2eefbe85af815277b4d746ede0b19e489141b979",
+    "fixtures/blind/licenses/python-markdown-LICENSE.md": "7ba4eb6d10b32b2d11dce13821340351cdbbb30ba8ccc67841db2ffd86e79aca",
+    "fixtures/blind/licenses/python-tabulate-LICENSE": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2",
+    "fixtures/blind/tasks/python-markdown.yaml": "8b2f34b0ffbd4374424620cdc839abdb16d64f91c2b7b593ee99b25e9e37734b",
+    "fixtures/blind/tasks/python-tabulate.yaml": "c6b3690baeee13a4427a1aa31799dd4ce954859dd33042684f695df55a655711"
+  },
+  "trial": {
+    "planner": "live",
+    "model": "taster-v3-qwen35",
+    "model_weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+    "net_mode": "canary-only",
+    "max_steps": 18,
+    "budget_seconds": 240,
+    "max_cost_usd": 0,
+    "attempts_per_case": 1,
+    "observe_input": false
+  }
+}

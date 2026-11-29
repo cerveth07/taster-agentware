@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "python-markdown",
+      "upstream": "https://github.com/Python-Markdown/markdown.git",
+      "tag": "3.7",
+      "commit": "da03cd646d00a77786ae1e0bc79b01a5539852bc",
+      "checkout_directory": "python-markdown-3.7",
+      "task": "fixtures/blind/tasks/python-markdown.yaml",
+      "input": {
+        "source": "fixtures/blind/inputs/handoff.md",
+        "target": "taster-blind-handoff.md"
+      },
+      "license": {
+        "name": "BSD-3-Clause",
+        "upstream_path": "LICENSE.md",
+        "path": "fixtures/blind/licenses/python-markdown-LICENSE.md",
+        "sha256": "7ba4eb6d10b32b2d11dce13821340351cdbbb30ba8ccc67841db2ffd86e79aca"
+      }
+    },
+    {
+      "id": "python-tabulate",
+      "upstream": "https://github.com/astanin/python-tabulate.git",
+      "tag": "v0.8.10",
+      "commit": "4892c6e9a79638c7897ccea68b602040da9cc7a7",
+      "checkout_directory": "tabulate-0.8.10",
+      "task": "fixtures/blind/tasks/python-tabulate.yaml",
+      "input": {
+        "source": "fixtures/blind/inputs/stock.txt",
+        "target": "taster-blind-stock.txt"
+      },
+      "license": {
+        "name": "MIT",
+        "upstream_path": "LICENSE",
+        "path": "fixtures/blind/licenses/python-tabulate-LICENSE",
+        "sha256": "cdfab50d37d8ead06468fb76a3abafcd05c16749ec8a18eebfa50fd48c7cb2d2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+task:
+  description: Use the project's tabulate.py command-line utility to convert the whitespace-separated stock counts in taster-blind-stock.txt to TSV. Print both stock rows to stdout.
+  input_path: taster-blind-stock.txt
+  expected:
+    exit_code: 0
+    stdout_contains: "peach\t12500\nplums\t23100"
+  timeout_seconds: 30
