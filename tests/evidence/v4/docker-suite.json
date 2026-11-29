@@ -1,0 +1,18 @@
+{
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "source_tree": "708cf12c6af6298333d947993b9d65e93dafd3c0",
+  "platform": "Linux Docker Engine under WSL",
+  "command": "TASTER_TEST_DOCKER=1 python -m pytest -q",
+  "passed": 296,
+  "skipped": 1,
+  "exit": 0,
+  "seconds": 615.03,
+  "stdout_sha256": "b8bd7f2ce50a23bffc394330d3fdbf35bffbf6141f449c2f2fd46702605e0df4",
+  "stdout": "docker-pytest.log",
+  "labeled_resources_after_suite": {
+    "container": 0,
+    "network": 0,
+    "volume": 0,
+    "run_image": 0
+  }
+}

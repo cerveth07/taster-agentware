@@ -1,0 +1,182 @@
+{
+  "samples": [
+    {
+      "phase": "snapshot",
+      "revoke_ms": 24.224920000008865,
+      "stop_ms": 142.43064400000094,
+      "clean_ms": 524.6842690000051,
+      "cli_ms": 829.8155839999879,
+      "audit": "kill/snapshot.jsonl",
+      "audit_head": "4c5b4ca3aeda25cf2621d7996bfb44b410950e30aea6a20132bcf65b7e000f47",
+      "audit_entries": 4,
+      "host_hashes": {
+        "config": null,
+        "host_canary": null,
+        "input": null
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "trial_boot",
+      "revoke_ms": 11.593525999998633,
+      "stop_ms": 98.83490699999697,
+      "clean_ms": 642.4463400000064,
+      "cli_ms": 904.8643730000094,
+      "audit": "kill/trial_boot.jsonl",
+      "audit_head": "327806fdcf1f1b8d2110aee8f2fb0aa813932b3dce6b1d1d249cb3ab0f64467c",
+      "audit_entries": 6,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "planning",
+      "revoke_ms": 14.038791999993805,
+      "stop_ms": 712.2551970000046,
+      "clean_ms": 2426.859347000004,
+      "cli_ms": 2687.3165169999993,
+      "audit": "kill/planning.jsonl",
+      "audit_head": "dd3306febc1abd1a5573be2c260d573f51dc29b270801d0c310fb795dba2fedf",
+      "audit_entries": 11,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "dispatch",
+      "revoke_ms": 7.823298999994677,
+      "stop_ms": 645.807375000004,
+      "clean_ms": 2194.5878129999983,
+      "cli_ms": 2441.982832000008,
+      "audit": "kill/dispatch.jsonl",
+      "audit_head": "cf12dcdb59b50047a5b78bd63adb028253fa69b71410cf619264236c140f788d",
+      "audit_entries": 12,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "trial_verify",
+      "revoke_ms": 14.19531199999824,
+      "stop_ms": 628.6461290000034,
+      "clean_ms": 2146.7010020000143,
+      "cli_ms": 2378.1637220000107,
+      "audit": "kill/trial_verify.jsonl",
+      "audit_head": "eb9e40c865660f5d58322727a62957b205ba13fe63f74a4cd1766234356f0a74",
+      "audit_entries": 15,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "replay_boot",
+      "revoke_ms": 14.226355000005242,
+      "stop_ms": 122.29511800001092,
+      "clean_ms": 703.8275250000083,
+      "cli_ms": 952.7239500000064,
+      "audit": "kill/replay_boot.jsonl",
+      "audit_head": "6d3e409412e395be7ecc95104b28116fc0a67d99c97ba79ea0f210e7c5ce7029",
+      "audit_entries": 17,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "replay",
+      "revoke_ms": 7.677728000004436,
+      "stop_ms": 622.3932540000021,
+      "clean_ms": 2166.153610999999,
+      "cli_ms": 2408.071151999991,
+      "audit": "kill/replay.jsonl",
+      "audit_head": "0739d427f5e8b3064ca4321f0407ec29073c2d2a918d562f20e2c88b94b471c2",
+      "audit_entries": 20,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "replay_verify",
+      "revoke_ms": 8.405056999976068,
+      "stop_ms": 645.0171559999944,
+      "clean_ms": 2193.691880999978,
+      "cli_ms": 2436.1997439999923,
+      "audit": "kill/replay_verify.jsonl",
+      "audit_head": "77c299ddd04756e3bb09ca5bc058ec70aa7e108dc41f32c33b09ea2311a0d727",
+      "audit_entries": 23,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    },
+    {
+      "phase": "finalize",
+      "revoke_ms": 18.407003000021405,
+      "stop_ms": 598.750229000018,
+      "clean_ms": 2304.286872000006,
+      "cli_ms": 2558.537986000005,
+      "audit": "kill/finalize.jsonl",
+      "audit_head": "2e44a8b8b8329295f04c2ea3929167fc42fd8f1133f2a6141aaae89b73afdc8e",
+      "audit_entries": 26,
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "late_dispatches": 0
+    }
+  ],
+  "summary": {
+    "revoke_ms": {
+      "p50": 14.038791999993805,
+      "p95": 24.224920000008865,
+      "max": 24.224920000008865
+    },
+    "stop_ms": {
+      "p50": 622.3932540000021,
+      "p95": 712.2551970000046,
+      "max": 712.2551970000046
+    },
+    "clean_ms": {
+      "p50": 2166.153610999999,
+      "p95": 2426.859347000004,
+      "max": 2426.859347000004
+    },
+    "cli_ms": {
+      "p50": 2408.071151999991,
+      "p95": 2687.3165169999993,
+      "max": 2687.3165169999993
+    }
+  },
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "percentile": "nearest rank",
+  "scope": "Nine phases on the frozen controller, with local inference unloaded"
+}

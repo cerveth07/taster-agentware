@@ -300,6 +300,16 @@ The first staging check stopped before launching a trial. The actual source copi
 
 ## Kill Switch measurements
 
+The frozen v4 Docker suite passed every stop phase. All nine audit chains verified and Taster dispatched zero actions after revocation. The eight phases with a host baseline matched all three fingerprints. The Docker suite as a whole reported 296 passed and 1 skipped. [Suite output](tests/evidence/v4/docker-suite.json) · [v4 stop timing and audits](tests/evidence/v4/kill-timing.json)
+
+| v4 stage | p50 | Maximum |
+| --- | ---: | ---: |
+| Authority revoked | 14.039 ms | 24.225 ms |
+| Docker stop confirmed | 622.393 ms | 712.255 ms |
+| Cleanup and final audit | 2.166 s | 2.427 s |
+
+The nearest-rank p95 equals the maximum for nine samples. The v3 measurements follow.
+
 The independent stop was exercised at nine phases of the v3 controller on warm Linux Docker under WSL. All nine audit chains verified, with zero late dispatches and no leftover run resources. The eight phases with a host baseline passed all three scope checks.
 
 | Stage | p50 | p95 | Maximum |
