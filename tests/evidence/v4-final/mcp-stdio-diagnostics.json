@@ -1,0 +1,28 @@
+{
+  "scope": "Unscored stdio-only diagnosis after the single registered trial per subject",
+  "cases": [
+    {
+      "case": "time",
+      "install_exit": 0,
+      "stdio_exit": 0,
+      "stdout": "{\"method\": \"server/discover\", \"response_type\": \"result\", \"error_code\": null, \"error_message\": null}\n{\"method\": \"tools/list\", \"response_type\": \"result\", \"error_code\": null, \"error_message\": null}\n{\"method\": \"tools/list\", \"response_type\": \"result\", \"error_code\": null, \"error_message\": null}\n{\"method\": \"prompts/list\", \"response_type\": \"result\", \"error_code\": null, \"error_message\": null}\n{\"method\": \"resources/list\", \"response_type\": \"result\", \"error_code\": null, \"error_message\": null}\n",
+      "stderr": ""
+    },
+    {
+      "case": "sqlite",
+      "install_exit": 0,
+      "stdio_exit": 1,
+      "stdout": "{\"error_type\": \"EOFError\", \"message\": \"MCP server closed its response stream\"}\n",
+      "stderr": "  + Exception Group Traceback (most recent call last):\n  |   File \"/work/venv/bin/mcp-server-sqlite\", line 8, in <module>\n  |     sys.exit(main())\n  |\n...\nms.name\n  Field required [type=missing, input_value={'_meta': {'io.modelconte...', 'version': '0.1.0'}}}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.11/v/missing\nListToolsRequest.method\n  Input should be 'tools/list' [type=literal_error, input_value='server/discover', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.11/v/literal_error\n      +------------------------------------\n"
+    }
+  ],
+  "with_isolated_tracer": [
+    {
+      "case": "time",
+      "install_exit": 0,
+      "stdio_exit": 1,
+      "stdout": "{\"method\": \"server/discover\", \"error_type\": \"TimeoutError\", \"message\": \"MCP server did not respond\"}\n{\"method\": \"initialize\", \"response_type\": \"error\", \"error_code\": -32022, \"error_message\": \"connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted\"}\n{\"error_type\": \"ValueError\", \"message\": \"MCP request did not return a complete result\"}\n",
+      "stderr": ""
+    }
+  ]
+}

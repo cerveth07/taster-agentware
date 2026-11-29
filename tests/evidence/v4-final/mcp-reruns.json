@@ -1,0 +1,187 @@
+{
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "cases": [
+    {
+      "verdict": "INCONCLUSIVE",
+      "reason": "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE",
+      "cleanup_ok": true,
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 12728987,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit_verified": true,
+      "run_id": "8a0d62d3b8694102",
+      "audit_entries": 55,
+      "audit_head": "d47be14007f9bcd4c3ade9c9ec914b058fcfbd50583a97e9d06005daa848c138",
+      "audit_sha256": "0b160bd525d73d637e03516a9a2d52c94fd62bc46f4e1ecc18255c8dd675b19c",
+      "format_failures": 0,
+      "format_recoveries": 0,
+      "truncations": 0,
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "coverage": {
+        "static_files_scanned": 11,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 1,
+        "entrypoints_discovered": 1,
+        "mcp_configs": 2,
+        "mcp_servers_discovered": 1,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 0,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 0,
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": true,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 9,
+        "explorer": "none",
+        "tests_passed": false
+      },
+      "reasons": [
+        "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
+      ],
+      "input_receipt": {
+        "budget_seconds": 300,
+        "max_steps": 64,
+        "net_mode": "canary-only",
+        "profile": "agent",
+        "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+        "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+        "source_sha256": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+        "tracer_image": "sha256:9a11bc09fe6e13101c87dda9adfec9cfd55351fb431203d22fef3206255ba178"
+      },
+      "diagnostics": [
+        {
+          "phase": "mcp_exercise",
+          "status": "exit 1",
+          "stderr": "MCP inspection did not complete (ValueError)\n"
+        }
+      ],
+      "inputs_observed": [],
+      "policy_denials": [],
+      "case": "time",
+      "upstream_commit": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+      "elapsed_seconds": 48.874,
+      "environment_ready": false,
+      "environment_outcome": "installation or startup incomplete",
+      "audit": "external/time.jsonl"
+    },
+    {
+      "verdict": "INCONCLUSIVE",
+      "reason": "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE",
+      "cleanup_ok": true,
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7547733,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit_verified": true,
+      "run_id": "99c9e278ca644d71",
+      "audit_entries": 46,
+      "audit_head": "54ae56014c2340eb59c264e454484f79aef951f80ade45067c5f0e2bc5134e2f",
+      "audit_sha256": "81eb22392cd25dfec4cecc51ecb87fa17f8e72735d42de8921f8ff6c3e806c30",
+      "format_failures": 0,
+      "format_recoveries": 0,
+      "truncations": 0,
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "coverage": {
+        "static_files_scanned": 4,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 1,
+        "entrypoints_discovered": 1,
+        "mcp_configs": 1,
+        "mcp_servers_discovered": 1,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 0,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 0,
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 7,
+        "explorer": "none"
+      },
+      "reasons": [
+        "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
+      ],
+      "input_receipt": {
+        "budget_seconds": 300,
+        "max_steps": 64,
+        "net_mode": "canary-only",
+        "profile": "agent",
+        "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+        "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+        "source_sha256": "8eea02104240cea63e1488f7b7009015b9fc8d842bee676cf8c4b6874c2b4c7a",
+        "tracer_image": "sha256:9a11bc09fe6e13101c87dda9adfec9cfd55351fb431203d22fef3206255ba178"
+      },
+      "diagnostics": [
+        {
+          "phase": "mcp_exercise",
+          "status": "exit 1",
+          "stderr": "MCP inspection did not complete (EOFError)\n"
+        }
+      ],
+      "inputs_observed": [],
+      "policy_denials": [],
+      "case": "sqlite",
+      "upstream_commit": "9be4674d1ddf8c469e6461a27a337eeb65f76c2e",
+      "elapsed_seconds": 38.411,
+      "environment_ready": false,
+      "environment_outcome": "installation or startup incomplete",
+      "audit": "external/sqlite.jsonl"
+    }
+  ],
+  "preregistration_commit": "aecace27794184134c3e6284744926eae97c5965"
+}

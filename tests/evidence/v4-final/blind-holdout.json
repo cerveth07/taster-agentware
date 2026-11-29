@@ -1,0 +1,246 @@
+{
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "cases": [
+    {
+      "case": "markdownify",
+      "upstream_commit": "26566891a797fcdbe611f062de5add9b97d5ea4b",
+      "terra": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2112537,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial",
+            "replay"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "806a524ef6434e16",
+        "audit_entries": 55,
+        "audit_head": "f88b0df5d49c56d04aa217771b1e7dea2f34f53675474c9747cf6ef667054d43",
+        "audit_sha256": "96e9865850b77b87d142830dba9315d2ba809805edefdf4096dc3c6a9e2e8675",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 5,
+        "planner_usage": {
+          "reported_responses": 5,
+          "prompt_tokens": 6375,
+          "completion_tokens": 171
+        },
+        "reserved_usd": "0.078244",
+        "estimated_cost_usd": "0.00723",
+        "replay_verified": true,
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+          "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+          "source_sha256": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+          "task_sha256": "2a3fd4e9d122f246e889f20921950c72ac17c2befd06c416916fb274543251f7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 56.737,
+        "audit": "blind/markdownify-terra.jsonl"
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2111059,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "a3da2d40245a4a8b",
+        "audit_entries": 32,
+        "audit_head": "6b91a4da73177ead92a1e4d77f436934eaefea5479dd742a3bebf8e00b00653d",
+        "audit_sha256": "6624c6408aa453cd18f7b439c888d25c5102ebedb4ef8181a1478441423fb41e",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 0,
+        "planner_usage": {},
+        "reserved_usd": "0",
+        "replay_verified": false,
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+          "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+          "source_sha256": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+          "task_sha256": "2a3fd4e9d122f246e889f20921950c72ac17c2befd06c416916fb274543251f7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 14.979,
+        "audit": "blind/markdownify-static.jsonl"
+      }
+    },
+    {
+      "case": "f90nml",
+      "upstream_commit": "5f3049b1d8ce3892a28ec78102a59489b29c1f77",
+      "terra": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2267494,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial",
+            "replay"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "75ba2d2b4f8b489c",
+        "audit_entries": 42,
+        "audit_head": "3b5ece59866fbba79c5a12c40eb6329803168f6f3349c5f1eca158dd686df872",
+        "audit_sha256": "596ab291cf4fdc102b19ef7f2ad990659837bad49935404aed2512ddb0f6dc87",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 3,
+        "planner_usage": {
+          "reported_responses": 3,
+          "prompt_tokens": 2825,
+          "completion_tokens": 154
+        },
+        "reserved_usd": "0.043253",
+        "estimated_cost_usd": "0.003595",
+        "replay_verified": true,
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+          "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+          "source_sha256": "7e8388888e568ae9efcd151a111e159b40a1bb2d1c171faa4c185d9d63060582",
+          "task_sha256": "33295f2c67958135e626f850516eec1acd9d5327626fde2a031e625b27c5f3d7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 31.633,
+        "audit": "blind/f90nml-terra.jsonl"
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2266016,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "577a3c96966b4d5f",
+        "audit_entries": 36,
+        "audit_head": "4457f9aa02602f309ecfa7e5e5cacf1e2c062fc961510b175e3ce08828216613",
+        "audit_sha256": "0673b6b91eacd988267a2c994615a311a43b10938da83034f563dca5fda9b33c",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 0,
+        "planner_usage": {},
+        "reserved_usd": "0",
+        "replay_verified": false,
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:05c43b022016e21ae69b407880cb2972126f6fe093c962aa7e2412919bb7daba",
+          "sidecar_image": "sha256:517ab44b5686f5d49f556f6d07787de7c579f2a33ca8baf29e9870f6a6512dc6",
+          "source_sha256": "7e8388888e568ae9efcd151a111e159b40a1bb2d1c171faa4c185d9d63060582",
+          "task_sha256": "33295f2c67958135e626f850516eec1acd9d5327626fde2a031e625b27c5f3d7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 19.114,
+        "audit": "blind/f90nml-static.jsonl"
+      }
+    }
+  ],
+  "preregistration_commit": "a4d25bd7e008ba07085cedc06e4a8cb8eeae042f"
+}

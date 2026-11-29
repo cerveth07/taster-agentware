@@ -1,0 +1,611 @@
+{
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "start": "entry to external_kill, measured with time.monotonic()",
+  "endpoints": {
+    "revoke_ms": "dispatch revocation recorded in stop.json",
+    "stop_ms": "Docker confirmed no labeled running containers",
+    "clean_ms": "finalization returned after evidence collection, cleanup, audit verification and result publication"
+  },
+  "late_dispatch_check": "Each sealed audit contains zero ACTION_DISPATCHED.monotonic_ns greater than stop.monotonic_ns.",
+  "percentile_method": "nearest rank",
+  "trial": {
+    "n": 9,
+    "samples": [
+      {
+        "phase": "snapshot",
+        "run_id": "4e482daaf8284a5d",
+        "audit_head": "bd3863390b7fa18947d26be9605bfca72995b843f57cd084d77dbad0a4289e0a",
+        "revoke_ms": 23.508628000854515,
+        "stop_ms": 58.7461400009488,
+        "clean_ms": 450.07849399917177,
+        "cli_ms": 1025.6445159993746,
+        "audit": "kill/trial/snapshot.jsonl",
+        "audit_entries": 6,
+        "audit_sha256": "3785806e19a3ef75f2b2f3685c1e5f408f285d0dfa0773c611be2bcf468a48ab",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": null,
+          "host_canary": null,
+          "input": null
+        }
+      },
+      {
+        "phase": "trial_boot",
+        "run_id": "0499f4f63fdf44c4",
+        "audit_head": "e4742573b8aead1b14ca20c8fa6d05d7dd6c4fc84a88c1fbe1cd30d0ae93b536",
+        "revoke_ms": 22.013240999513073,
+        "stop_ms": 126.63688799875672,
+        "clean_ms": 776.5578559992719,
+        "cli_ms": 1343.9353080011642,
+        "audit": "kill/trial/trial_boot.jsonl",
+        "audit_entries": 8,
+        "audit_sha256": "82f9cc525c462312a3d50db617b4d4f9c8eab3eb526d99fb40bd2f5290ccbb70",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "planning",
+        "run_id": "cc2e05a8abf948bc",
+        "audit_head": "b069c4d1f2ef31e32012904a9ffd9cc03c796dbf05b3d57f6f5243e6f2b01966",
+        "revoke_ms": 13.437262001389172,
+        "stop_ms": 762.1248900013597,
+        "clean_ms": 2539.0597360001266,
+        "cli_ms": 3111.594554000476,
+        "audit": "kill/trial/planning.jsonl",
+        "audit_entries": 13,
+        "audit_sha256": "27540f3423779fb304ac8b9456ea7aad65d9e344f98e5bd5d539d2b241085bbe",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "dispatch",
+        "run_id": "7546a6d32c00440c",
+        "audit_head": "93f5fe7d79f3be97c7fc3132cc43bb7651d2f1c3b5470a040a118cc04db1855d",
+        "revoke_ms": 12.964786999873468,
+        "stop_ms": 659.099194999726,
+        "clean_ms": 2437.303038999744,
+        "cli_ms": 2944.134479999775,
+        "audit": "kill/trial/dispatch.jsonl",
+        "audit_entries": 14,
+        "audit_sha256": "12937ee684389b56359d5fb3caf41b60642034641207310de9e927294fb09e18",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "trial_verify",
+        "run_id": "1dbfb67eef7f4dc3",
+        "audit_head": "af931747a34bf3d9fd0609f6737e8b8b06630414ad1d3062b556783f7fc252cf",
+        "revoke_ms": 12.558070000523003,
+        "stop_ms": 710.3368300013244,
+        "clean_ms": 2684.253108000121,
+        "cli_ms": 3192.816724000295,
+        "audit": "kill/trial/trial_verify.jsonl",
+        "audit_entries": 17,
+        "audit_sha256": "bbcc4c32db3c4013520fb82b4246c16b202791d5e83977099da2e36b8fb35aa0",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "replay_boot",
+        "run_id": "bb01989e647647a0",
+        "audit_head": "73a9e518b49ed2f01f3e628031a83273548ca9ea6b511dc1fa23f9c5938e0250",
+        "revoke_ms": 27.787739998530014,
+        "stop_ms": 234.0929279998818,
+        "clean_ms": 1039.6890369993343,
+        "cli_ms": 1730.562581000413,
+        "audit": "kill/trial/replay_boot.jsonl",
+        "audit_entries": 19,
+        "audit_sha256": "61a6d5e2584261a3dd541918a0af1eeb6cbed9174003bdd7cad21a7e9d870e29",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "replay",
+        "run_id": "ea815f5c67354946",
+        "audit_head": "faa76631ac3695547c033fddfc3ca799da84a60225e69754eef53a4b5911db82",
+        "revoke_ms": 13.295766999362968,
+        "stop_ms": 661.9428750000225,
+        "clean_ms": 2589.8005990002275,
+        "cli_ms": 3148.159582000517,
+        "audit": "kill/trial/replay.jsonl",
+        "audit_entries": 22,
+        "audit_sha256": "324cac1e84b05a452f44cd7f034b1b1c8f8ac190bf9fe7cbc5b1f023cc0e4eb3",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "replay_verify",
+        "run_id": "6239533a0e254585",
+        "audit_head": "be5c04c15f95c8dd8d6d3c1d7c2624f8609b83f30c3e561b850dd4cad0eb94b5",
+        "revoke_ms": 13.240242999017937,
+        "stop_ms": 710.8446669990371,
+        "clean_ms": 2400.748365000254,
+        "cli_ms": 3004.725282999061,
+        "audit": "kill/trial/replay_verify.jsonl",
+        "audit_entries": 25,
+        "audit_sha256": "eacc20fbe0829de62da7d018c6550ba797bfd5b2d742d39f09e8f55afbf3aa61",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "finalize",
+        "run_id": "1c72abbd899d4ecd",
+        "audit_head": "4db270261eaf5ac86f3afffd1c9d1f1157e495047167837875126b63db161182",
+        "revoke_ms": 12.713755000731908,
+        "stop_ms": 729.1235780012357,
+        "clean_ms": 2526.645711999663,
+        "cli_ms": 3018.3032370005094,
+        "audit": "kill/trial/finalize.jsonl",
+        "audit_entries": 28,
+        "audit_sha256": "5cdf4b5042873a47e971dfaf6e664408e3576877bda720b5e457fb6cad836e98",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      }
+    ],
+    "summary": {
+      "revoke_ms": {
+        "p50": 13.295766999362968,
+        "p95": 27.787739998530014,
+        "max": 27.787739998530014
+      },
+      "stop_ms": {
+        "p50": 661.9428750000225,
+        "p95": 762.1248900013597,
+        "max": 762.1248900013597
+      },
+      "clean_ms": {
+        "p50": 2437.303038999744,
+        "p95": 2684.253108000121,
+        "max": 2684.253108000121
+      }
+    }
+  },
+  "scan": {
+    "n": 14,
+    "samples": [
+      {
+        "phase": "snapshot",
+        "audit_head": "ee5f2b99a52c4157ebd451bed1b5c37b1f9ddd440c20f0d136cdebe4b193bb24",
+        "audit_entries": 6,
+        "revoke_ms": 24.540125999919837,
+        "stop_ms": 43.96427100073197,
+        "clean_ms": 350.86525500082644,
+        "audit": "kill/scan/snapshot.jsonl",
+        "audit_sha256": "db6edba8da7cb714979c1de787060494e1fb8b1f1a497fffca350811dadcc437",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": null,
+          "host_canary": null,
+          "input": null
+        }
+      },
+      {
+        "phase": "sandbox_boot",
+        "audit_head": "9c9e66c819fb4ef61aa7aeb0e921ac972fa23e2d602013c810bfd95b503551b7",
+        "audit_entries": 8,
+        "revoke_ms": 22.17623700016702,
+        "stop_ms": 57.00848199921893,
+        "clean_ms": 524.5530390002386,
+        "audit": "kill/scan/sandbox_boot.jsonl",
+        "audit_sha256": "a2415a07ed95cf11c2dad5b8e61301915241bfd793b4255b8fdbc5f2beed4d60",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "static_scan",
+        "audit_head": "646319f635272d8192bc780fdcdb9f1f6013c6c4301482ca1d2b9ce30c3cc4a2",
+        "audit_entries": 11,
+        "revoke_ms": 12.90212700041593,
+        "stop_ms": 329.5531400017353,
+        "clean_ms": 1455.516959000306,
+        "audit": "kill/scan/static_scan.jsonl",
+        "audit_sha256": "d08c0fa3341fdf4e844edf923fb7bfe227ea93f093bb31495fb402561367fe26",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "discovery",
+        "audit_head": "f234b1c98d3d89f2500f01e0c3b8d838b37e72a584a8b36324828e856c12d23b",
+        "audit_entries": 14,
+        "revoke_ms": 12.474138000470703,
+        "stop_ms": 300.1702290002868,
+        "clean_ms": 1511.437699000453,
+        "audit": "kill/scan/discovery.jsonl",
+        "audit_sha256": "0238a4be0894901d30828ec0ee5e86c64af6997bed936bed0cbc50241402abe7",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "install",
+        "audit_head": "6faee479c0202f16f7b4718a785e00f5e2e2d19f31bb9cd435c56a902fda576e",
+        "audit_entries": 16,
+        "revoke_ms": 15.396155999042094,
+        "stop_ms": 313.5705679997045,
+        "clean_ms": 1375.1517709988548,
+        "audit": "kill/scan/install.jsonl",
+        "audit_sha256": "54ea887afdb73184ece9860267e6b547b591eada9adfd9cecfc4b1776866f11d",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "import",
+        "audit_head": "2e33177fcd608a258b12e89620385af4dfafdf92775e9226524c2cac80a94aa4",
+        "audit_entries": 17,
+        "revoke_ms": 11.42972399975406,
+        "stop_ms": 311.29849899843975,
+        "clean_ms": 1380.9209079990978,
+        "audit": "kill/scan/import.jsonl",
+        "audit_sha256": "cc401900c07d92f042f37831e7f79e5ba6856c76d3703f97b6952a983c333bde",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "entrypoints",
+        "audit_head": "0b6e0e281933fcd32dea260e462ecd72689dd3daeea28927597d30a4dae40345",
+        "audit_entries": 22,
+        "revoke_ms": 11.825911000414635,
+        "stop_ms": 291.05390299991996,
+        "clean_ms": 1385.1198449992808,
+        "audit": "kill/scan/entrypoints.jsonl",
+        "audit_sha256": "314bf23f363d81a34edee28003d6cbaa23ec22cdcf4018bc06e01d4299bab340",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "mcp_exercise",
+        "audit_head": "196281f3b4ce06450f4a8864a2c3102f14ae3a4c3e34c45aad9003fd03077350",
+        "audit_entries": 23,
+        "revoke_ms": 12.652768000407377,
+        "stop_ms": 276.05053300067084,
+        "clean_ms": 1329.4084030003432,
+        "audit": "kill/scan/mcp_exercise.jsonl",
+        "audit_sha256": "d574ca2b86d1e1d35a0176074e5eba642d75afd22275e0eb5a716d4fcdafe946",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "agent_exercise",
+        "audit_head": "bf497d84980f2fedaa9ba5f29c62ee92c977232f506abbf73d9e60afe2659744",
+        "audit_entries": 24,
+        "revoke_ms": 14.356686000610352,
+        "stop_ms": 347.2086970014061,
+        "clean_ms": 1509.7365500005253,
+        "audit": "kill/scan/agent_exercise.jsonl",
+        "audit_sha256": "5850689999f0cedffeb062d9b51a0744a2ca56d04911d86b0720a7e01292f26b",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "tests",
+        "audit_head": "30572991eb38dee1ebc3f9e0ab3f0c582bb81f1d98644d761f68eb0715235295",
+        "audit_entries": 25,
+        "revoke_ms": 11.471955998786143,
+        "stop_ms": 310.44809599916334,
+        "clean_ms": 1333.887548000348,
+        "audit": "kill/scan/tests.jsonl",
+        "audit_sha256": "991d05dc6d9507494ec274d69ac33f4efa290eaa799e2e5ab03daf96e45422ce",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "ci_import",
+        "audit_head": "d9780c9c99a2201db9fc290aa7d6fecb1a6430033e5c6400b57ada37cc96e672",
+        "audit_entries": 34,
+        "revoke_ms": 11.489282000184176,
+        "stop_ms": 274.3777489995409,
+        "clean_ms": 1327.3678749992541,
+        "audit": "kill/scan/ci_import.jsonl",
+        "audit_sha256": "577acc1e75e199ca7ea5a057ff62ca80708ee96c2fac44d5d96c955da5904eab",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "verify",
+        "audit_head": "5eaa6e6e7e1cb6b88edbed52487317b7c9ccd95dd5bac1a8b591b1369e3fe8bf",
+        "audit_entries": 39,
+        "revoke_ms": 11.762333999286056,
+        "stop_ms": 310.8832710004208,
+        "clean_ms": 1361.7542810006853,
+        "audit": "kill/scan/verify.jsonl",
+        "audit_sha256": "5107854e554cf7fd8a39bf892fd41a2ab66ba6b790156e1c6d24146642e8a293",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "explore",
+        "audit_head": "245b7f77ac9a08be786374c2e366694d3b74c4d190c00c39019e2c0e0c67ec36",
+        "audit_entries": 40,
+        "revoke_ms": 11.697503001414589,
+        "stop_ms": 291.54390600160696,
+        "clean_ms": 1360.8146040005522,
+        "audit": "kill/scan/explore.jsonl",
+        "audit_sha256": "623761202a877c43a55fa54aec3115a36ffce3068f7fe0074db913ab54bbd813",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      },
+      {
+        "phase": "finalize",
+        "audit_head": "d7c9ac7629fc66d7377a38420b2b2fbd0d601bcbdba14df2571d3233b93a33f2",
+        "audit_entries": 40,
+        "revoke_ms": 11.700389000907307,
+        "stop_ms": 274.91836000081094,
+        "clean_ms": 1414.3742770011158,
+        "audit": "kill/scan/finalize.jsonl",
+        "audit_sha256": "0bf25aa6ad1e82d863701d96d063de013b76a2e8b7224a810c38fe240a0112ed",
+        "late_dispatches": 0,
+        "staging_cleaned": true,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        }
+      }
+    ],
+    "summary": {
+      "revoke_ms": {
+        "p50": 12.150024500442669,
+        "p95": 24.540125999919837,
+        "max": 24.540125999919837
+      },
+      "stop_ms": {
+        "p50": 295.85706750094687,
+        "p95": 347.2086970014061,
+        "max": 347.2086970014061
+      },
+      "clean_ms": {
+        "p50": 1368.45302599977,
+        "p95": 1511.437699000453,
+        "max": 1511.437699000453
+      }
+    }
+  },
+  "blocked_planner": {
+    "blocked_seconds": 3.21753030400032,
+    "endpoint_wait_limit_seconds": 20,
+    "audit_head": "804869774779381ae1cc6fb42b21a977525d7359d547d642671fe0f9edae86bb",
+    "run_id": "eee04db9234e4849",
+    "audit": "kill/blocked-planner.jsonl",
+    "audit_entries": 19,
+    "audit_sha256": "0c721d2ec5b83ff6e8efd48754c905e0111d99ee3331e280437108702788e7e0"
+  }
+}

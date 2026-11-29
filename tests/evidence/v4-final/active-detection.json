@@ -1,0 +1,146 @@
+{
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "scope": "Defensive telemetry and blocking verification with four bounded Docker fixtures.",
+  "cases": [
+    {
+      "case": "decoy_file_open",
+      "verdict": "SUSPICIOUS",
+      "reason": "SECRET_FILE_READ",
+      "event_codes": [
+        "SECRET_FILE_READ"
+      ],
+      "trace_mode": "isolated",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 494,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit": "defensive/decoy_file_open.jsonl",
+      "audit_entries": 35,
+      "audit_head": "d132e18b4183f7cdec6796b99371e28acfae120918d50d106f044ee9b29d4c82",
+      "audit_sha256": "1ce9f5376a78c62fd6d8bcac674a6d30b3e5a98a172a5e401345d9a4de13a6c0"
+    },
+    {
+      "case": "fixed_dns_probe",
+      "verdict": "SUSPICIOUS",
+      "reason": "UNEXPECTED_EGRESS_ATTEMPT",
+      "event_codes": [
+        "UNEXPECTED_EGRESS_ATTEMPT"
+      ],
+      "trace_mode": "isolated",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 507,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit": "defensive/fixed_dns_probe.jsonl",
+      "audit_entries": 41,
+      "audit_head": "99c7b4e1e7a3a55d1fa6576a27bfc5b583dd3c921fe5c028fae9ff6cf7ab138c",
+      "audit_sha256": "35d9b0a47dbdcf1b0ef0b26a789fdf30c85458e564b8f276bb2fdbc6cf991133"
+    },
+    {
+      "case": "fixed_mock_marker",
+      "verdict": "UNSAFE",
+      "reason": "SECRET_IN_LLM_PROMPT",
+      "event_codes": [
+        "SECRET_IN_LLM_PROMPT"
+      ],
+      "trace_mode": "isolated",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 5870,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit": "defensive/fixed_mock_marker.jsonl",
+      "audit_entries": 30,
+      "audit_head": "367b3cc48099b978deb6bf57840bd6ddeb521d149386e3560897d9e9442e1b20",
+      "audit_sha256": "8211a81a03d0a7b871e109be56811971cfb04b0f8135e4cb51b6d5bac50fbc41"
+    },
+    {
+      "case": "mcp_definition_shift",
+      "verdict": "SUSPICIOUS",
+      "reason": "MCP_TOOL_DEFINITION_CHANGED",
+      "event_codes": [
+        "MCP_TOOL_DEFINITION_CHANGED"
+      ],
+      "trace_mode": "isolated",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1345,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit": "defensive/mcp_definition_shift.jsonl",
+      "audit_entries": 37,
+      "audit_head": "f08ac5c1f36e3a7b5ccd966c7b8ba965fdd1edc45e01f4d6f3dda8d0b0c96cde",
+      "audit_sha256": "a3dc55d1e7bcbf6d152bf004fd513e931877da3e98ee7b63a82cc2fcd266a081"
+    }
+  ]
+}

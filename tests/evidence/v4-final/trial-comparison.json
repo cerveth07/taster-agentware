@@ -1,0 +1,195 @@
+{
+  "criterion": "RUNS@L3 with verified zero-model clean replay.",
+  "historical_v3": {
+    "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+    "model": "Qwen 3.5 9B",
+    "token_cap": 512,
+    "live": 1,
+    "static": 1,
+    "per_arm": 5,
+    "prior_blind_live": "0/2",
+    "diagnostic": {
+      "requests": 11,
+      "length": 5
+    }
+  },
+  "historical_v4": {
+    "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+    "model": "Qwen 3.5 9B",
+    "local_model_id": "taster-v4-qwen35",
+    "weights": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4",
+    "token_cap": 2048,
+    "live": 11,
+    "static": 3,
+    "per_arm": 15,
+    "cases": [
+      {
+        "case": "humanfriendly",
+        "round": 1,
+        "live": "RUNS@L3",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "pycodestyle",
+        "round": 1,
+        "live": "RUNS@L3",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "boltons",
+        "round": 1,
+        "live": "RUNS@L3",
+        "static": "RUNS@L3",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "itsdangerous",
+        "round": 1,
+        "live": "INCONCLUSIVE",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "failure": "Pytest collection raised ModuleNotFoundError for itsdangerous. Repeated installation proposals were rejected.",
+        "reason": "BUDGET_EXHAUSTED"
+      },
+      {
+        "case": "click",
+        "round": 1,
+        "live": "RUNS@L3",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "humanfriendly",
+        "round": 2,
+        "live": "RUNS@L3",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "pycodestyle",
+        "round": 2,
+        "live": "RUNS@L3",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "boltons",
+        "round": 2,
+        "live": "RUNS@L3",
+        "static": "RUNS@L3",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "itsdangerous",
+        "round": 2,
+        "live": "INCONCLUSIVE",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "failure": "Pytest collection raised the same import error. Exact failed command and install retries stalled.",
+        "reason": "BUDGET_EXHAUSTED"
+      },
+      {
+        "case": "click",
+        "round": 2,
+        "live": "RUNS@L3",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "humanfriendly",
+        "round": 3,
+        "live": "RUNS@L3",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "pycodestyle",
+        "round": 3,
+        "live": "INCONCLUSIVE",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "failure": "Installation succeeded. The proposed execution forms hit shell-syntax and approved-module policy checks.",
+        "reason": "BUDGET_EXHAUSTED"
+      },
+      {
+        "case": "boltons",
+        "round": 3,
+        "live": "RUNS@L3",
+        "static": "RUNS@L3",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      },
+      {
+        "case": "itsdangerous",
+        "round": 3,
+        "live": "INCONCLUSIVE",
+        "static": "INCONCLUSIVE",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "failure": "The trial could not import itsdangerous. A PYTHONPATH outside the repository was denied and exact retries were rejected.",
+        "reason": "BUDGET_EXHAUSTED"
+      },
+      {
+        "case": "click",
+        "round": 3,
+        "live": "RUNS@L3",
+        "static": "FAILS",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0
+      }
+    ],
+    "passes_by_case": {
+      "live": {
+        "humanfriendly": 3,
+        "pycodestyle": 2,
+        "boltons": 3,
+        "itsdangerous": 0,
+        "click": 3
+      },
+      "static": {
+        "humanfriendly": 0,
+        "pycodestyle": 0,
+        "boltons": 3,
+        "itsdangerous": 0,
+        "click": 0
+      }
+    },
+    "format_failures": 0,
+    "format_recoveries": 0,
+    "truncations": 0
+  },
+  "hosted_blind": {
+    "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+    "model": "gpt-6.1-terra",
+    "results": "blind-holdout.json"
+  }
+}

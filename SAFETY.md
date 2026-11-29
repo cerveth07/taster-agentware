@@ -41,7 +41,7 @@ The local mock serves fixed text and a known echo interaction. It records token 
 
 The stdio helper compares tool metadata before the optional echo probe. Echo probes require operator selection, the fixed schema, and stable, accepted descriptions. The scanner records incomplete coverage when configured tools cannot be exercised.
 
-The finalizer cleans labeled Docker resources and known staging paths in the current run. The collector uses completed runs under the selected state root. The reported logical byte total describes removed files. Retention of evidence packages is an explicit operator option.
+Trials and scans share the finalizer. It verifies removal of the run's labeled Docker resources and checks the host fingerprints before removing known staging paths. An unverified Docker cleanup leaves staging available for inspection. The reported logical byte total describes removed files. Use the explicit retention option to keep staging after a verified run.
 
 ## Sources
 

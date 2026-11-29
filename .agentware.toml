@@ -1,2 +1,2 @@
 track = "T6"
-pitch = "Inspect an unfamiliar Python agent or MCP repository in hardened Docker and get scoped behavior evidence with verified cleanup."
+pitch = "Give Taster an unfamiliar Python repository and a task. It proves the result by replaying a typed recipe in a fresh Docker sandbox with zero model calls."
