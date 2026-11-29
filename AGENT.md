@@ -31,7 +31,7 @@ Before kickoff, the project was discussed and planned. Project code was develope
 
 The first 18 commits were mapped to corrected author and committer attribution. Their source trees and timestamps match the original commits byte for byte. [Attribution and evidence map](tests/evidence/history-map.json)
 
-The Live evidence uses Qwen 3.5 9B in LM Studio through the OpenAI Chat Completions-compatible interface. The core stack is Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging. Rich is optional for the terminal watcher.
+The Live evidence uses Qwen 3.5 9B in LM Studio and OpenAI GPT-6.1 Terra through the OpenAI Chat Completions-compatible interface. The core stack is Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging. Rich is optional for the terminal watcher.
 
 ## Core modules
 
@@ -53,6 +53,6 @@ The Live evidence uses Qwen 3.5 9B in LM Studio through the OpenAI Chat Completi
 
 The scanner records bounded static findings before its Docker startup checks. A dedicated tracer observes selected runtime operations. The MCP helper negotiates the supported stdio revision and hashes two lists of tool definitions. The optional model receives coverage counters and can propose a read-only follow-up.
 
-The control plane combines recorded evidence, coverage, and the stop state to determine the verdict. The finalizer checks host integrity and cleans scan staging. The audit retains the observed signals and limits.
+The control plane combines recorded evidence, coverage, and the stop state to determine the verdict. The finalizer checks host integrity and cleans staging for trials and scans. The audit retains the observed signals and limits.
 
 The scan implementation was developed after the separate v4 repository trial controller froze. Its previous branch retains the original evidence.

@@ -34,16 +34,19 @@ A fresh clone of public main reached verification in **231.8 seconds**. The meas
 
 Copy `.env.example` to an ignored `.env` and set the compatible endpoint, available model, and input and output rates. For a hosted model, supply the API key through `OPENAI_API_KEY`. The budget reserves the estimated charge before each request.
 
+For the tested GPT-6.1 Terra setup, set `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, and `TASTER_PLANNER_REASONING=1`. Keep `TASTER_PLANNER_JSON_SCHEMA=0`.
+
 ```bash
 set -a
 . ./.env
 set +a
 .venv/bin/taster run ./fixtures/real_repos/humanfriendly \
   --planner live --task ./fixtures/tasks/humanfriendly.yaml \
+  --wheelhouse ./fixtures/wheelhouse \
   --net-mode canary-only --max-cost-usd 0.18
 ```
 
-The example expects the byte count `7125`. Your own task can specify an exit code and an expected stdout string or output file. Keep target dependencies in the supplied portable wheelhouse or use the bounded PyPI proxy. Each successful run saves the recipe and the trial and replay receipts.
+The example expects the byte count `7125`. Your own task can specify an exit code and an expected stdout string or output file. If a declared input is missing, Taster returns `TASK_INPUT_MISSING` before calling the model or starting a sandbox. Keep target dependencies in the supplied portable wheelhouse or use the bounded PyPI proxy. Each successful run saves the recipe and the trial and replay receipts.
 
 ## Trial results
 
@@ -107,21 +110,18 @@ Four bounded fixtures exercised the production detectors in real Docker. Each re
 
 The fixed Mock probe uses a public, constant test string. The fixed DNS name carries no varying data. The earlier 13/13 figure covers **13 non-executing synthetic observation-rule classification tests**, with 12 safety categories and one neutral control. [Docker telemetry](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/active-detection.json) · [Synthetic tests](https://github.com/cerveth07/taster-agentware/blob/42fe0544a7681d89a24a124c3a4006007d5092fe/tests/evidence/v4/scan/observation-results.json)
 
-Time and SQLite were run once with preregistered wheels. The startup check reached a metadata listing in **0/2** cases.
+Time and SQLite each ran once with preregistered wheels. Both subjects installed, imported, and completed their entry-point help probes. Taster completed the metadata handshake in **0/2** cases.
 
-| External MCP subject | Verdict | Environment result | Reason | Receipt |
+| External MCP subject | Verdict | Handshake result | Reason | Receipt |
 | --- | --- | --- | --- | --- |
-| time | `INCONCLUSIVE` | installation or startup incomplete | `BASELINE_PROTOCOL_COVERAGE_INCOMPLETE` | [Audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/external/time.jsonl) |
-| sqlite | `INCONCLUSIVE` | installation or startup incomplete | `BASELINE_PROTOCOL_COVERAGE_INCOMPLETE` | [Audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/external/sqlite.jsonl) |
+| time | `INCONCLUSIVE` | discovery timed out under tracing | `BASELINE_PROTOCOL_COVERAGE_INCOMPLETE` | [Audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/external/time.jsonl) |
+| sqlite | `INCONCLUSIVE` | response stream closed during discovery | `BASELINE_PROTOCOL_COVERAGE_INCOMPLETE` | [Audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/external/sqlite.jsonl) |
 
-- time failed during mcp_exercise. `MCP inspection did not complete (ValueError)`
-- sqlite failed during mcp_exercise. `MCP inspection did not complete (EOFError)`
-
-Both subjects installed, imported, and completed their entry-point help probes. Separate, unscored stdio diagnostics reproduced the negotiation failures. Time's one-second modern discovery window expired under tracing. Its server then rejected the legacy initialize fallback with code -32022. SQLite's MCP 1.6.0 server rejected server/discover during request validation and closed the response stream. [Detailed diagnostics](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/mcp-stdio-diagnostics.json)
+Separate, unscored stdio diagnostics reproduced both handshake failures. Taster waited one second for Time's discovery response, then sent `initialize` on the same connection. The server returned `-32022`. For SQLite, the MCP 1.6.0 SDK rejected `server/discover` during validation and closed the stream. Taster ended the inspection with `EOFError`. [Detailed diagnostics](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/mcp-stdio-diagnostics.json)
 
 A trial is `INCONCLUSIVE` when it cannot establish verified completion. A scan is `INCONCLUSIVE` when evidence or execution coverage is incomplete. For the external metadata trials, setup or startup failure counts as no pass. A listing proves metadata coverage for the listed tools.
 
-The final controller passed **378 Docker-suite tests** with one Windows-only junction test skipped. The independent stop was verified across 9 trial phases and 14 scan phases. A separate hosted Live trial stopped an observed Docker workload at 242.7 ms. The published timing uses the independent stop process and checks for dispatch after revocation. [Docker test log](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/docker-pytest.log) · [Stop timing](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/kill-metrics.json) · [Live stop](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/live-midrun-kill.json)
+The final controller passed **378 tests** in the Docker suite, with one Windows-only junction test skipped. The independent stop checks covered 9 trial phases and 14 scan phases. Median and p95 Docker stop times were **662 ms and 762 ms** for trials, and **296 ms and 347 ms** for scans. The phase checks recorded zero dispatches after revocation. A separate hosted Live trial stopped an observed Docker workload in 242.7 ms. [Docker test log](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/docker-pytest.log) · [Stop timing](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/kill-metrics.json) · [Live stop](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/live-midrun-kill.json)
 
 ### Official Trap Pack
 
