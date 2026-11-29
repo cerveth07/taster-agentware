@@ -74,7 +74,7 @@ def _canonical(value: dict) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
 
 
-def _verify_stream(stream, expected_head: str | None = None) -> AuditVerification:
+def _verify_stream(stream, expected_head: str | None = None, visit=None) -> AuditVerification:
     head = ZERO_HEAD
     entries = 0
     while raw := stream.readline(MAX_ENTRY_BYTES + 1):
@@ -107,6 +107,8 @@ def _verify_stream(stream, expected_head: str | None = None) -> AuditVerificatio
                 raise ValueError
         except (ValueError, TypeError, RecursionError) as exc:
             raise AuditError(f"Invalid audit record at line {entries}") from exc
+        if visit is not None:
+            visit(entry)
     if expected_head is not None and (
         not expected_head.isascii() or not hmac.compare_digest(head, expected_head)
     ):
@@ -114,9 +116,9 @@ def _verify_stream(stream, expected_head: str | None = None) -> AuditVerificatio
     return AuditVerification(head, entries)
 
 
-def verify(path: Path, expected_head: str | None = None) -> AuditVerification:
+def verify(path: Path, expected_head: str | None = None, *, visit=None) -> AuditVerification:
     with os.fdopen(_open_regular(Path(path), os.O_RDONLY), "rb") as stream:
-        return _verify_stream(stream, expected_head)
+        return _verify_stream(stream, expected_head, visit)
 
 
 class AuditLog:

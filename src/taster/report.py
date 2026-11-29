@@ -1,5 +1,10 @@
 """Render the verdict and its supporting evidence."""
 
+import json
+
+from .audit import verify
+from .llm.sanitizer import sanitize
+
 ADVICE = {
     "OPERATOR_STOP": "Inspect the stopped run and start a fresh trial when ready.",
     "DOCKER_UNAVAILABLE": "Run taster doctor and restore access to a Linux Docker daemon.",
@@ -65,4 +70,59 @@ def render_report(result: dict) -> str:
             reason, "Inspect the audit trail and the failed assertion before retrying."
         )
         lines.extend(["", "## Operator action", "", suggestion])
+    return "\n".join(lines) + "\n"
+
+
+TIMELINE_FIELDS = {
+    "PHASE_ENTERED": ("phase",),
+    "PLANNER_READY": ("planner", "model"),
+    "PLANNER_RESPONSE": ("finish_reason",),
+    "PLANNER_FORMAT_REJECTED": ("code", "finish_reason"),
+    "POLICY_REJECTED": ("kind", "code", "detail"),
+    "ACTION_DISPATCHED": ("kind", "action"),
+    "ACTION_RESULT": ("kind", "status", "stdout", "stderr"),
+    "STATIC_SCAN_COMPLETED": ("files_scanned", "counts"),
+    "DISCOVERY_COMPLETED": ("modules", "entrypoints"),
+    "EXERCISE_STARTED": ("phase", "kind"),
+    "EXERCISE_RESULT": ("phase", "kind", "status"),
+    "SECURITY_EVENT": ("phase", "code", "detail"),
+    "REPLAY_VERIFIED": ("level", "planner_requests"),
+    "REPRODUCTION_RESULT": ("reproduced",),
+    "KILL_REQUESTED": ("reason",),
+    "RESIDUE_CHECK": ("docker_residue", "staging_cleaned"),
+    "RUN_FINISHED": ("verdict", "reason"),
+}
+
+
+def render_timeline(path, expected_head: str) -> str:
+    lines = []
+    matches = 0
+    origin = None
+
+    def visit(entry):
+        nonlocal origin, matches
+        if origin is None:
+            origin = entry["time_ns"]
+        event = entry["event"]
+        if event not in TIMELINE_FIELDS:
+            return
+        matches += 1
+        if len(lines) >= 2_000:
+            return
+        details = entry["details"]
+        parts = []
+        for field in TIMELINE_FIELDS[event]:
+            if field not in details or details[field] in ("", None):
+                continue
+            value = details[field]
+            text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+            text = sanitize(text, limit=240).replace("\n", " ").replace("\t", " ")
+            parts.append(f"{field}={text}")
+        seconds = (entry["time_ns"] - origin) / 1_000_000_000
+        lines.append(f"{entry['seq']:>4}  {seconds:>8.3f}s  {event}  " + " · ".join(parts))
+
+    verification = verify(path, expected_head, visit=visit)
+    if matches > len(lines):
+        lines.append(f"Displayed {len(lines)} of {matches} timeline events.")
+    lines.append(f"Verified {verification.entries} audit records. Head {verification.head}")
     return "\n".join(lines) + "\n"

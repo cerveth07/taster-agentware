@@ -261,6 +261,20 @@ def _watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    from .kill_switch import RunControl, read_json
+    from .report import render_timeline
+
+    control = RunControl(args.state_dir, args.run_id)
+    if control.directory.is_symlink() or not control.result_file.is_file():
+        raise ValueError("report requires a finalized Taster run")
+    result = read_json(control.result_file)
+    if not result.get("audit_verified") or not result.get("audit_head"):
+        raise ValueError("report requires a verified audit head")
+    print(render_timeline(control.audit.path, result["audit_head"]), end="")
+    return 0
+
+
 def _bounded(maximum):
     def parse(value):
         number = int(value)
@@ -340,6 +354,10 @@ def _parser() -> argparse.ArgumentParser:
     verify.add_argument("log", type=Path)
     verify.add_argument("--expected-head")
     verify.set_defaults(handler=_verify)
+    report = commands.add_parser("report", help="Render a verified run as a readable timeline")
+    report.add_argument("run_id")
+    report.add_argument("--state-dir", type=Path, default=state_directory())
+    report.set_defaults(handler=_report)
     benchmark = commands.add_parser(
         "benchmark", help="Compare trials with rules on the held-out set"
     )
@@ -376,9 +394,9 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.no_docker and not (
-            args.verb == "verify-audit" or (args.verb == "watch" and args.once)
+            args.verb in {"verify-audit", "report"} or (args.verb == "watch" and args.once)
         ):
-            raise ValueError("--no-docker supports verify-audit and watch --once")
+            raise ValueError("--no-docker supports verify-audit, report and watch --once")
         return args.handler(args)
     except (DockerError, OSError, ValueError) as exc:
         print(f"taster: {exc}", file=sys.stderr)
