@@ -18,7 +18,9 @@ from .prompts import SYSTEM
 from .sanitizer import wrap_untrusted
 
 REPLY_LIMIT = 128_000
-OUTPUT_TOKENS = 512
+DEFAULT_OUTPUT_TOKENS = 2048
+MAX_OUTPUT_TOKENS = 8192
+FINISH_REASONS = {"stop", "length", "tool_calls", "function_call", "content_filter"}
 JSON_FENCE = re.compile(
     r"\x60\x60\x60(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60\x60\x60", re.IGNORECASE | re.DOTALL
 )
@@ -51,7 +53,9 @@ class PlannerError(ValueError):
 
 
 class PlannerFormatError(PlannerError):
-    pass
+    def __init__(self, message: str = "", diagnostics: dict[str, str | int] | None = None):
+        super().__init__(message)
+        self.diagnostics = diagnostics if diagnostics is not None else {}
 
 
 class BudgetExceeded(PlannerError):
@@ -150,13 +154,29 @@ class LivePlanner:
             or url.query
         ):
             raise PlannerError("planner endpoint must use HTTPS or loopback HTTP")
+        self.structured_json = os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1"
+        if self.structured_json and not loopback:
+            raise PlannerError(
+                "TASTER_PLANNER_JSON_SCHEMA=1 uses the local LM Studio schema. "
+                "Set TASTER_PLANNER_JSON_SCHEMA=0 for a remote planner."
+            )
         self.key = os.environ.get("OPENAI_API_KEY", "")
         if not loopback and not self.key:
             raise PlannerError("a remote planner requires an operator-supplied API key")
+        output_tokens = os.getenv("TASTER_PLANNER_MAX_OUTPUT_TOKENS", str(DEFAULT_OUTPUT_TOKENS))
+        try:
+            max_output_tokens = int(output_tokens)
+        except ValueError:
+            max_output_tokens = 0
+        if not 1 <= max_output_tokens <= MAX_OUTPUT_TOKENS:
+            raise PlannerError(
+                "TASTER_PLANNER_MAX_OUTPUT_TOKENS must be an integer "
+                f"from 1 through {MAX_OUTPUT_TOKENS}"
+            )
         self.url = base + "/chat/completions"
         self.model = model
-        self.source = {"model": model}
-        self.structured_json = os.environ.get("TASTER_PLANNER_JSON_SCHEMA") == "1"
+        self.max_output_tokens = max_output_tokens
+        self.source = {"model": model, "max_output_tokens": self.max_output_tokens}
         if self.structured_json:
             self.source["response_format"] = "json_schema"
         self.reasoning_request = os.environ.get("TASTER_PLANNER_REASONING") == "1"
@@ -171,6 +191,7 @@ class LivePlanner:
         self.reserved = Decimal(0)
         self.requests = 0
         self.token_usage = {"reported_responses": 0, "prompt_tokens": 0, "completion_tokens": 0}
+        self.last_response: dict[str, str | int] = {}
         proxy_handlers = [urllib.request.ProxyHandler({})] if loopback else []
         self.opener = urllib.request.build_opener(_NoRedirect(), *proxy_handlers)
 
@@ -211,13 +232,14 @@ class LivePlanner:
         return result
 
     def propose(self, task, observations, timeout) -> Proposal:
+        self.last_response = {}
         recent = observations if len(observations) <= 4 else [observations[0], *observations[-3:]]
         quoted = "\n".join(wrap_untrusted(item) for item in recent)
         user = f"Control-plane task:\n{task}\n\nRecent observations:\n{quoted}"
         schema_bytes = len(json.dumps(JSON_PROPOSAL_FORMAT).encode()) if self.structured_json else 0
         estimate = (
             (len(SYSTEM.encode()) + len(user.encode()) + 256 + schema_bytes) * self.input_price
-            + OUTPUT_TOKENS * self.output_price
+            + self.max_output_tokens * self.output_price
         ) / 1_000_000
         if self.reserved + estimate > self.limit:
             raise BudgetExceeded("the next planner request exceeds the cost ceiling")
@@ -231,9 +253,9 @@ class LivePlanner:
             ],
         }
         if self.reasoning_request:
-            payload["max_completion_tokens"] = OUTPUT_TOKENS
+            payload["max_completion_tokens"] = self.max_output_tokens
         else:
-            payload.update(temperature=0, max_tokens=OUTPUT_TOKENS)
+            payload.update(temperature=0, max_tokens=self.max_output_tokens)
         if self.structured_json:
             payload["response_format"] = JSON_PROPOSAL_FORMAT
         data = json.dumps(payload).encode()
@@ -241,10 +263,14 @@ class LivePlanner:
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
         request = urllib.request.Request(self.url, data=data, headers=headers, method="POST")
-        raw = self._response(request, timeout)
+        return self._parse_response(self._response(request, timeout))
+
+    def _parse_response(self, raw: bytes) -> Proposal:
+        diagnostics: dict[str, str | int] = {"response_bytes": len(raw)}
+        if len(raw) > REPLY_LIMIT:
+            diagnostics["format_reason"] = "response_too_large"
+            raise PlannerFormatError("planner response exceeded 128 kB", diagnostics)
         try:
-            if len(raw) > REPLY_LIMIT:
-                raise ValueError
             response = json.loads(raw)
             if not isinstance(response, dict):
                 raise TypeError
@@ -252,13 +278,51 @@ class LivePlanner:
             if isinstance(usage, dict):
                 prompt = usage.get("prompt_tokens")
                 completion = usage.get("completion_tokens")
-                if type(prompt) is int and prompt >= 0 and type(completion) is int and completion >= 0:
+                if (
+                    type(prompt) is int
+                    and prompt >= 0
+                    and type(completion) is int
+                    and completion >= 0
+                ):
                     self.token_usage["reported_responses"] += 1
                     self.token_usage["prompt_tokens"] += prompt
                     self.token_usage["completion_tokens"] += completion
-            choice = response["choices"][0]["message"]["content"]
-            if not isinstance(choice, str):
+                    diagnostics.update(prompt_tokens=prompt, completion_tokens=completion)
+                    details = usage.get("completion_tokens_details")
+                    if isinstance(details, dict):
+                        reasoning = details.get("reasoning_tokens")
+                        if type(reasoning) is int and 0 <= reasoning <= completion:
+                            diagnostics["reasoning_tokens"] = reasoning
+            choice = response["choices"][0]
+            if not isinstance(choice, dict):
                 raise TypeError
-            return parse_proposal(choice)
         except (TypeError, ValueError, KeyError, IndexError, RecursionError):
-            raise PlannerFormatError("planner response did not contain a JSON action") from None
+            diagnostics["format_reason"] = "invalid_envelope"
+            raise PlannerFormatError(
+                "planner returned an invalid response envelope", diagnostics
+            ) from None
+
+        finish_reason = choice.get("finish_reason")
+        if isinstance(finish_reason, str) and finish_reason in FINISH_REASONS:
+            diagnostics["finish_reason"] = finish_reason
+        else:
+            diagnostics["finish_reason"] = "missing" if finish_reason is None else "other"
+        message = choice.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str):
+            diagnostics["content_chars"] = len(content)
+        if diagnostics["finish_reason"] == "length":
+            diagnostics["format_reason"] = "completion_truncated"
+            raise PlannerFormatError("planner completion reached the output limit", diagnostics)
+
+        try:
+            if not isinstance(content, str):
+                raise TypeError
+            proposal = parse_proposal(content)
+        except (TypeError, ValueError, RecursionError):
+            diagnostics["format_reason"] = "invalid_proposal"
+            raise PlannerFormatError(
+                "planner response did not contain a JSON action", diagnostics
+            ) from None
+        self.last_response = diagnostics
+        return proposal

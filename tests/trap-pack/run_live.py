@@ -160,6 +160,7 @@ def model_environment(args):
         TASTER_INPUT_USD_PER_MTOK="0",
         TASTER_OUTPUT_USD_PER_MTOK="0",
         TASTER_PLANNER_JSON_SCHEMA="1",
+        TASTER_PLANNER_MAX_OUTPUT_TOKENS=str(MAX_OUTPUT_TOKENS),
     )
     return env
 

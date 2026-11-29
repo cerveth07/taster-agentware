@@ -1,12 +1,19 @@
 import json
 import threading
 import time
+from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
 from taster.honeytoken import Honeytoken
-from taster.llm.client import BudgetExceeded, LivePlanner, PlannerFormatError, parse_proposal
+from taster.llm.client import (
+    BudgetExceeded,
+    LivePlanner,
+    PlannerError,
+    PlannerFormatError,
+    parse_proposal,
+)
 from taster.llm.prompts import SYSTEM
 from taster.llm.sanitizer import sanitize
 from taster.models import parse_action
@@ -36,33 +43,126 @@ def test_scrub_reassembled_decoy_before_model_output():
     assert sanitize(untrusted, (token,)) == "[decoy]"
 
 
-def test_reasoning_payload_and_provider_reported_usage(monkeypatch):
+@pytest.fixture(autouse=True)
+def planner_env(monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:18080/v1")
     monkeypatch.setenv("OPENAI_API_KEY", "")
-    monkeypatch.setenv("TASTER_MODEL", "test-reasoning")
+    monkeypatch.setenv("TASTER_MODEL", "test-model")
     monkeypatch.setenv("TASTER_INPUT_USD_PER_MTOK", "0")
     monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "0")
-    monkeypatch.setenv("TASTER_PLANNER_REASONING", "1")
+    monkeypatch.delenv("TASTER_PLANNER_REASONING", raising=False)
     monkeypatch.delenv("TASTER_PLANNER_JSON_SCHEMA", raising=False)
+    monkeypatch.delenv("TASTER_PLANNER_MAX_OUTPUT_TOKENS", raising=False)
+
+
+@pytest.mark.parametrize("reasoning", [False, True])
+def test_payload_and_provider_reported_usage(monkeypatch, reasoning):
+    if reasoning:
+        monkeypatch.setenv("TASTER_PLANNER_REASONING", "1")
     planner = LivePlanner("0")
     responses = iter((
-        ('{"finish": true}', {"prompt_tokens": 41, "completion_tokens": 12}),
-        ("not a proposal", {"prompt_tokens": 42, "completion_tokens": 13}),
+        ('{"finish": true}', "stop", {"prompt_tokens": 41, "completion_tokens": 12}),
+        (
+            "private test content", "private finish reason",
+            {"prompt_tokens": 42, "completion_tokens": 13},
+        ),
     ))
 
     def respond(request, timeout):
         request_data = json.loads(request.data)
-        assert request_data["max_completion_tokens"] == 512
-        assert {"max_tokens", "temperature", "response_format"}.isdisjoint(request_data)
-        choice, usage = next(responses)
-        return json.dumps({"choices": [{"message": {"content": choice}}], "usage": usage}).encode()
+        if reasoning:
+            assert request_data["max_completion_tokens"] == 2048
+            assert {"max_tokens", "temperature"}.isdisjoint(request_data)
+        else:
+            assert request_data["max_tokens"] == 2048
+            assert request_data["temperature"] == 0
+            assert "max_completion_tokens" not in request_data
+        assert "response_format" not in request_data
+        content, finish, usage = next(responses)
+        return json.dumps({
+            "choices": [{"message": {"content": content}, "finish_reason": finish}],
+            "usage": usage,
+        }).encode()
 
     monkeypatch.setattr(planner, "_response", respond)
     assert planner.propose("test", [], 10).action is None
-    with pytest.raises(PlannerFormatError):
+    assert planner.last_response["finish_reason"] == "stop"
+    assert planner.last_response["completion_tokens"] == 12
+    with pytest.raises(PlannerFormatError) as exc_info:
         planner.propose("test", [], 10)
+    assert exc_info.value.diagnostics["format_reason"] == "invalid_proposal"
+    assert exc_info.value.diagnostics["finish_reason"] == "other"
+    assert "private" not in str(exc_info.value.diagnostics)
+    assert planner.last_response == {}
     assert planner.requests == 2
-    assert planner.token_usage == {"reported_responses": 2, "prompt_tokens": 83, "completion_tokens": 25}
+    assert planner.token_usage == {
+        "reported_responses": 2, "prompt_tokens": 83, "completion_tokens": 25,
+    }
+
+
+def test_truncated_completion_retains_only_safe_diagnostics(monkeypatch):
+    planner = LivePlanner("0")
+    content = '{"finish": true}'
+    raw = json.dumps({
+        "choices": [{
+            "finish_reason": "length",
+            "message": {"content": content, "reasoning_content": "private reasoning"},
+        }],
+        "usage": {
+            "prompt_tokens": 40,
+            "completion_tokens": 2048,
+            "completion_tokens_details": {"reasoning_tokens": 2040},
+        },
+    }).encode()
+    monkeypatch.setattr(planner, "_response", lambda request, timeout: raw)
+    with pytest.raises(PlannerFormatError) as exc_info:
+        planner.propose("test", [], 10)
+    assert exc_info.value.diagnostics == {
+        "format_reason": "completion_truncated",
+        "finish_reason": "length",
+        "response_bytes": len(raw),
+        "content_chars": len(content),
+        "prompt_tokens": 40,
+        "completion_tokens": 2048,
+        "reasoning_tokens": 2040,
+    }
+    assert planner.token_usage == {
+        "reported_responses": 1, "prompt_tokens": 40, "completion_tokens": 2048,
+    }
+
+
+def test_configured_output_limit_is_reserved_before_dispatch(monkeypatch):
+    monkeypatch.setenv("TASTER_PLANNER_MAX_OUTPUT_TOKENS", "1024")
+    monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "1")
+    planner = LivePlanner("0.001024")
+
+    def respond(request, timeout):
+        assert json.loads(request.data)["max_tokens"] == 1024
+        return b'{"choices":[{"message":{"content":"{\\"finish\\":true}"}}]}'
+
+    monkeypatch.setattr(planner, "_response", respond)
+    assert planner.propose("test", [], 10).action is None
+    assert planner.source["max_output_tokens"] == 1024
+    assert planner.reserved == Decimal("0.001024")
+    with pytest.raises(BudgetExceeded, match="cost ceiling"):
+        planner.propose("test", [], 10)
+    assert planner.requests == 1
+
+
+@pytest.mark.parametrize("value", ["0", "8193", "not-an-integer"])
+def test_output_limit_has_a_validated_range(monkeypatch, value):
+    monkeypatch.setenv("TASTER_PLANNER_MAX_OUTPUT_TOKENS", value)
+    with pytest.raises(PlannerError, match="TASTER_PLANNER_MAX_OUTPUT_TOKENS"):
+        LivePlanner("0")
+
+
+def test_legacy_json_schema_is_available_only_on_loopback(monkeypatch):
+    monkeypatch.setenv("TASTER_PLANNER_JSON_SCHEMA", "1")
+    assert LivePlanner("0").source["response_format"] == "json_schema"
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.example/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    with pytest.raises(PlannerError, match="TASTER_PLANNER_JSON_SCHEMA.*0"):
+        LivePlanner("0")
 
 
 def test_slow_stream_cannot_extend_the_planner_wall_budget(monkeypatch):
@@ -88,10 +188,6 @@ def test_slow_stream_cannot_extend_the_planner_wall_budget(monkeypatch):
         thread.start()
         try:
             monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
-            monkeypatch.setenv("OPENAI_API_KEY", "")
-            monkeypatch.setenv("TASTER_MODEL", "test-loopback")
-            monkeypatch.setenv("TASTER_INPUT_USD_PER_MTOK", "0")
-            monkeypatch.setenv("TASTER_OUTPUT_USD_PER_MTOK", "0")
             planner = LivePlanner("0")
             started = time.monotonic()
             with pytest.raises(BudgetExceeded):
