@@ -64,7 +64,6 @@ task:
   expected:
     exit_code: 0
     file_exists: output/result.json
-    stdout_contains: ""
   timeout_seconds: 60
 ```
 
@@ -96,7 +95,7 @@ The [demo's live humanfriendly audit](tests/evidence/demo-v2/02-live-humanfriend
 
 ### Allow PyPI package downloads
 
-Set `--net-mode pypi-proxy` to allow HTTPS CONNECT for PyPI, Python Hosted, and PyTorch download domains. Only the proxy attaches to the egress network. Both trial and replay use the same proxy policy. The package index comes from the control plane.
+Set `--net-mode pypi-proxy` to allow HTTPS CONNECT for `pypi.org` and `files.pythonhosted.org` and their subdomains. Only the proxy attaches to the egress network. Both trial and replay use the same proxy policy. The package index comes from the control plane.
 
 Taster validates every returned upstream address and rejects non-public addresses. When the system resolver returns synthetic addresses, set `TASTER_PROXY_RESOLVER=google-doh` to use the explicitly configured DNS-over-HTTPS lookup from the proxy. The recipe records the resolver choice. [Google Public DNS JSON endpoint](https://developers.google.com/speed/public-dns/docs/doh/json)
 
