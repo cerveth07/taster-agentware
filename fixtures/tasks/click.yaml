@@ -1,6 +1,6 @@
 task:
-  description: Run upstream tests in tests/test_options.py and show their pass summary.
+  description: Run upstream tests/test_options.py with pytest -q and show its pass summary.
   expected:
     exit_code: 0
-    stdout_contains: passed
+    stdout_contains: "\n112 passed in "
   timeout_seconds: 45

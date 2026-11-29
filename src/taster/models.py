@@ -118,10 +118,8 @@ class ExpectedBehavior(FrozenModel):
 
     @model_validator(mode="after")
     def require_assertion(self) -> ExpectedBehavior:
-        if "exit_code" not in self.model_fields_set and not (
-            self.file_exists or self.stdout_contains
-        ):
-            raise ValueError("task contract must declare a behavior assertion")
+        if self.file_exists is None and not self.stdout_contains.strip():
+            raise ValueError("behavior assertion needs file_exists or nonblank stdout_contains")
         return self
 
 
