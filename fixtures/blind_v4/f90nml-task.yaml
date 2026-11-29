@@ -1,0 +1,7 @@
+task:
+  description: Verify the upstream test_dense_arrays behavior with pytest and print
+    the individual dense-array test result in verbose output.
+  expected:
+    exit_code: 0
+    stdout_contains: 'tests/test_f90nml.py::Test::test_dense_arrays PASSED'
+  timeout_seconds: 60

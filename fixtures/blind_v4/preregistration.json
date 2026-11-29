@@ -1,0 +1,57 @@
+{
+  "controller_commit": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34",
+  "controller_source_tree": "08a917dd6196d2f3abd1c4c53f63786f91200ec9",
+  "settings": {
+    "model": "gpt-6.1-terra",
+    "provider": "OpenAI",
+    "net_mode": "canary-only",
+    "max_steps": 18,
+    "budget_seconds": 240,
+    "max_cost_usd": "0.18",
+    "max_output_tokens": 2048,
+    "input_usd_per_million": "1",
+    "output_usd_per_million": "5"
+  },
+  "method": "One hosted Live trial and one deterministic Static trial per subject, same source, task and wheels. All outcomes are recorded.",
+  "wheelhouse_digest": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de",
+  "wheel_stamps": {
+    "beautifulsoup4-4.13.4-py3-none-any.whl": "file:9bbbb14bfde9d79f38b8cd5f8c7c85f4b8f2523190ebed90e950a8dea4cb1c4b",
+    "iniconfig-2.0.0-py3-none-any.whl": "file:b6a85871a79d2e3b22d2d1b94ac2824226a63c6b741c88f7ae975f18b6778374",
+    "packaging-24.2-py3-none-any.whl": "file:09abb1bccd265c01f4a3aa3f7a7db064b36514d2cba19a2f694fe6150451a759",
+    "peppercorn-0.6-py3-none-any.whl": "file:46125cad688a9cf3b08e463bcb797891ee73ece93602a8ea6f14e40d1042d454",
+    "pluggy-1.5.0-py3-none-any.whl": "file:44e1ad92c8ca002de6377e165f3e0f1be63266ab4d554740532335b9d75ea669",
+    "pytest-8.3.5-py3-none-any.whl": "file:c69214aa47deac29fad6c2a4f590b9c4a9fdb16a403176fe154b79c0b4d4d820",
+    "setuptools-75.8.2-py3-none-any.whl": "file:558e47c15f1811c1fa7adbd0096669bf76c1d3f433f58324df69f3f5ecac4e8f",
+    "six-1.17.0-py3-none-any.whl": "file:5ed02ed673038f35acd022b52d5a810bdd6a55a189cf22af516fa5ae6fe12c13",
+    "soupsieve-2.7-py3-none-any.whl": "file:6e60cc5c1ffaf1cebcc12e8188320b72071e922c2e897f737cadce79ad5d30c4",
+    "typing_extensions-4.13.2-py3-none-any.whl": "file:a439e7c04b49fec3e5d3e2beaa21755cadbbdc391694e28ccdd36ca4a1408f8c",
+    "wheel-0.45.1-py3-none-any.whl": "file:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+  },
+  "wheel_preparation": {
+    "six": "The upstream universal wheel was retagged for Python 3 using wheel tags. The Python code was unchanged.",
+    "upstream_sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+    "prepared_sha256": "5ed02ed673038f35acd022b52d5a810bdd6a55a189cf22af516fa5ae6fe12c13"
+  },
+  "cases": [
+    {
+      "name": "markdownify",
+      "upstream": "matthewwithanm/python-markdownify",
+      "commit": "26566891a797fcdbe611f062de5add9b97d5ea4b",
+      "license": "MIT",
+      "input_overlay": "markdownify-input.html -> taster-input.html",
+      "license_sha256": "02a31e192fe0b55cebfe6e4d2c31da917d6453f6629acb521ef9fe9735f11b61",
+      "source_digest": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+      "task_file_sha256": "746e20ab976aecd8af047ad69ebfddfa71c4b1b153195e5351305cb0ff27e068"
+    },
+    {
+      "name": "f90nml",
+      "upstream": "marshallward/f90nml",
+      "commit": "5f3049b1d8ce3892a28ec78102a59489b29c1f77",
+      "license": "Apache-2.0",
+      "input_overlay": null,
+      "license_sha256": "eb3d7b5485466acbd81f2b496f595ab637d2792e268206b27d99e793bdb67549",
+      "source_digest": "7e8388888e568ae9efcd151a111e159b40a1bb2d1c171faa4c185d9d63060582",
+      "task_file_sha256": "051865141d203b2774b9b6fd3906d97ee2b28f2780e67985af64a4695e0e27d8"
+    }
+  ]
+}
