@@ -642,6 +642,22 @@ class Trial:
                     failure = "timeout" if result.timed_out else self.safe(error[0], limit=240)
                 elif not result.timed_out and result.stderr.strip():
                     failure += f". {self.safe(error[0], limit=180)}"
+                if (
+                    not result.timed_out
+                    and requested is not None
+                    and requested.argv[0] in {"python", "python3"}
+                    and requested.argv[1:3] == ("-m", "pytest")
+                    and "pytest" in wheel_packages
+                    and error[0].endswith("No module named pytest")
+                ):
+                    hint = (
+                        "The approved offline pytest wheel is available. "
+                        'Make this next proposal: {"action":{"kind":"install_deps","packages":["pytest"]}}'
+                    )
+                    failure = f"{failure}. {hint}"
+                    seen[attempt] = failure
+                    self.observations[-1] = (hint + "\n" + self.observations[-1])[:4000]
+                    self.control.emit("DEPENDENCY_GUIDANCE", package="pytest", action="install_deps")
                 self._advance(
                     "TIMEOUT" if result.timed_out else re.sub(r"\d+", "#", error[0])[:240]
                 )

@@ -1,6 +1,7 @@
 """Planner recovery without starting a container or calling a model."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -176,3 +177,27 @@ def test_duplicate_command_reports_its_unmet_assertion(tmp_path, code, stdout, f
     assert feedback in trial.planner.observations[-1][-1]
     assert len(trial.sandbox.commands) == 1
     assert trial.sandbox.probed_paths == ([file_exists] if file_exists else [])
+
+
+@pytest.mark.parametrize("bundled", [True, False])
+def test_missing_pytest_reports_only_a_policy_approved_offline_install(tmp_path, bundled):
+    command = {"kind": "run_command", "argv": ["pytest", "-q"]}
+    result = CommandResult(1, "", "/work/venv/bin/python: No module named pytest\n", 0, False)
+    trial, executor = _setup(tmp_path, [command, None], result)
+    executor.repo = replace(
+        executor.repo,
+        policy=PolicyContext(declared_dependencies=frozenset({"pytest"})),
+        has_tests=True,
+    )
+    wheels = ("pytest-8.3.5-py3-none-any.whl",) if bundled else ()
+
+    with pytest.raises(TrialError):
+        trial._explore(executor, {}, wheels)
+
+    hints = _details(trial, "DEPENDENCY_GUIDANCE")
+    if bundled:
+        assert hints == [{"package": "pytest", "action": "install_deps"}]
+        assert '"packages":["pytest"]' in trial.planner.observations[-1][-1]
+    else:
+        assert not hints
+    assert len(trial.sandbox.commands) == 1
