@@ -22,3 +22,28 @@ Taster accepts a local Python repository or a public HTTPS Git URL. The operator
 | `run_command`, `propose_smoke_test` | A declared entry point, a repository Python script, or an allowed module. The executor uses argv and a hard container timeout. |
 
 The planner can stop making proposals. The contract and replay determine the verdict.
+
+<a id="build-provenance"></a>
+
+## Build Provenance & Originality
+
+Before kickoff, the project was discussed and planned. Project code was developed in stages with Codex after the Agentware kickoff on November 27, 2026 at 18:00 UTC. The earliest project commit is at 18:02:05 UTC. Timestamped local session records are available for judging verification.
+
+The first 18 commits were mapped to corrected author and committer attribution. Their source trees and timestamps match the original commits byte for byte. [Attribution and evidence map](tests/evidence/history-map.json)
+
+The Live evidence uses Qwen 3.5 9B in LM Studio through the OpenAI Chat Completions-compatible interface. The core stack is Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging. Rich is optional for the terminal watcher.
+
+## Core modules
+
+| Module | Responsibility |
+| --- | --- |
+| `cli.py` | Starts trials, demos, independent stops, and offline audit verification |
+| `models.py` | Defines typed actions, meaningful task assertions, recipes, and security events |
+| `policy.py` | Checks proposals, configuration, command paths, and dependency names |
+| `fsm.py` | Runs the trial and replay phases, budgets, and working-tree checks |
+| `snapshot.py` | Preserves the source snapshot and computes host-scope fingerprints |
+| `replay.py` | Dispatches sandbox actions and checks the declared behavior |
+| `sandbox/` | Manages Docker isolation, resource checks, Canary, Sinkhole, and the PyPI proxy |
+| `llm/` | Supplies Live and recorded proposals and sanitizes model observations |
+| `kill_switch.py` | Revokes dispatch, stops the run, verifies cleanup, and seals the outcome |
+| `audit.py` and `report.py` | Verify hash-chained events and render the operator report |

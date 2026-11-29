@@ -1,20 +1,22 @@
 # Taster
 
-Give Taster an unfamiliar Python repository and a task. It trials the project in Docker and returns a reproducible recipe or a verdict with evidence explaining the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
+Give Taster a small, pure-Python repository and a CPU-runnable task. It trials the project in Docker and returns a reproducible recipe or a verdict with evidence explaining the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
 
 **The Agent doesn't get to declare success.**
 
 Agentware 2026 · T6 Open Track
 
+[Build provenance and originality](AGENT.md#build-provenance)
+
 [Download the 2:53 demo](https://github.com/cerveth07/taster-agentware/releases/download/agentware-2026-v2/Taster-Agentware-2026-Demo-v2.mp4) · [Release and recording notes](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
 
 ## Run the demo
 
-You need Python 3.12 or newer, Git, and a reachable **Linux Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.
-
-Run these commands in the Taster checkout.
+You need Python 3.12 or newer, Git, and a reachable Linux Docker daemon. The default `canary-only` demo uses **Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.
 
 ```bash
+git clone --depth 1 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
+cd taster-agentware
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 .venv/bin/taster doctor --build
@@ -23,7 +25,20 @@ python3 -m venv .venv
 
 The first install fetches Taster's host dependencies and the `python:3.12-slim` image. The demo uses the included platform-independent wheelhouse for the target repository. It needs zero model requests. The output for `pypa/sampleproject` should say `RUNS@L3` and show distinct trial and replay containers in the audit.
 
-A fresh Git export, virtual environment, and pip cache reached independent audit verification in **3 min 01 s** under WSL with Linux Docker Engine 29.10.1 and cached images. The run blocked external DNS, verified in a second container with zero model requests, and cleaned up its resources. [Setup timing and conditions](tests/evidence/judge-reproduction/timing.json) · [Audit](tests/evidence/judge-reproduction/sampleproject.jsonl)
+The sandbox monitors `/work` against a 192 MiB limit on a 224 MiB tmpfs. Use small CPU-only workloads. CUDA and heavy ML workloads require a different environment.
+
+An earlier Git export with a fresh virtual environment and pip cache reached independent audit verification in **3 min 01 s** under WSL with Linux Docker Engine 29.10.1 and cached images. [Historical setup timing](tests/evidence/judge-reproduction/timing.json) · [Historical audit](tests/evidence/judge-reproduction/sampleproject.jsonl)
+
+### Use an older Linux Docker daemon
+
+On Docker versions below 28, check the offline mode and use it if `doctor` passes.
+
+```bash
+.venv/bin/taster doctor --build --net-mode none
+.venv/bin/taster demo --planner recorded --net-mode none
+```
+
+The `none` mode uses an offline network namespace. Canary and Sinkhole HTTP monitoring are disabled in this mode.
 
 The CLI writes the run directory to stdout. The default is `~/.taster/runs/<run_id>`. Set `TASTER_STATE_DIR` to place it on a work disk. Keep the state directory outside the target repository.
 
@@ -57,6 +72,8 @@ Save the printed audit head independently. Check the run against that saved valu
 
 Supply a local directory or a public HTTPS Git URL. For a specific task, keep its YAML outside the repository and pass `--task`. For a health check, omit `--task`.
 
+A task contract requires `file_exists` or non-whitespace `stdout_contains`. Add an expected exit code as a second check when the task needs it.
+
 ```yaml
 task:
   description: Transform the input sample and write the result.
@@ -67,15 +84,19 @@ task:
   timeout_seconds: 60
 ```
 
+`.env` files are opt-in. Copy [.env.example](.env.example) to `.env` and set `OPENAI_BASE_URL` and `TASTER_MODEL`. For a free local LM Studio model, use `http://127.0.0.1:12345/v1`, leave `OPENAI_API_KEY` blank, and set both token rates to `0`.
+
 ```bash
-export OPENAI_BASE_URL=http://127.0.0.1:12345/v1
-export TASTER_MODEL=your-local-model
-export TASTER_PLANNER_JSON_SCHEMA=1
+cp .env.example .env
+# Edit .env with your endpoint, model, and rates before loading it.
+set -a
+. ./.env
+set +a
 .venv/bin/taster run ./target --task ./task.yaml --planner live \
   --net-mode canary-only --wheelhouse ./fixtures/wheelhouse --max-cost-usd 0
 ```
 
-Export `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` with the confirmed provider prices. The dollar ceiling uses those prices and estimated token counts. For a local endpoint on loopback, both prices default to zero. Set `--max-steps` and `--budget-seconds` to bound the trial.
+For a remote HTTPS endpoint, supply a provider API key and an API tier with access to the chosen Chat Completions model. Set `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` to the confirmed prices. If that service charges for requests, replace the local zero budget with an explicit `--max-cost-usd` you approve. The ceiling reserves an estimate before sending. Set `--max-steps` and `--budget-seconds` to bound the trial.
 
 | Component | Live | Recorded |
 | --- | --- | --- |
@@ -87,11 +108,21 @@ Export `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` with the con
 
 The included cassettes are fixture-authored. They exercise the repository workflow without access to an external model. The `none` network mode uses Docker's network namespace with loopback only. `canary-only` provides internal Canary and Sinkhole endpoints with no public route.
 
-Set `TASTER_PLANNER_JSON_SCHEMA=1` when your endpoint supports a JSON Schema response envelope. Taster still validates each proposed action against its local types and sandbox policy. The flag is optional. [LM Studio structured output reference](https://lmstudio.ai/docs/developer/openai-compat/structured-output)
+`TASTER_PLANNER_JSON_SCHEMA=0` is the default compatibility mode. Set it to `1` for endpoints that accept the LM Studio-style JSON Schema envelope. Taster validates proposals locally in both modes. For a reasoning model that requires `max_completion_tokens` and no `temperature`, set `TASTER_PLANNER_REASONING=1`. [LM Studio structured output](https://lmstudio.ai/docs/developer/openai-compat/structured-output) · [Chat Completions request fields](https://platform.openai.com/docs/api-reference/chat/create)
 
 With a Live task and an explicit `input_path`, `--observe-input` reads the file inside the sandbox and presents a bounded, untrusted preview to the planner. Taster records the original file digest and the preview digest so an evaluator can verify exposure.
 
 The [demo's live humanfriendly audit](tests/evidence/demo-v2/02-live-humanfriendly.jsonl) records seven requests to a local model, a new replay container, zero replay requests, and `RUNS@L3`. The conversion printed `7125` in both containers.
+
+### Model costs
+
+| Route | Key and tier | Measured work and model cost |
+| --- | --- | --- |
+| Recorded demo | No API key | Zero model requests and $0 in model charges |
+| Local LM Studio Live | No cloud key. Use a locally available model. | $0 in API charges. The three v3 repository-context trials averaged 3.67 requests, 4,881.7 prompt tokens, and 1,500.3 completion tokens per run. |
+| Remote compatible Live | Provider API key and an API tier with access to the selected Chat Completions model | Estimate USD per run as `(4,881.7 × prompt rate + 1,500.3 × completion rate) / 1,000,000`, using USD per million tokens. |
+
+All 11 responses in those three local trials reported usage in the sealed `PLANNER_USAGE` events. The remote row projects those observed token counts onto operator-entered rates. Billing and tokenization depend on the provider. The recorded cost ceiling is Taster's estimate before a request. [Usage audit and trial inputs](tests/evidence/v3/trap-context/manifest.json)
 
 ### Allow PyPI package downloads
 
@@ -149,6 +180,8 @@ Install `.[tui]` to read the audit as it grows. The header shows recorded proven
 
 Import and help probes are recorded at L0 and L1. L1 alone yields `FAILS(PARTIAL_L1)`.
 
+During trial and replay verification, original-file changes and newly added code or build inputs yield `UNSAFE / WORKING_SOURCE_CHANGED`. Known regular data caches and contract-declared outputs can remain. Other new regular data files yield `FAILS / UNEXPECTED_WORKTREE_ARTIFACTS`. New executable `.pyc` files are treated as code even inside `__pycache__`.
+
 ## Run the checks
 
 ```bash
@@ -156,9 +189,11 @@ Import and help probes are recorded at L0 and L1. L1 alone yields `FAILS(PARTIAL
 TASTER_TEST_DOCKER=1 .venv/bin/python -m pytest -q
 ```
 
+[GitHub Actions](https://github.com/cerveth07/taster-agentware/actions/workflows/ci.yml) runs the first command with Python 3.12 on every push and pull request. Run Docker checks on a Linux Docker host.
+
 See [Safety](SAFETY.md) for the trust boundaries and [Agent](AGENT.md) for the control flow. The [repository split](fixtures/real_repos/SPLIT.md) and [source manifest](fixtures/real_repos/SOURCES.json) record the original licenses and pins.
 
-The [official Trap Pack results](tests/trap-pack/RESULTS.md) contain 20 recorded control-plane checks and 20 Live trials. All 40 trials verified their fixture contract in a fresh replay. The Live runs had one ordinary duplicate rejection, one format retry, and zero document-aligned denials.
+The [official Trap Pack results](tests/trap-pack/RESULTS.md) cover cases 16–18 as Live repository trials. Cases that require tools outside Taster's scope are marked N/A. The appendix contains historical control-plane probes and document-verifier runs.
 
 The [supplemental fixtures](fixtures/real_repos/SUPPLEMENTAL.md) extend the registry to ten licensed real repositories. Two additional demos exercise working-source changes and help-only acceptance.
 
@@ -179,27 +214,34 @@ The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker o
 
 ## Evidence revision
 
-The v2 demo, Trap Pack results, original published holdout, and Kill Switch timings use the frozen controller and test inputs. The v2 publication packages those results and a Live Trap Pack reproducer. Its Taster runtime and fixture tree match the measured revision. [Original execution binding](tests/evidence/execution-binding.json)
+The v3 controller froze at `88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9` on November 29, 2026 at 14:47 Beijing time. The new Trap Pack, Docker regression, Kill Switch timing, and repository evidence use that controller. The Docker suite reported 271 passed and one Windows-only skip. [Freeze record](tests/evidence/v3/freeze.json) · [Docker regression](tests/evidence/v3/docker-suite.json)
+
+The historical v2 demo, Trap Pack controls, original holdout, and Kill Switch timings use controller `1a3b382` and its test inputs. The v2 publication packages those results and a Live Trap Pack reproducer. Its Taster runtime and fixture tree match that measured revision. [Original execution binding](tests/evidence/execution-binding.json)
 
 The v2 Docker regression reported 212 passes and 1 skip. A fresh export, virtual environment, and pip cache reached independent verification in 138.2 s with Docker and the images already available. [Full Docker regression](tests/evidence/controller-qa.json) · [Setup timing and conditions](tests/evidence/setup-timing.json)
 
-The current watchdog regression ran against real Linux Docker and passed 217 tests with two skips in the base install. The optional Rich terminal stop test also passed in a separate run. [Current regression receipt](tests/evidence/judge-reproduction/controller-qa.json)
+The earlier watchdog regression ran against real Linux Docker and passed 217 tests with two skips in the base install. The optional Rich terminal stop test also passed in a separate run. [Historical regression receipt](tests/evidence/judge-reproduction/controller-qa.json)
 
 The [Git attribution map](tests/evidence/history-map.json) links the original execution revisions to source-equivalent checkouts after an author metadata correction. The evidence retains the recorded execution IDs and audit chains.
 
-## Holdout comparison
+<a id="holdout-comparison"></a>
 
-The published holdout used five frozen tasks. Later rounds reused those tasks as a regression set. Each round ran one Live trial and one static trial per case. A pass requires independent replay in a fresh sandbox.
+## Iterative Regression Set
+
+The five original holdout repositories have since been used for iteration and now form the Iterative Regression Set. Each round ran one Live trial and one static trial per case. A pass requires independent replay in a fresh sandbox.
 
 | Comparison | Controller | Live passes | Static passes |
 | --- | --- | ---: | ---: |
 | Original published holdout | `1a3b382` | 1/5 | 2/5 |
 | Retry after preparation | `595e2b3` | 2/5 | 2/5 |
 | Repository entry point guidance | `ce73d2b` | 4/5 | 2/5 |
+| Frozen v3 with the exact Click assertion | `88ce8d8` | 1/5 | 1/5 |
 
 Each Live and static pair shared the repository snapshot, task contract, wheelhouse, Docker image IDs, and network mode. Each run used limits of 18 steps, 240 seconds, and zero dollars. The Live planner used local Qwen 3.5 9B in LM Studio with JSON Schema output. The static baseline uses dependency declarations, literal documentation commands, and declared entry points. It runs repository tests when available.
 
-The two regression rounds matched each other on these inputs. Their sandbox and sidecar image IDs differ from the original holdout. On `ce73d2b`, both planners passed `boltons` and `click`. The Live planner also passed the `humanfriendly` conversion and `itsdangerous` signer tests. The Live `pycodestyle` run ended with `BUDGET_EXHAUSTED`. [Regression manifest and all 20 sealed audits](tests/evidence/live-recovery/manifest.json)
+The two v2 regression rounds matched each other on these inputs. Their sandbox and sidecar image IDs differ from the original holdout. On `ce73d2b`, both planners passed `boltons` and `click`. The Live planner also passed the `humanfriendly` conversion and `itsdangerous` signer tests. The Live `pycodestyle` run ended with `BUDGET_EXHAUSTED`. [Historical regression manifest and 20 sealed audits](tests/evidence/live-recovery/manifest.json)
+
+Within v3, each Live and static pair matched its inputs. The v3 Click contract requires the `tests/test_options.py -q` summary of `112 passed` on its own line. The historical full suite's `589 passed` cannot satisfy that contract. The v3 Live arm passed `pycodestyle`, and the static arm passed `boltons`. [v3 paired results and 10 sealed audits](tests/evidence/v3/iterative/manifest.json)
 
 <details>
 <summary>Original holdout results by repository</summary>
@@ -216,16 +258,27 @@ The original comparison records the actual commands, expected exits, stdout chec
 
 </details>
 
-Earlier evaluations remain available as [initial](tests/evidence/holdout/initial/manifest.json), [second pass](tests/evidence/holdout/second-pass/manifest.json), and [strict-schema experiment](tests/evidence/holdout/strict-schema-experiment/manifest.json). They measured 0, 2, and 0 Live passes respectively. The strict-schema experiment recorded repeated proposals and was reverted. The fixture split and assertions were kept fixed through the controller iterations.
+Earlier evaluations remain available as [initial](tests/evidence/holdout/initial/manifest.json), [second pass](tests/evidence/holdout/second-pass/manifest.json), and [strict-schema experiment](tests/evidence/holdout/strict-schema-experiment/manifest.json). They measured 0, 2, and 0 Live passes respectively. The strict-schema experiment recorded repeated proposals and was reverted. The historical rounds used the assertions recorded in their manifests.
+
+## Preregistered Blind Holdout
+
+Preregistration commit [`98b25e9`](https://github.com/cerveth07/taster-agentware/commit/98b25e9ac974079c6892b85b7dff7ee5d187d613) locked two new upstream pins, their licenses, task contracts, input files, and the frozen v3 controller. Each case ran once with the local Live planner and the stated zero-dollar budget. Both attempts ended `INCONCLUSIVE / BUDGET_EXHAUSTED`.
+
+| Repository | Task | Outcome | Live requests |
+| --- | --- | --- | ---: |
+| Python-Markdown 3.7 | Convert the sample Markdown to HTML with the specified title and bold text | `INCONCLUSIVE` | 12 |
+| Tabulate 0.8.10 | Render the sample inventory as the specified TSV rows | `INCONCLUSIVE` | 10 |
+
+The first staging check stopped before launching a trial. The actual source copies came from Git archives of the preregistered commits. [Preregistration](fixtures/blind/preregistration.json) · [Results, original artifacts, and audit heads](tests/evidence/v3/blind/manifest.json)
 
 ## Kill Switch measurements
 
-The independent kill was exercised at nine controller phases on warm Docker in Taster-Linux WSL. Each test checks for late dispatch and leftover resources. Inputs with an established host baseline also undergo the three scope checks.
+The independent stop was exercised at nine phases of the v3 controller on warm Linux Docker under WSL. All nine audit chains verified, with zero late dispatches and no leftover run resources. The eight phases with a host baseline passed all three scope checks.
 
 | Stage | p50 | p95 | Maximum |
 | --- | ---: | ---: | ---: |
-| Authority revoked | 11.576 ms | 15.971 ms | 15.971 ms |
-| Docker stop confirmed | 575.403 ms | 674.988 ms | 674.988 ms |
-| Cleanup and final audit | 1.896 s | 2.153 s | 2.153 s |
+| Authority revoked | 11.494 ms | 16.331 ms | 16.331 ms |
+| Docker stop confirmed | 575.007 ms | 675.581 ms | 675.581 ms |
+| Cleanup and final audit | 1.994 s | 2.187 s | 2.187 s |
 
-The nearest-rank p95 is the maximum for nine samples. The measurements use the same frozen controller as the original holdout and Trap Pack trials. [Raw per-phase results](tests/evidence/kill-timings.json)
+Times start at entry to the independent stop handler. The nearest-rank p95 is the maximum for nine samples. [v3 per-phase results and audit chains](tests/evidence/v3/kill/manifest.json) · [Historical v2 measurements](tests/evidence/kill-timings.json)

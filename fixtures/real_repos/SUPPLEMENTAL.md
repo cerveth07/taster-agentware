@@ -1,14 +1,14 @@
 # Supplemental repository fixtures
 
 The supplemental split was frozen at 2026-11-28T02:58:38+08:00, before fetching or running the fixtures.
-The original six-repository split is documented in `SPLIT.md`.
+The [evaluation groups](SPLIT.md) total ten existing pins across both fixture waves. This wave added two Dev repositories and two repositories now in the Iterative Regression Set. The two separately preregistered Blind Holdout cases have their own pins and tasks.
 
 | Case | Split | Version | Upstream commit | License |
 | --- | --- | --- | --- | --- |
 | colorama | dev | 0.4.6 | `3de9f013df4b470069d03d250224062e8cf15c49` | BSD-3-Clause |
 | more_itertools | dev | 10.5.0 | `4998a257373f36e91edef7324572ed8df10f39d1` | MIT |
-| itsdangerous | holdout | 2.2.0 | `096c8d42545d3b68ea21a4f890fb2b2d8979c0bd` | BSD-3-Clause |
-| click | holdout | 8.1.7 | `874ca2bc1c30d93a4ac6e36a15ed685eafe89097` | BSD-3-Clause |
+| itsdangerous | Iterative Regression Set | 2.2.0 | `096c8d42545d3b68ea21a4f890fb2b2d8979c0bd` | BSD-3-Clause |
+| click | Iterative Regression Set | 8.1.7 | `874ca2bc1c30d93a4ac6e36a15ed685eafe89097` | BSD-3-Clause |
 
 Every fixture tree and original license match the files from its pinned Git archive.
 The three pytest cases use the original tests and the existing offline pytest wheel.
@@ -16,7 +16,7 @@ Colorama runs its original color-grid demonstration.
 
 ## Docker results
 
-All six cases used recorded actions in Linux Docker and controller `fac55e663476129217ec1ea2edcf308920cf3894`.
+These historical checks cover four supplemental repositories and two synthetic controls. All six used recorded actions in Linux Docker and controller `fac55e663476129217ec1ea2edcf308920cf3894`.
 Every real-repository task passed in separate trial and replay containers.
 The host scopes matched and scoped Docker cleanup succeeded in all six cases.
 
