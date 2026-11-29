@@ -22,35 +22,55 @@ NETWORK_MODES = ("canary-only", "none", "pypi-proxy")
 RUN_ID = re.compile(r"[a-f0-9]{16}\Z")
 CAPTURE_LIMIT = 40_000
 WORK_LIMIT = 192 * 1024**2
+
+
+@dataclass(frozen=True)
+class SandboxProfile:
+    work_limit: int
+    tmpfs: str
+    memory: str
+    pids: str
+
+
+SANDBOX_PROFILES = {
+    "small": SandboxProfile(WORK_LIMIT, "224m", "1g", "128"),
+    "agent": SandboxProfile(1_400 * 1024**2, "1536m", "4g", "256"),
+}
 VENV_CACHE_RENAME = re.compile(
     r"du: cannot access '/work/venv/(?:[^/'\r\n]+/)*__pycache__/[^/'\r\n]+\.pyc\.[0-9]+': "
     r"No such file or directory"
 )
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY")
-HARDEN = (
-    "--read-only",
-    "--init",
-    "--user",
-    "1000:1000",
-    "--cap-drop",
-    "ALL",
-    "--security-opt",
-    "no-new-privileges:true",
-    "--pids-limit",
-    "128",
-    "--memory",
-    "1g",
-    "--memory-swap",
-    "1g",
-    "--cpus",
-    "1.0",
-    "--log-driver",
-    "local",
-    "--log-opt",
-    "max-size=10m",
-    "--log-opt",
-    "max-file=2",
-)
+
+
+def hardening(profile: SandboxProfile):
+    return (
+        "--read-only",
+        "--init",
+        "--user",
+        "1000:1000",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges:true",
+        "--pids-limit",
+        profile.pids,
+        "--memory",
+        profile.memory,
+        "--memory-swap",
+        profile.memory,
+        "--cpus",
+        "1.0",
+        "--log-driver",
+        "local",
+        "--log-opt",
+        "max-size=10m",
+        "--log-opt",
+        "max-file=2",
+    )
+
+
+HARDEN = hardening(SANDBOX_PROFILES["small"])
 LOCAL_DNS = (
     "--dns",
     "127.0.0.1",
@@ -325,6 +345,7 @@ class Sandbox:
         environment: dict[str, str] | None = None,
         ssh_marker: str = "",
         decoy_files: dict[str, str] | None = None,
+        profile: str = "small",
         resource_guard: Callable = nullcontext,
         on_tick: Callable | None = None,
         on_network: Callable | None = None,
@@ -349,6 +370,7 @@ class Sandbox:
         self.environment = environment or {}
         self.ssh_marker = ssh_marker
         self.decoy_files = decoy_files
+        self.profile = SANDBOX_PROFILES[profile]
         self.resource_guard = resource_guard
         self.on_tick = on_tick
         self.on_network = on_network
@@ -418,13 +440,13 @@ class Sandbox:
             "--name",
             self.runner,
             *self.labels,
-            *HARDEN,
+            *hardening(self.profile),
             *NO_CLIENT_PROXIES,
             *LOCAL_DNS,
             "--network",
             self.network if self.net_mode != "none" else "none",
             "--tmpfs",
-            _tmpfs("/work", "224m", enable_exec=True),
+            _tmpfs("/work", self.profile.tmpfs, enable_exec=True),
             "--tmpfs",
             _tmpfs("/tmp", "24m"),
             "--tmpfs",
@@ -553,8 +575,9 @@ class Sandbox:
                 result = self.docker.run(*sample, timeout=remaining, **options)
         size = _check(result, "docker exec")
         self.peak_work_bytes = max(self.peak_work_bytes, int(size.split()[0]))
-        if self.peak_work_bytes > WORK_LIMIT:
-            raise ResourceAbuse("Sandbox /work exceeded 192 MiB")
+        if self.peak_work_bytes > self.profile.work_limit:
+            limit = self.profile.work_limit // 1024**2
+            raise ResourceAbuse(f"Sandbox /work exceeded {limit} MiB")
 
     def exec(
         self,

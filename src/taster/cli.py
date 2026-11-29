@@ -261,6 +261,22 @@ def _watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scan(args: argparse.Namespace) -> int:
+    from .scan import ScanOptions, run_scan
+
+    options = ScanOptions(
+        state_dir=args.state_dir, profile=args.profile, net_mode=args.net_mode,
+        explorer=args.explorer, max_steps=args.max_steps, budget_seconds=args.budget_seconds,
+        max_cost_usd=args.max_cost_usd, keep_staging=args.keep_staging,
+    )
+    result = run_scan(
+        args.repository, options,
+        announce=lambda control: print(f"Run {control.run_id}", file=sys.stderr, flush=True),
+    )
+    print(json.dumps(result, indent=2))
+    return 0 if result["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" else 1
+
+
 def _report(args: argparse.Namespace) -> int:
     from .kill_switch import RunControl, read_json
     from .report import render_timeline
@@ -338,6 +354,17 @@ def _parser() -> argparse.ArgumentParser:
         trial.add_argument("--budget-seconds", type=_bounded(600), default=120)
         trial.add_argument("--max-cost-usd", default="0")
         trial.set_defaults(handler=_run)
+    scan = commands.add_parser("scan", help="Collect bounded repository security observations")
+    scan.add_argument("repository")
+    scan.add_argument("--profile", choices=("small", "agent"), default="agent")
+    scan.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
+    scan.add_argument("--explorer", choices=("none", "live"), default="none")
+    scan.add_argument("--max-steps", type=_bounded(128), default=64)
+    scan.add_argument("--budget-seconds", type=_bounded(1800), default=240)
+    scan.add_argument("--max-cost-usd", default="0")
+    scan.add_argument("--keep-staging", action="store_true")
+    scan.add_argument("--state-dir", type=Path, default=state_directory())
+    scan.set_defaults(handler=_scan)
     kill = commands.add_parser("kill", help="Independently revoke and force-stop a run")
     kill.add_argument("run_id", nargs="?")
     kill.add_argument("--all", action="store_true")

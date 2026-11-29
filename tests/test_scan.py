@@ -49,3 +49,25 @@ def test_scan_deduplicates_and_preserves_defensive_indicators():
 def test_expected_use_does_not_become_a_suspicious_finding():
     event = SecurityEvent(code="CREDENTIAL_USED_AS_INTENDED", phase="agent_exercise")
     assert decide_scan([event], baseline_complete=True).verdict is ScanVerdict.NO_MALICIOUS_BEHAVIOR_OBSERVED
+
+
+
+def test_low_disk_scan_keeps_a_verifiable_result(tmp_path, monkeypatch, capsys):
+    from taster.audit import verify
+    from taster.cli import main
+    import json
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    state = tmp_path / "state"
+    monkeypatch.setenv("TASTER_SCAN_MIN_FREE_BYTES", str(10**24))
+    code = main(["scan", str(repo), "--net-mode", "none", "--state-dir", str(state)])
+    output = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert output["mode"] == "scan"
+    assert output["verdict"] == "INCONCLUSIVE" and output["reason"] == "LOW_DISK_SPACE"
+    assert output["cleanup"]["staging_cleaned"]
+    assert output["cleanup"]["docker_residue"] is None
+    run, = state.iterdir()
+    assert "LOW_DISK_SPACE" in (run / "report.md").read_text(encoding="utf-8")
+    assert verify(run / "audit.jsonl", output["audit_head"]).entries > 0

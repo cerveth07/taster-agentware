@@ -22,7 +22,41 @@ def _block(text):
     return "\n".join("    " + line for line in str(text).splitlines()) or "    (empty)"
 
 
+def render_scan_report(result):
+    reasons = ", ".join(result.get("reasons", (result["reason"],)))
+    lines = [
+        f"# Taster scan {result['run_id']}", "",
+        f"**{result['verdict']}** · {result['reason']}", "",
+        f"- Reasons {reasons}",
+        f"- Phase {result['phase']}",
+        f"- Audit head {result['audit_head']}",
+    ]
+    coverage = result.get("coverage", {})
+    cleanup = result.get("cleanup", {})
+    lines += ["", "## Coverage", ""]
+    lines += [f"- {name} {value}" for name, value in coverage.items()]
+    if result.get("static_findings"):
+        lines += ["", "## Static findings", ""]
+        lines += [
+            f"- {item['level']} {item['rule']} · {item['summary']}\n" + _block(item["file"])
+            for item in result["static_findings"]
+        ]
+    lines += [
+        "", "## Cleanup", "",
+        f"- Docker residue {cleanup.get('docker_residue')}",
+        f"- Staging cleaned {cleanup.get('staging_cleaned')}",
+        f"- Logical staging bytes removed {cleanup.get('staging_freed_bytes', 0):,}",
+        "", "## Evidence limits", "",
+        result.get("limitations", "A stopped scan provides only the evidence collected before revocation."),
+    ]
+    if result.get("detail"):
+        lines += ["", _block(result["detail"])]
+    return "\n".join(lines) + "\n"
+
+
 def render_report(result: dict) -> str:
+    if result.get("mode") == "scan":
+        return render_scan_report(result)
     verdict = result["verdict"]
     level = result.get("level")
     reason = result["reason"]

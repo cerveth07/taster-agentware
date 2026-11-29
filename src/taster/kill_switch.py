@@ -97,12 +97,16 @@ class RunControl:
         self.phase_file = self.directory / "phase.json"
         self.daemon_file = self.directory / "daemon.json"
         self.closing = self.directory / "closing"
+        self.scan_config = self.directory / "scan-config.json"
+        self.staging_lock = self.directory / "staging.lock"
 
     @classmethod
-    def create(cls, root: Path):
+    def create(cls, root: Path, *, scan_keep_staging: bool | None = None):
         control = cls(root, uuid4().hex[:16])
         root.mkdir(parents=True, exist_ok=True)
         control.directory.mkdir(mode=0o700)
+        if scan_keep_staging is not None:
+            write_json(control.scan_config, {"keep_staging": scan_keep_staging})
         control.audit.append("RUN_CREATED", run_id=control.run_id)
         return control
 
@@ -257,6 +261,8 @@ class RunControl:
                 write_text(self.closing, "")
             if outcome is None:
                 outcome = {"verdict": "INCONCLUSIVE", "level": None, "reason": "OPERATOR_STOP"}
+            scan = read_json(self.scan_config) if self.scan_config.is_file() else None
+            docker_residue = None
             cleanup_error = "Docker cleanup could not be verified" if docker is None else None
             if docker is not None:
                 try:
@@ -276,18 +282,44 @@ class RunControl:
                 try:
                     docker.clean(self.run_id)
                     docker.release_images(self.run_id)
-                    if any(
-                        docker.resources(self.run_id, kind)
-                        for kind in (
-                            "container",
-                            "volume",
-                            "network",
+                    if scan is None:
+                        residue = any(
+                            docker.resources(self.run_id, kind) for kind in ("container", "volume", "network")
                         )
-                    ):
+                    else:
+                        counts = {
+                            kind: len(docker.resources(self.run_id, kind))
+                            for kind in ("container", "volume", "network")
+                        }
+                        tags = docker.checked("image", "ls", "--format", "{{.Tag}}", "taster-run-image")
+                        counts["run_image"] = sum(tag.startswith(self.run_id + "-") for tag in tags.splitlines())
+                        docker_residue = counts
+                        residue = any(counts.values())
+                    if residue:
                         cleanup_error = "labeled Docker resources remain"
                 except DockerError as exc:
                     cleanup_error = str(exc)[:500]
-            checks = self.host_checks()
+            if scan is None:
+                checks = self.host_checks()
+            else:
+                from .staging import clean_staging
+
+                outcome["mode"] = "scan"
+                checks = {"input": None, "host_canary": None, "config": None}
+                try:
+                    with file_lock(self.staging_lock, timeout=20):
+                        checks = self.host_checks()
+                        staging = clean_staging(self.directory, keep=scan["keep_staging"])
+                except (OSError, ValueError) as exc:
+                    staging = {
+                        "staging_cleaned": False,
+                        "staging_freed_bytes": 0,
+                        "kept_staging": scan["keep_staging"],
+                    }
+                    cleanup_error = f"Scan staging cleanup could not be verified: {exc}"[:500]
+                if not staging["staging_cleaned"] and not staging["kept_staging"]:
+                    cleanup_error = cleanup_error or "scan staging paths remain"
+                outcome["cleanup"] = {"docker_residue": docker_residue, **staging}
             free = shutil.disk_usage(self.directory).free
             with file_lock(self.lock):
                 if self.stop_file.is_file():
@@ -298,6 +330,11 @@ class RunControl:
                     outcome["stop"] = marker
                 if any(value is False for value in checks.values()):
                     outcome.update(verdict="UNSAFE", reason="HOST_INTEGRITY_CHANGED")
+                elif outcome["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" and (
+                    cleanup_error or any(value is not True for value in checks.values())
+                ):
+                    reason = "CLEANUP_FAILED" if cleanup_error else "HOST_INTEGRITY_UNVERIFIED"
+                    outcome.update(verdict="INCONCLUSIVE", reason=reason)
                 elif outcome["verdict"].startswith("RUNS") and (
                     cleanup_error
                     or not outcome.get("replay_verified")
@@ -324,7 +361,20 @@ class RunControl:
                     cleanup_error=cleanup_error,
                     free_bytes=free,
                 )
+                if scan is not None:
+                    outcome["reasons"] = list(dict.fromkeys((outcome["reason"], *outcome.get("reasons", ()))))
                 try:
+                    if scan is not None:
+                        if staging.get("removed_staging"):
+                            self.audit.append(
+                                "STAGING_CLEANED", paths=staging["removed_staging"],
+                                logical_bytes=staging["staging_freed_bytes"],
+                            )
+                        self.audit.append(
+                            "RESIDUE_CHECK", docker_residue=docker_residue,
+                            staging_cleaned=staging["staging_cleaned"],
+                            kept_staging=staging["kept_staging"],
+                        )
                     if stop := outcome.get("stop"):
                         self.audit.append("KILL_REQUESTED", **stop)
                         if event := stop.get("security_event"):
@@ -351,13 +401,17 @@ class RunControl:
                     verify(self.audit.path, outcome["audit_head"])
                     outcome["audit_verified"] = True
                 except (AuditError, OSError) as exc:
-                    if outcome["verdict"].startswith("RUNS"):
+                    if outcome["verdict"].startswith("RUNS") or (
+                        outcome["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+                    ):
                         outcome.update(
                             verdict="INCONCLUSIVE", reason="AUDIT_UNAVAILABLE", level=None
                         )
                     outcome.update(
                         audit_head=None, audit_verified=False, audit_error=str(exc)[:500]
                     )
+                if scan is not None and outcome["reason"] not in outcome["reasons"]:
+                    outcome["reasons"].insert(0, outcome["reason"])
                 write_text(self.directory / "report.md", render_report(outcome))
                 write_json(self.result_file, outcome)
             return outcome
