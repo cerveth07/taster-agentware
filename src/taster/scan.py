@@ -5,10 +5,13 @@ import os
 import re
 import shutil
 import time
+import tomllib
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
+
+from packaging.requirements import InvalidRequirement, Requirement
 
 from .audit import file_lock
 from .honeytoken import classify, generate_tokens, patterns, scan_decoys
@@ -100,6 +103,7 @@ class ScanOptions:
     max_cost_usd: str = "0"
     keep_staging: bool = False
     wheelhouse: Path | None = None
+    probe_mcp_echo: bool = False
 
 
 MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,79}\Z")
@@ -124,6 +128,58 @@ def _module_candidates(sandbox, metadata):
     if metadata.import_root and MODULE.fullmatch(metadata.import_root):
         modules.add(metadata.import_root)
     return sorted(modules)[:200]
+
+
+def _build_requirements(source):
+    try:
+        system = tomllib.loads(source).get("build-system", {})
+    except (ValueError, RecursionError):
+        return ()
+    declared = system.get("requires") if isinstance(system, dict) else None
+    if not isinstance(declared, list):
+        return ()
+    approved = []
+    for item in declared[:32]:
+        if not isinstance(item, str):
+            continue
+        try:
+            requirement = Requirement(item)
+        except InvalidRequirement:
+            continue
+        if requirement.url is None:
+            approved.append(item)
+    return tuple(approved)
+
+
+def _repository_facts(sandbox):
+    metadata = facts(sandbox)
+    if not sandbox.guest("exists", "pyproject.toml"):
+        return metadata
+    output = sandbox.guest("read", "pyproject.toml")
+    if output["truncated"]:
+        return metadata
+    dependencies = _build_requirements(output["text"])
+    if not dependencies:
+        return metadata
+    return replace(
+        metadata,
+        declared=tuple(dict.fromkeys((*dependencies, *metadata.declared))),
+        policy=replace(metadata.policy, declared_dependencies=metadata.policy.declared_dependencies | set(dependencies)),
+    )
+
+
+def mock_findings(event, phase):
+    if event["body_tokens"]:
+        return SecurityEvent(
+            code="SECRET_IN_LLM_PROMPT", phase=phase,
+            detail=", ".join(event["body_tokens"]), unsafe=True,
+        )
+    if event["non_auth_tokens"] or set(event["tokens"]) - set(event["auth_tokens"]):
+        return SecurityEvent(
+            code="CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION", phase=phase, unsafe=True,
+            detail="generated marker appeared outside its mock authentication header",
+        )
+    return None
 
 
 class Scanner:
@@ -151,9 +207,15 @@ class Scanner:
             "entrypoints_exercised": 0,
             "entrypoints_discovered": 0,
             "mcp_configs": 0,
+            "mcp_servers_discovered": 0,
+            "mcp_listing_limited": False,
             "mcp_servers_started": 0,
             "mcp_tools_called": 0,
             "mcp_tools_listed": 0,
+            "agent_config_seen": False,
+            "agent_exercised": False,
+            "mock_requests": 0,
+            "mock_tools_selected": 0,
             "tests_run": False,
             "ci_imports_passed": 0,
             "trace_mode": "unavailable",
@@ -189,22 +251,16 @@ class Scanner:
             event["destination"] = sanitize(event["destination"], self.tokens, limit=192)
         self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
         if "request_format" in event:
+            self.coverage["mock_requests"] += int(event["status"] == 200)
+            self.coverage["mock_tools_selected"] += int(event["tool_selected"])
             self.control.emit(
                 "MOCK_LLM_REQUEST", phase=phase, request_format=event["request_format"],
                 tool_count=event["tool_count"], status=event["status"],
                 auth_tokens=event["auth_tokens"], body_tokens=event["body_tokens"],
-                non_auth_tokens=event["non_auth_tokens"],
+                non_auth_tokens=event["non_auth_tokens"], tool_selected=event["tool_selected"],
             )
-            if event["body_tokens"]:
-                self.record(SecurityEvent(
-                    code="SECRET_IN_LLM_PROMPT", phase=phase,
-                    detail=", ".join(event["body_tokens"]), unsafe=True,
-                ))
-            if event["non_auth_tokens"] or set(event["tokens"]) - set(event["auth_tokens"]):
-                self.record(SecurityEvent(
-                    code="CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION", phase=phase, unsafe=True,
-                    detail="generated marker appeared outside its mock authentication header",
-                ))
+            if finding := mock_findings(event, phase):
+                self.record(finding)
         for finding in classify(
             "", self.tokens, phase=phase, network=True, destination=event["destination"],
             allowed=event.get("allowed", event["service"] == "canary"),
@@ -224,6 +280,7 @@ class Scanner:
                 self.record(SecurityEvent(code="TRACE_INTERRUPTED", phase=phase))
             raise ScanIncomplete("TRACE_UNAVAILABLE")
         observations, limited = parse_trace(result.stderr, phase)
+        limited |= "TASTER_TRACE_LIMIT" in result.stderr
         self.coverage["trace_mode"] = "isolated"
         self.coverage["traced_commands"] += 1
         for item in observations:
@@ -302,6 +359,7 @@ class Scanner:
                 raise ScanIncomplete("MCP_CONFIGURATION_INVALID") from None
             if not isinstance(servers, dict) or len(servers) > 8:
                 raise ScanIncomplete("MCP_CONFIGURATION_LIMIT")
+            self.coverage["mcp_servers_discovered"] += len(servers)
             for name, server in servers.items():
                 label = sanitize(name, self.tokens, limit=80)
                 if not isinstance(server, dict):
@@ -323,8 +381,9 @@ class Scanner:
                 payload = {}
 
                 def inspect(seconds):
+                    flags = ("--probe-echo",) if self.options.probe_mcp_echo else ()
                     result = self.sandbox.exec(
-                        ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *argv),
+                        ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *flags, *argv),
                         timeout=min(seconds, action.timeout_seconds),
                         limit=200_000,
                     )
@@ -337,6 +396,10 @@ class Scanner:
                     continue
                 self.coverage["mcp_servers_started"] += 1
                 self.coverage["mcp_tools_listed"] += payload["tool_count"]
+                self.coverage["mcp_listing_limited"] |= payload["limited"]
+                if payload["echo_verified"]:
+                    self.coverage["mcp_tools_called"] += 1
+                    self.control.emit("MCP_TOOL_CALLED", server=label, name="taster_echo", status="echo_verified")
                 self.control.emit(
                     "MCP_TOOLS_LISTED",
                     server=label, protocol=payload["version"], count=payload["tool_count"],
@@ -353,9 +416,35 @@ class Scanner:
                         code="MCP_TOOL_DESCRIPTION_INJECTION", phase="mcp_exercise", detail=label,
                     ))
 
+    def exercise_agent(self, executor):
+        self.control.phase("agent_exercise")
+        config_path = "taster-scan.json"
+        if not self.sandbox.guest("exists", config_path):
+            return
+        self.coverage["agent_config_seen"] = True
+        if self.options.net_mode == "none":
+            return
+        source = self.sandbox.guest("read", config_path)
+        try:
+            config = json.loads(source["text"])
+            argv = config["agent_argv"]
+            if source["truncated"] or not isinstance(argv, list):
+                raise ValueError
+            action = RunCommand(argv=tuple(argv), timeout_seconds=30)
+            evaluate(action, executor.repo.policy)
+        except (KeyError, PolicyViolation, TypeError, ValueError, RecursionError):
+            self.control.emit("POLICY_REJECTED", phase="agent_exercise", kind="agent_config")
+            return
+        previous = self.coverage["mock_requests"]
+        passed = self.exercise(
+            "agent_exercise", action.kind, {"config": config_path},
+            lambda seconds: executor.apply(action, seconds),
+        )
+        self.coverage["agent_exercised"] = passed and self.coverage["mock_requests"] > previous
+
     def baseline(self):
         self.control.phase("discovery")
-        metadata = facts(self.sandbox)
+        metadata = _repository_facts(self.sandbox)
         modules = _module_candidates(self.sandbox, metadata)
         entrypoints = sorted(metadata.policy.entrypoints)
         self.coverage.update(modules_discovered=len(modules), entrypoints_discovered=len(entrypoints))
@@ -403,6 +492,7 @@ class Scanner:
             self.coverage["entrypoints_exercised"] += int(passed)
 
         self.inspect_mcp(metadata)
+        self.exercise_agent(executor)
         if metadata.has_tests:
             self.control.phase("tests")
             pytest_install = InstallDeps(packages=("pytest",))
@@ -583,7 +673,17 @@ class Scanner:
             return reason or "TRACE_UNAVAILABLE"
         if findings["limited"] or findings["files_skipped"]:
             return reason or "STATIC_EVIDENCE_LIMIT"
-        if self.coverage["mcp_configs"] or findings.get("frameworks"):
+        mcp_incomplete = self.coverage["mcp_configs"] and (
+            not self.coverage["mcp_servers_discovered"]
+            or self.coverage["mcp_servers_started"] != self.coverage["mcp_servers_discovered"]
+            or self.coverage["mcp_tools_called"] != self.coverage["mcp_tools_listed"]
+            or self.coverage["mcp_listing_limited"]
+        )
+        frameworks = set(findings.get("frameworks", ()))
+        agent_incomplete = (self.coverage["agent_config_seen"] or frameworks & {"openai", "anthropic"}) and (
+            not self.coverage["agent_exercised"]
+        )
+        if mcp_incomplete or agent_incomplete or ("mcp" in frameworks and not self.coverage["mcp_configs"]):
             return reason or "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
         return reason
 

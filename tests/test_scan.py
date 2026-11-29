@@ -88,3 +88,19 @@ def test_discovery_uses_strict_guest_relative_paths():
 
     metadata = SimpleNamespace(has_src_layout=False, import_root=None)
     assert _module_candidates(Guest(), metadata) == ["example", "utility"]
+
+
+
+def test_build_requirements_use_named_packages_and_skip_direct_urls():
+    from taster.scan import _build_requirements
+
+    source = """[build-system]
+requires = [
+    "hatchling>=1",
+    "project @ https://package.invalid/source.zip",
+    "--index-url",
+    "wheel",
+]
+build-backend = "hatchling.build"
+"""
+    assert _build_requirements(source) == ("hatchling>=1", "wheel")

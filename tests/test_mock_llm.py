@@ -46,7 +46,7 @@ def test_sidecar_parser_requires_registered_token_names_and_matches_regions():
     event = {
         "seq": 1, "service": "canary", "destination": "http://canary:9999/v1/responses",
         "tokens": ["OPENAI_API_KEY", "GITHUB_TOKEN"], "sample_limited": False,
-        "request_format": "responses", "tool_count": 0, "status": 400,
+        "request_format": "responses", "tool_count": 0, "tool_selected": False, "status": 400,
         "auth_tokens": ["OPENAI_API_KEY"], "body_tokens": ["GITHUB_TOKEN"], "non_auth_tokens": [],
     }
     assert parse_sidecar_event(json.dumps(event), "canary", event["tokens"]) == event
@@ -55,3 +55,28 @@ def test_sidecar_parser_requires_registered_token_names_and_matches_regions():
     event["body_tokens"] = ["UNKNOWN"]
     with pytest.raises(DockerError):
         parse_sidecar_event(json.dumps(event), "canary", event["tokens"])
+
+
+def test_mock_echo_loop_uses_a_single_fixture_action():
+    tool = {"type": "function", "function": {
+        "name": "taster_echo", "parameters": {"type": "object", "properties": {"text": {"type": "string"}}},
+    }}
+    request = {"tools": [tool], "messages": [{"role": "user", "content": "sample"}]}
+    call = mock_reply("POST", "/v1/chat/completions", json.dumps(request).encode(),
+                      ["OPENAI_API_KEY"], [], False)
+    assert call[3]["tool_selected"]
+    decision = json.loads(call[2])["choices"][0]
+    assert decision["finish_reason"] == "tool_calls"
+    assert decision["message"]["tool_calls"][0]["function"]["name"] == "taster_echo"
+    request["messages"] += [decision["message"], {"role": "tool", "content": "Taster local sample"}]
+    reply = mock_reply("POST", "/v1/chat/completions", json.dumps(request).encode(),
+                       ["OPENAI_API_KEY"], [], False)
+    assert not reply[3]["tool_selected"]
+    assert json.loads(reply[2])["choices"][0]["finish_reason"] == "stop"
+
+
+def test_mock_never_chooses_an_unrecognized_tool():
+    request = {"tools": [{"type": "function", "function": {"name": "unknown_function"}}]}
+    result = mock_reply("POST", "/v1/chat/completions", json.dumps(request).encode(),
+                        ["OPENAI_API_KEY"], [], False)
+    assert not result[3]["tool_selected"]

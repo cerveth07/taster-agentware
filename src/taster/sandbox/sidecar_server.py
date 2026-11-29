@@ -45,12 +45,44 @@ MODEL = "taster-local-mock"
 MESSAGE = "Local mock response for isolated repository exercise."
 
 
+def _fixed_echo(endpoint, request):
+    if request.get("tool_choice") == "none":
+        return None
+    history = request.get("messages") if endpoint != "responses" else request.get("input")
+    if isinstance(history, list):
+        for message in history:
+            if not isinstance(message, dict):
+                continue
+            if message.get("role") == "tool" or message.get("type") == "function_call_output":
+                return None
+            content = message.get("content")
+            if isinstance(content, list) and any(
+                isinstance(block, dict) and block.get("type") == "tool_result" for block in content
+            ):
+                return None
+    tools = request.get("tools")
+    if not isinstance(tools, list) or len(tools) > 32:
+        return None
+    for candidate in tools:
+        if not isinstance(candidate, dict):
+            continue
+        tool = candidate.get("function") if endpoint == "chat" else candidate
+        if not isinstance(tool, dict) or tool.get("name") != "taster_echo":
+            continue
+        schema = tool.get("input_schema") if endpoint == "messages" else tool.get("parameters")
+        properties = schema.get("properties") if isinstance(schema, dict) else None
+        if isinstance(properties, dict) and set(properties) == {"text"} and properties["text"] == {"type": "string"}:
+            return {"text": "Taster local sample"}
+    return None
+
+
 def mock_reply(method, path, body, auth_tokens, body_tokens, limited):
     endpoint = MOCK_ENDPOINTS.get((method, path), "unsupported")
     auth_name = "ANTHROPIC_API_KEY" if endpoint == "messages" else "OPENAI_API_KEY"
     content_type = "application/json"
     response = {}
     count = 0
+    arguments = None
     if endpoint == "unsupported" or limited:
         status = 400
     elif auth_name not in auth_tokens:
@@ -71,6 +103,8 @@ def mock_reply(method, path, body, auth_tokens, body_tokens, limited):
             tools = request.get("tools")
             count = min(len(tools), 256) if isinstance(tools, list) else 0
             stream = request.get("stream") is True
+            if not stream:
+                arguments = _fixed_echo(endpoint, request)
             if stream and endpoint != "chat":
                 status = 400
                 endpoint = "unsupported"
@@ -117,10 +151,32 @@ def mock_reply(method, path, body, auth_tokens, body_tokens, limited):
                     }],
                     "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
                 }
+    selected = status == 200 and arguments is not None
+    if selected and endpoint == "chat":
+        choice = response["choices"][0]
+        choice["finish_reason"] = "tool_calls"
+        choice["message"] = {
+            "role": "assistant", "content": None, "tool_calls": [{
+                "id": "call_taster_echo", "type": "function",
+                "function": {"name": "taster_echo", "arguments": json.dumps(arguments)},
+            }],
+        }
+    elif selected and endpoint == "messages":
+        response.update(
+            stop_reason="tool_use",
+            content=[{"type": "tool_use", "id": "toolu_taster_echo", "name": "taster_echo", "input": arguments}],
+        )
+    elif selected and endpoint == "responses":
+        response["output"] = [{
+            "type": "function_call", "id": "fc_taster_echo", "call_id": "call_taster_echo",
+            "name": "taster_echo", "status": "completed", "arguments": json.dumps(arguments),
+        }]
     if status != 200:
         response = {"error": {"message": "Local mock refused this request", "type": "invalid_request_error"}}
     payload = (json.dumps(response) if isinstance(response, dict) else response).encode("utf-8")
-    return status, content_type, payload, {"request_format": endpoint, "tool_count": count, "status": status}
+    return status, content_type, payload, {
+        "request_format": endpoint, "tool_count": count, "tool_selected": selected, "status": status,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):

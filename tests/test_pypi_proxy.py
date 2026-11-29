@@ -285,3 +285,13 @@ def test_event_budget_refuses_new_dials_and_emits_one_bounded_marker():
         "sample_limited": True,
         "allowed": True,
     }
+
+
+
+def test_proxy_token_policy_covers_every_registered_scan_decoy():
+    from taster.honeytoken import generate_tokens, patterns
+    from taster.sandbox.pypi_proxy import TOKEN_NAMES
+
+    for token in generate_tokens(scanner=True):
+        assert token.name in TOKEN_NAMES
+        assert 1 <= len(patterns(token)) <= 16

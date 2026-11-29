@@ -32,3 +32,17 @@ def test_normalizes_dns_from_inert_batched_trace_text():
     data = 'sendmmsg(3<UDP:[127.0.0.1:53]>, [{msg_hdr={msg_iov=[{iov_base="'+escaped+'"}]}}], 1, 0) = 1'
     items, _ = parse_trace(data, "test")
     assert [(row.kind, row.value) for row in items] == [("dns", "example.invalid")]
+
+
+
+def test_tracer_relay_discards_unrelated_library_reads():
+    from io import BytesIO
+
+    from taster.sandbox.trace_attach import relay_evidence
+
+    ordinary = b'openat(AT_FDCWD, "/work/regular.txt", O_RDONLY) = 3\n'
+    watched = b'openat(AT_FDCWD, "/home/taster/.netrc", O_RDONLY) = 3\n'
+    metadata = b'execve("/usr/bin/true", ["true"], 0x0) = 0\n'
+    stream = BytesIO()
+    relay_evidence(BytesIO(ordinary + watched + metadata), stream)
+    assert stream.getvalue() == watched + metadata

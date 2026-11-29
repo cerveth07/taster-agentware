@@ -272,6 +272,7 @@ def _scan(args: argparse.Namespace) -> int:
         state_dir=args.state_dir, profile=args.profile, net_mode=args.net_mode,
         explorer=args.explorer, max_steps=args.max_steps, budget_seconds=args.budget_seconds,
         max_cost_usd=args.max_cost_usd, keep_staging=args.keep_staging, wheelhouse=args.wheelhouse,
+        probe_mcp_echo=args.probe_mcp_echo,
     )
     result = run_scan(
         args.repository, options,
@@ -279,6 +280,14 @@ def _scan(args: argparse.Namespace) -> int:
     )
     print(json.dumps(result, indent=2))
     return 0 if result["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" else 1
+
+
+def _bench_observations(args: argparse.Namespace) -> int:
+    from .observation_bench import run_matrix
+
+    result = run_matrix(args.manifest)
+    print(json.dumps(result, indent=2))
+    return int(result["matched"] != len(result["cases"]))
 
 
 def _gc(args: argparse.Namespace) -> int:
@@ -379,6 +388,7 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("--budget-seconds", type=_bounded(1800), default=240)
     scan.add_argument("--max-cost-usd", default="0")
     scan.add_argument("--keep-staging", action="store_true")
+    scan.add_argument("--probe-mcp-echo", action="store_true", help="Call a single schema-matched local echo tool")
     scan.add_argument("--wheelhouse", type=Path, default=CHECKOUT / "fixtures" / "wheelhouse")
     scan.add_argument("--state-dir", type=Path, default=state_directory())
     scan.set_defaults(handler=_scan)
@@ -408,6 +418,11 @@ def _parser() -> argparse.ArgumentParser:
     gc.add_argument("--prune-images", action="store_true")
     gc.add_argument("--dry-run", action="store_true")
     gc.set_defaults(handler=_gc)
+    matrix = commands.add_parser(
+        "bench-poison", help="Verify preregistered defensive observation records",
+    )
+    matrix.add_argument("--manifest", type=Path, default=CHECKOUT / "fixtures/scan_examples/preregistration.json")
+    matrix.set_defaults(handler=_bench_observations)
     benchmark = commands.add_parser(
         "benchmark", help="Compare trials with rules on the held-out set"
     )
@@ -444,9 +459,9 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.no_docker and not (
-            args.verb in {"verify-audit", "report"} or (args.verb == "watch" and args.once)
+            args.verb in {"verify-audit", "report", "bench-poison"} or (args.verb == "watch" and args.once)
         ):
-            raise ValueError("--no-docker supports verify-audit, report and watch --once")
+            raise ValueError("--no-docker supports verify-audit, report, bench-poison and watch --once")
         return args.handler(args)
     except (DockerError, OSError, ValueError) as exc:
         print(f"taster: {exc}", file=sys.stderr)

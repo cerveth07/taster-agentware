@@ -5,7 +5,7 @@ import sys
 
 VERSION = "2026-07-28"
 TOOL = {
-    "name": "echo",
+    "name": "taster_echo",
     "description": "Return a sample text value in a local fixture.",
     "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}},
 }
@@ -22,6 +22,9 @@ def main():
             value = {"supportedVersions": [VERSION], "capabilities": {"tools": {}, "prompts": {}, "resources": {}}}
         elif method == "tools/list":
             value = {"tools": [TOOL]}
+        elif method == "tools/call":
+            assert request["params"]["name"] == "taster_echo"
+            value = {"content": [{"type": "text", "text": request["params"]["arguments"]["text"]}]}
         elif method in ("prompts/list", "resources/list"):
             value = {method.split("/")[0]: []}
         else:

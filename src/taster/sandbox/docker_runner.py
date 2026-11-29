@@ -110,7 +110,7 @@ def parse_sidecar_event(line: str, service: str, known_tokens=None):
         fields.add("allowed")
     is_mock = service == "canary" and isinstance(event, dict) and "request_format" in event
     if is_mock:
-        fields.update(("request_format", "tool_count", "status", "auth_tokens", "body_tokens", "non_auth_tokens"))
+        fields.update(("request_format", "tool_count", "tool_selected", "status", "auth_tokens", "body_tokens", "non_auth_tokens"))
     if (
         not isinstance(event, dict)
         or set(event) != fields
@@ -127,6 +127,7 @@ def parse_sidecar_event(line: str, service: str, known_tokens=None):
         event["request_format"] not in ("models", "chat", "responses", "messages", "unsupported")
         or type(event["tool_count"]) is not int
         or not 0 <= event["tool_count"] <= 256
+        or type(event["tool_selected"]) is not bool
         or type(event["status"]) is not int
         or event["status"] not in (200, 400, 401)
         or any(

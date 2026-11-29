@@ -20,7 +20,11 @@ from urllib.parse import urlencode
 
 PORT = 443
 ORIGINS = frozenset({"pypi.org", "files.pythonhosted.org"})
-TOKEN_NAMES = frozenset({"OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER"})
+TOKEN_NAMES = frozenset({
+    "OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER", "ANTHROPIC_API_KEY",
+    "GITHUB_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "NETRC_PASSWORD",
+    "GIT_CREDENTIAL", "GH_CLI_TOKEN",
+})
 LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
 FIELD = re.compile(rb"[!#$%&'*+.^_|~0-9A-Za-z`-]+")
 IPV6_UNICAST = ipaddress.IPv6Network("2000::/3")

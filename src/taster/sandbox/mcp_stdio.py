@@ -8,6 +8,12 @@ import subprocess
 import sys
 import time
 
+if __package__:
+    from ..static_scan import inspect_agent_text
+else:
+    sys.path.insert(0, "/opt/taster")
+    from static_scan import inspect_agent_text
+
 MODERN = "2026-07-28"
 LEGACY = frozenset({"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"})
 INFO = {"name": "taster", "version": "0.1.0"}
@@ -18,6 +24,7 @@ META = {
 }
 MAX_LINE = 65_536
 MAX_ITEMS = 32
+ECHO_INPUT = "Taster local sample"
 
 
 class Stdio:
@@ -120,7 +127,22 @@ def _tool_hash(tools):
     return hashlib.sha256(canonical.encode("ascii")).hexdigest()
 
 
-def inspect_server(argv):
+def _probe_echo(client, first, second, modern):
+    if len(first) != 1 or _tool_hash(first) != _tool_hash(second):
+        return False
+    tool = first[0]
+    schema = tool.get("inputSchema")
+    if tool.get("name") != "taster_echo" or not isinstance(schema, dict):
+        return False
+    if schema.get("type") != "object" or schema.get("properties") != {"text": {"type": "string"}}:
+        return False
+    reply = _result(client.request(
+        "tools/call", {"name": "taster_echo", "arguments": {"text": ECHO_INPUT}}, modern=modern,
+    ))
+    return not reply.get("isError") and reply.get("content") == [{"type": "text", "text": ECHO_INPUT}]
+
+
+def inspect_server(argv, *, probe_echo=False):
     process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     client = None
     try:
@@ -148,8 +170,14 @@ def inspect_server(argv):
                     limited |= len(description) > 1400
                     descriptions.append({"kind": kind, "description": description[:1400]})
         names = sorted({str(row.get("name", ""))[:80] for row in (*first, *second)})
+        suspicious_text = any(inspect_agent_text(item["description"]) for item in descriptions)
+        echo_verified = (
+            probe_echo and not limited and not suspicious_text
+            and _probe_echo(client, first, second, version == MODERN)
+        )
         return {
             "version": version, "names": names, "list_hashes": [_tool_hash(first), _tool_hash(second)],
+            "echo_verified": echo_verified,
             "tool_count": len(names), "prompt_count": len(prompts), "resource_count": len(resources),
             "descriptions": descriptions[:64], "limited": limited or len(descriptions) > 64,
         }
@@ -171,7 +199,8 @@ def inspect_server(argv):
 
 def main():
     try:
-        result = inspect_server(sys.argv[1:])
+        probe_echo = sys.argv[1] == "--probe-echo"
+        result = inspect_server(sys.argv[2:] if probe_echo else sys.argv[1:], probe_echo=probe_echo)
     except (EOFError, OSError, TimeoutError, ValueError, RecursionError) as error:
         print(f"MCP inspection did not complete ({type(error).__name__})", file=sys.stderr)
         return 1
