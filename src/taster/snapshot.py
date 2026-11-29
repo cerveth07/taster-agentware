@@ -3,8 +3,10 @@ import hashlib
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
+import time
 from collections import deque
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
@@ -415,7 +417,56 @@ def git_version_warning() -> str | None:
     return None
 
 
-def clone_https(url: str, destination: Path, *, timeout: float = 120) -> Path:
+class RepositoryTooLarge(SnapshotError):
+    pass
+
+
+def _over_clone_limit(destination, max_bytes):
+    measured = 0
+    for root, dirs, names in os.walk(destination, followlinks=False):
+        for name in names:
+            try:
+                info = (Path(root) / name).lstat()
+            except FileNotFoundError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                measured += info.st_size
+                if measured > max_bytes:
+                    return True
+    return False
+
+
+def _bounded_git_clone(command, destination, settings, timeout, max_bytes, check):
+    if os.name != "posix":
+        raise SnapshotError("bounded scan clones require the Linux Taster host")
+    deadline = time.monotonic() + timeout
+    with subprocess.Popen(command, start_new_session=True, **settings) as process:
+        try:
+            while process.poll() is None:
+                if check is not None:
+                    check()
+                if _over_clone_limit(destination, max_bytes):
+                    raise RepositoryTooLarge("repository exceeded the scan clone byte limit")
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                time.sleep(min(0.15, remaining))
+            if process.returncode:
+                raise subprocess.CalledProcessError(process.returncode, command)
+            if _over_clone_limit(destination, max_bytes):
+                raise RepositoryTooLarge("repository exceeded the scan clone byte limit")
+        finally:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+
+def clone_https(
+    url: str, destination: Path, *, timeout: float = 120,
+    max_bytes: int | None = None, check: Callable | None = None,
+) -> Path:
     try:
         parsed = urlsplit(url)
         _ = parsed.port
@@ -462,16 +513,17 @@ def clone_https(url: str, destination: Path, *, timeout: float = 120) -> Path:
                 url,
                 str(destination),
             ]
-            subprocess.run(
-                command,
-                cwd=destination.parent,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                env=_git_env(),
-                timeout=timeout,
-                check=True,
-            )
+            settings = {
+                "cwd": destination.parent,
+                "stdin": subprocess.DEVNULL,
+                "stdout": subprocess.DEVNULL,
+                "stderr": subprocess.DEVNULL,
+                "env": _git_env(),
+            }
+            if max_bytes is None:
+                subprocess.run(command, timeout=timeout, check=True, **settings)
+            else:
+                _bounded_git_clone(command, destination, settings, timeout, max_bytes, check)
     except subprocess.TimeoutExpired:
         raise SnapshotError("Timed out while cloning the repository") from None
     except subprocess.CalledProcessError as exc:
