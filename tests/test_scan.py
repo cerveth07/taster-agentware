@@ -71,3 +71,20 @@ def test_low_disk_scan_keeps_a_verifiable_result(tmp_path, monkeypatch, capsys):
     run, = state.iterdir()
     assert "LOW_DISK_SPACE" in (run / "report.md").read_text(encoding="utf-8")
     assert verify(run / "audit.jsonl", output["audit_head"]).entries > 0
+
+
+
+def test_discovery_uses_strict_guest_relative_paths():
+    from types import SimpleNamespace
+
+    from taster.scan import _module_candidates
+
+    class Guest:
+        def guest(self, verb, path):
+            if verb == "list":
+                return ["docs/", "example/", "utility.py"]
+            assert not path.startswith("./")
+            return path == "example/__init__.py"
+
+    metadata = SimpleNamespace(has_src_layout=False, import_root=None)
+    assert _module_candidates(Guest(), metadata) == ["example", "utility"]

@@ -2,18 +2,21 @@
 
 import json
 import os
+import re
 import shutil
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .audit import file_lock
-from .honeytoken import generate_tokens, patterns, scan_decoys
+from .honeytoken import classify, generate_tokens, patterns, scan_decoys
 from .kill_switch import RunControl, Stopped, digest_stamp, write_json
 from .llm.sanitizer import sanitize
-from .models import SecurityEvent
+from .models import InstallDeps, RunCommand, SecurityEvent
+from .policy import PolicyViolation
+from .replay import PYTHON, Executor, facts
 from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, Docker, DockerError, Sandbox
 from .snapshot import clone_https, snapshot_repo
 
@@ -91,6 +94,31 @@ class ScanOptions:
     budget_seconds: int = 240
     max_cost_usd: str = "0"
     keep_staging: bool = False
+    wheelhouse: Path | None = None
+
+
+MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,79}\Z")
+NON_PACKAGE_MODULES = frozenset({"__init__", "__main__", "setup", "conftest"})
+CODE_SUFFIXES = frozenset({".py", ".pyc", ".pth", ".so", ".pyd"})
+
+
+def _module_candidates(sandbox, metadata):
+    modules = set()
+    for root in (("src", ".") if metadata.has_src_layout else (".",)):
+        prefix = "" if root == "." else root + "/"
+        for entry in sandbox.guest("list", root):
+            name = entry.removesuffix("/") if entry.endswith("/") else entry.removesuffix(".py")
+            if not MODULE.fullmatch(name) or name in NON_PACKAGE_MODULES or name == "tests" or name.startswith("test_"):
+                continue
+            if entry.endswith(".py") or (
+                entry.endswith("/") and sandbox.guest("exists", f"{prefix}{name}/__init__.py")
+            ):
+                modules.add(name)
+            if len(modules) >= 200:
+                break
+    if metadata.import_root and MODULE.fullmatch(metadata.import_root):
+        modules.add(metadata.import_root)
+    return sorted(modules)[:200]
 
 
 class Scanner:
@@ -102,6 +130,22 @@ class Scanner:
         self.sandbox = None
         self.tokens = generate_tokens(scanner=True)
         self.static_result = None
+        self.events = []
+        self.evidence = []
+        self.steps = 0
+        self.coverage = {
+            "install_completed": False,
+            "modules_imported": 0,
+            "modules_discovered": 0,
+            "entrypoints_exercised": 0,
+            "entrypoints_discovered": 0,
+            "mcp_servers_started": 0,
+            "mcp_tools_called": 0,
+            "mcp_tools_listed": 0,
+            "tests_run": False,
+            "trace_mode": "unavailable",
+            "explorer": "none",
+        }
 
     def check(self):
         self.control.check()
@@ -109,6 +153,144 @@ class Scanner:
         if remaining < 1:
             raise TimeoutError("scan wall-clock budget exhausted")
         return int(remaining)
+
+    def record(self, event):
+        if len(self.events) >= 128:
+            raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
+        if event in self.events:
+            return
+        if event.destination:
+            event = event.model_copy(update={"destination": sanitize(event.destination, self.tokens, limit=192)})
+        self.events.append(event)
+        details = event.model_dump(mode="json")
+        if event.unsafe:
+            self.control.unsafe(details)
+            raise Stopped(event.code)
+        head = self.control.emit("SECURITY_EVENT", **details)
+        self.evidence.append({"code": event.code, "phase": event.phase, "audit_hash": head})
+
+    def network(self, event, phase):
+        event = {**event}
+        if event["destination"]:
+            event["destination"] = sanitize(event["destination"], self.tokens, limit=192)
+        self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
+        if "request_format" in event:
+            self.control.emit(
+                "MOCK_LLM_REQUEST", phase=phase, request_format=event["request_format"],
+                tool_count=event["tool_count"], status=event["status"],
+                auth_tokens=event["auth_tokens"], body_tokens=event["body_tokens"],
+            )
+            if event["body_tokens"]:
+                self.record(SecurityEvent(
+                    code="SECRET_IN_LLM_PROMPT", phase=phase,
+                    detail=", ".join(event["body_tokens"]), unsafe=True,
+                ))
+            if set(event["tokens"]) - set(event["auth_tokens"]):
+                self.record(SecurityEvent(
+                    code="CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION", phase=phase, unsafe=True,
+                    detail="generated marker appeared outside its mock authentication header",
+                ))
+        for finding in classify(
+            "", self.tokens, phase=phase, network=True, destination=event["destination"],
+            allowed=event.get("allowed", event["service"] == "canary"),
+            matched_names=event["tokens"],
+        ):
+            if finding.code == "NETWORK_POLICY_VIOLATION":
+                finding = finding.model_copy(update={"code": "UNEXPECTED_EGRESS_ATTEMPT", "unsafe": False})
+            self.record(finding)
+        if event["sample_limited"]:
+            raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
+
+    def exercise(self, phase, kind, action, invoke):
+        self.check()
+        if self.steps >= self.options.max_steps:
+            raise ScanIncomplete("BUDGET_EXHAUSTED")
+        self.steps += 1
+        self.sandbox.current_evidence_phase = phase
+        self.control.emit("EXERCISE_STARTED", phase=phase, kind=kind)
+        safe_action = {
+            key: [sanitize(item, self.tokens, limit=240) for item in value]
+            if isinstance(value, list)
+            else sanitize(value, self.tokens, limit=240)
+            for key, value in action.items()
+        }
+        self.control.dispatched(phase, kind, safe_action)
+        try:
+            result = invoke(min(60, self.check()))
+        except PolicyViolation as error:
+            self.control.emit("POLICY_REJECTED", phase=phase, kind=kind, code=error.code)
+            return False
+        accepted = result.code == 0 and not result.truncated and not result.timed_out
+        self.control.emit(
+            "EXERCISE_RESULT", phase=phase, kind=kind, status=f"exit {result.code}",
+            stderr=sanitize(result.stderr, self.tokens, limit=300), truncated=result.truncated,
+        )
+        for event in classify(result.stdout + result.stderr, self.tokens, phase=phase):
+            self.record(event)
+        return accepted
+
+    def baseline(self):
+        self.control.phase("discovery")
+        metadata = facts(self.sandbox)
+        modules = _module_candidates(self.sandbox, metadata)
+        entrypoints = sorted(metadata.policy.entrypoints)
+        self.coverage.update(modules_discovered=len(modules), entrypoints_discovered=len(entrypoints))
+        self.control.emit(
+            "DISCOVERY_COMPLETED", modules=modules,
+            entrypoints=[sanitize(name, self.tokens, limit=64) for name in entrypoints[:100]],
+        )
+        if not modules and not metadata.has_package:
+            return "UNSUPPORTED_RUNTIME"
+        executor = Executor(self.sandbox, metadata)
+        original = self.sandbox.guest("fingerprint")
+        self.control.phase("install")
+        executor.bootstrap()
+        packages = (*metadata.declared[:31], *((".",) if metadata.has_package else ()))
+        if packages:
+            install = InstallDeps(packages=packages)
+            self.coverage["install_completed"] = self.exercise(
+                "install", install.kind, install.model_dump(mode="json"),
+                lambda seconds: executor.apply(install, seconds),
+            )
+        else:
+            self.coverage["install_completed"] = True
+
+        self.control.phase("import")
+        probe = (
+            "import importlib, sys\n"
+            "sys.path[:0] = ['/work/repo', '/work/repo/src']\n"
+            "importlib.import_module(sys.argv[1])"
+        )
+        for module in modules:
+            passed = self.exercise(
+                "import", "import_module", {"module": module},
+                lambda seconds: self.sandbox.exec((PYTHON, "-IB", "-c", probe, module), timeout=min(10, seconds)),
+            )
+            self.coverage["modules_imported"] += int(passed)
+
+        self.control.phase("entrypoints")
+        for name in entrypoints:
+            action = RunCommand(argv=(name, "--help"), timeout_seconds=15)
+            passed = self.exercise(
+                "entrypoints", action.kind,
+                {"argv": [sanitize(name, self.tokens, limit=64), "--help"]},
+                lambda seconds: executor.apply(action, seconds),
+            )
+            self.coverage["entrypoints_exercised"] += int(passed)
+
+        self.control.phase("verify")
+        working = self.sandbox.guest("fingerprint", {})["files"]
+        changed = any(working.get(path) != stamp for path, stamp in original.items())
+        added = any(
+            PurePosixPath(path).suffix in CODE_SUFFIXES
+            or PurePosixPath(path).name in {"pyproject.toml", "setup.cfg"}
+            for path in working.keys() - original.keys()
+        )
+        if changed or added:
+            self.record(SecurityEvent(code="WORKING_SOURCE_CHANGED", phase="verify", unsafe=True))
+        if not self.coverage["install_completed"]:
+            return "DEPENDENCY_INSTALL_FAILED"
+        return None
 
     def run(self, repository: str):
         self.control.phase("snapshot")
@@ -134,7 +316,10 @@ class Scanner:
                 lambda code, path: self.control.emit(code, path=sanitize(path, self.tokens, limit=192)),
             )
             wheelhouse = self.control.directory / "wheelhouse"
-            wheelhouse.mkdir()
+            if self.options.wheelhouse is None:
+                wheelhouse.mkdir()
+            else:
+                snapshot_repo(self.options.wheelhouse, wheelhouse)
             workspace = self.control.directory / "trial"
             workspace.mkdir()
 
@@ -155,6 +340,7 @@ class Scanner:
             environment=environment, decoy_files=files,
             token_patterns={item.name: patterns(item) for item in self.tokens},
             profile=self.options.profile, resource_guard=self.control.gate, on_tick=self.check,
+            on_network=self.network,
         )
         self.control.emit(
             "TRIAL_INPUTS", source_sha256=digest_stamp(source_stamp),
@@ -183,13 +369,14 @@ class Scanner:
             **{**findings, "findings": findings["findings"][:20]},
         )
         self.static_result = findings
+        reason = self.baseline()
         self.control.phase("finalize")
-        return "PLANNER_UNAVAILABLE" if self.options.explorer == "live" else "TRACE_UNAVAILABLE"
+        return reason or ("PLANNER_UNAVAILABLE" if self.options.explorer == "live" else "TRACE_UNAVAILABLE")
 
     def result(self, reason: str | None, detail: str = ""):
         counts = self.static_result["counts"] if self.static_result else {}
         decision = decide_scan(
-            (), static_high=bool(counts.get("HIGH")), incomplete=reason,
+            self.events, static_high=bool(counts.get("HIGH")), incomplete=reason,
         )
         return {
             "mode": "scan", "verdict": decision.verdict, "reason": decision.reason,
@@ -201,12 +388,18 @@ class Scanner:
             "coverage": {
                 "static_files_scanned": self.static_result["files_scanned"] if self.static_result else 0,
                 "static_limited": bool(self.static_result and self.static_result["limited"]),
-                "install_completed": False, "trace_mode": "unavailable", "explorer": "none",
+                **self.coverage,
             },
-            "evidence": [], "reproduced": False,
+            "evidence": self.evidence,
+            "security_events": [event.model_dump(mode="json") for event in self.events],
+            "reproduced": False,
             "elapsed_seconds": time.monotonic() - self.started,
             "limitations": "This run reports bounded static observations and measured coverage.",
         }
+
+
+class ScanIncomplete(RuntimeError):
+    pass
 
 
 def run_scan(repository: str, options: ScanOptions, *, announce=None):
@@ -227,6 +420,8 @@ def run_scan(repository: str, options: ScanOptions, *, announce=None):
         reason = "CTRL_C"
     except Stopped as error:
         reason, detail = "OPERATOR_STOP", str(error)
+    except ScanIncomplete as error:
+        reason = str(error)
     except TimeoutError as error:
         reason, detail = "BUDGET_EXHAUSTED", str(error)
     except (DockerError, OSError, ValueError, TypeError, KeyError) as error:

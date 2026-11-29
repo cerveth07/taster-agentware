@@ -267,7 +267,7 @@ def _scan(args: argparse.Namespace) -> int:
     options = ScanOptions(
         state_dir=args.state_dir, profile=args.profile, net_mode=args.net_mode,
         explorer=args.explorer, max_steps=args.max_steps, budget_seconds=args.budget_seconds,
-        max_cost_usd=args.max_cost_usd, keep_staging=args.keep_staging,
+        max_cost_usd=args.max_cost_usd, keep_staging=args.keep_staging, wheelhouse=args.wheelhouse,
     )
     result = run_scan(
         args.repository, options,
@@ -363,6 +363,7 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("--budget-seconds", type=_bounded(1800), default=240)
     scan.add_argument("--max-cost-usd", default="0")
     scan.add_argument("--keep-staging", action="store_true")
+    scan.add_argument("--wheelhouse", type=Path, default=CHECKOUT / "fixtures" / "wheelhouse")
     scan.add_argument("--state-dir", type=Path, default=state_directory())
     scan.set_defaults(handler=_scan)
     kill = commands.add_parser("kill", help="Independently revoke and force-stop a run")
