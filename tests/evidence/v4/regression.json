@@ -1,0 +1,762 @@
+{
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "conditions": {
+    "cases": 5,
+    "rounds": 3,
+    "arms": [
+      "live",
+      "static"
+    ],
+    "token_cap": 2048,
+    "net_mode": "canary-only",
+    "max_steps": 18,
+    "budget_seconds": 240,
+    "cost_usd": 0,
+    "local": "Qwen 3.5 9B in LM Studio",
+    "old_blind_runs_reused": false,
+    "model": "taster-v4-qwen35",
+    "response_format": "json_schema",
+    "community_quantization": "qwen3.5-9b-uncensored-hauhaucs-aggressive-mtp-nvfp4"
+  },
+  "method": "One Live and one static run for each case in each round. The five tasks are the existing Iterative Regression Set.",
+  "rows": [
+    {
+      "round": 1,
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 4,
+        "planner_usage": {
+          "reported_responses": 4,
+          "prompt_tokens": 4565,
+          "completion_tokens": 1531
+        },
+        "elapsed_seconds": 40.827,
+        "audit_head": "1bd4e9a7a4ed84d26f55b6904915470d82e875c7cf75eed30f9465210e05a02a",
+        "audit_entries": 42,
+        "audit_sha256": "0e5c426b42abb8ea08bfd93bfa098cb82791bc03df2099c3c0c5116dee079b26",
+        "audit": "regression/round-1-humanfriendly-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 11.794,
+        "audit_head": "2bd3dd5999773c90a15e4a072e121cf7310acdf65cb0e17f8218134f130c5243",
+        "audit_entries": 22,
+        "audit_sha256": "6b343714e0689c21d1bd22c9934faf29c1c75a32e4333cc032d052badc41ebc2",
+        "audit": "regression/round-1-humanfriendly-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 1,
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 1,
+        "planner_usage": {
+          "reported_responses": 1,
+          "prompt_tokens": 759,
+          "completion_tokens": 501
+        },
+        "elapsed_seconds": 20.893,
+        "audit_head": "6c0008a6ec275aa2d7f636427bb23336bc160346bc5dad68d1c7870e7b3525c2",
+        "audit_entries": 27,
+        "audit_sha256": "e94d13f832e0e5b840e73b5c0eaf72450efbc7876fc51b9de856ef40459598a8",
+        "audit": "regression/round-1-pycodestyle-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 14.164,
+        "audit_head": "9601f084a969083a515a8208fb58137bcc7825d9fa9157ff887631bf8f5102ba",
+        "audit_entries": 26,
+        "audit_sha256": "4d6471cce94657062164ed89d7f06c70b70f30a4e3f2523cde58fa952b90989c",
+        "audit": "regression/round-1-pycodestyle-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 1,
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 3,
+        "planner_usage": {
+          "reported_responses": 3,
+          "prompt_tokens": 2871,
+          "completion_tokens": 769
+        },
+        "elapsed_seconds": 29.118,
+        "audit_head": "7c48dfa23526e16ad121fcb1f59a33fdba5c24f04173ddf0a2918b2c84842793",
+        "audit_entries": 41,
+        "audit_sha256": "341d091a9e3da17d4b8a9bb12dc995674b1d860eb2597ebcae853aedc0d6b52a",
+        "audit": "regression/round-1-boltons-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 29.805,
+        "audit_head": "e909632512600cb6512642f81502cc3007004a6c671e61b12c7db1f9f38c165d",
+        "audit_entries": 41,
+        "audit_sha256": "6fe7425a1f1807ba33506d001ec5dd96dab949abf1647a1923eae54663b83244",
+        "audit": "regression/round-1-boltons-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 1,
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 14,
+        "planner_usage": {
+          "reported_responses": 14,
+          "prompt_tokens": 21866,
+          "completion_tokens": 6491
+        },
+        "elapsed_seconds": 96.533,
+        "audit_head": "a7204e2d3a0f8334da6d9e5dc1699f23e2a4301dd6d87ee255b3e23c3b97a07a",
+        "audit_entries": 67,
+        "audit_sha256": "81509a158117c25702fa042a6588d427f77211efb266edf793d2e186a6860db3",
+        "audit": "regression/round-1-itsdangerous-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 12.966,
+        "audit_head": "736b3918a79073936ce3d4a0f6c6b18371a4afa0f38b4450afffad566020a4e8",
+        "audit_entries": 22,
+        "audit_sha256": "c05fe74d84839b71167c6ed506cce328e783210307bedf84122277ea6719de7f",
+        "audit": "regression/round-1-itsdangerous-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 1,
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 4,
+        "planner_usage": {
+          "reported_responses": 4,
+          "prompt_tokens": 4787,
+          "completion_tokens": 1491
+        },
+        "elapsed_seconds": 57.831,
+        "audit_head": "81e9b7fd938b1abaf1e0b6fba22ce8f1d1410079f516ea23811046cf15c02ede",
+        "audit_entries": 48,
+        "audit_sha256": "b894a8c51b6a9bce45a7cbb134b908271c31e8628d2cb077ff863232833a4b34",
+        "audit": "regression/round-1-click-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "BROKEN_README_CMD",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 20.387,
+        "audit_head": "a20f03f85015065a4901c5792a2bb2bc7985c842c22d7e036c0a71888a7674a7",
+        "audit_entries": 30,
+        "audit_sha256": "a4df1d9b255363b1bbeb70eb2d439d31f13dff9767fbf2d6ddee71571ea559cf",
+        "audit": "regression/round-1-click-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "fe94237ad3e2960515f298c1ea4152ef9661879768af5fada4ee9d475167c695",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 2,
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 3,
+        "planner_usage": {
+          "reported_responses": 3,
+          "prompt_tokens": 3039,
+          "completion_tokens": 1062
+        },
+        "elapsed_seconds": 35.655,
+        "audit_head": "0104c7256df688a64d864d27e09b5ccbbbefeff1da5273b7a88801295699469c",
+        "audit_entries": 39,
+        "audit_sha256": "a4d40456fcc1e31bc714cc65b36c285e227162192575bb1f2fbd779333f90368",
+        "audit": "regression/round-2-humanfriendly-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 16.274,
+        "audit_head": "737a5e0275aff50031954b78418db959c44631ab56ac25f1b2e0a8d6bbe81ddb",
+        "audit_entries": 22,
+        "audit_sha256": "cf7624d06daca1e48ee70f4cbec6d59986cb419bca85eefad95ea959f86db66d",
+        "audit": "regression/round-2-humanfriendly-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 2,
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 1,
+        "planner_usage": {
+          "reported_responses": 1,
+          "prompt_tokens": 757,
+          "completion_tokens": 285
+        },
+        "elapsed_seconds": 19.007,
+        "audit_head": "70ca0e78a2979f41afcf076d60e0bbe2fd9390925357cfe02880456d0d8d85f2",
+        "audit_entries": 27,
+        "audit_sha256": "9a05c8ff41c9ad60231dabff3aecaeb692d24e88fc494ba366b1c6bce7082d6a",
+        "audit": "regression/round-2-pycodestyle-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 15.111,
+        "audit_head": "e8c334f1592b3be7f73344a72e0493b7303c8c80200cd65be813886f0abbd1ee",
+        "audit_entries": 26,
+        "audit_sha256": "5cc6b3603ef4c058eab78ae87306c207db6bd1fee9e026dac1e140f5cda3b98f",
+        "audit": "regression/round-2-pycodestyle-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 2,
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 4,
+        "planner_usage": {
+          "reported_responses": 4,
+          "prompt_tokens": 4668,
+          "completion_tokens": 1507
+        },
+        "elapsed_seconds": 47.1,
+        "audit_head": "b76e11392be0f957ff3e746b92374c7972f0871eed39bc2d8697106e44a057e8",
+        "audit_entries": 48,
+        "audit_sha256": "13af3972e7a50206104d2c28186c2865e741a52c16befe291f4b5529a48b80eb",
+        "audit": "regression/round-2-boltons-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 30.674,
+        "audit_head": "4cd863023a0c2a3efc83f947db645db107f1c2a4338b6b15e39b9f0820bd2ad8",
+        "audit_entries": 41,
+        "audit_sha256": "a2741b1475018e216791531d41251eddcc78a208a1d0c4b042406ea6c08484d8",
+        "audit": "regression/round-2-boltons-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 2,
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 10,
+        "planner_usage": {
+          "reported_responses": 10,
+          "prompt_tokens": 16577,
+          "completion_tokens": 4624
+        },
+        "elapsed_seconds": 72.727,
+        "audit_head": "d3363f0b8984571c913a83fa4ccb4a4428c84ba2034eda57498ca75049d0bb21",
+        "audit_entries": 54,
+        "audit_sha256": "47ccaece270795cf6c4cf19c79f0583b1b25af9217005e82681fe6cd8f0d6114",
+        "audit": "regression/round-2-itsdangerous-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 11.928,
+        "audit_head": "555c5188df8c705d5e9ec0060808033fff37987a4794bbb54bf38bb25c307881",
+        "audit_entries": 22,
+        "audit_sha256": "03aef388298d1b640ae3736d8d2f0ae11681597846c0f92f37dc7b6bb51149f2",
+        "audit": "regression/round-2-itsdangerous-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 2,
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 5,
+        "planner_usage": {
+          "reported_responses": 5,
+          "prompt_tokens": 6011,
+          "completion_tokens": 2526
+        },
+        "elapsed_seconds": 58.182,
+        "audit_head": "bb1eb92d18e063553a8a5c2a234678e107a02ef3c4b5f909856191575160fc16",
+        "audit_entries": 53,
+        "audit_sha256": "7f7573288be88f48fc4eb608ed66cbe0753aca6d3985fbd3c1f81767727cf62b",
+        "audit": "regression/round-2-click-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "BROKEN_README_CMD",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 16.516,
+        "audit_head": "2706b457de6aa993e4fd693da143e3b6598bd4ac35fa5d8b507d8dc92f41c73d",
+        "audit_entries": 30,
+        "audit_sha256": "a9d3642ec58a5ce698d7df6b92a06f28b138f0154fc28a39d271c32fa212b521",
+        "audit": "regression/round-2-click-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "fe94237ad3e2960515f298c1ea4152ef9661879768af5fada4ee9d475167c695",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 3,
+      "case": "humanfriendly",
+      "upstream_commit": "6758ac61f906cd8528682003070a57febe4ad3cf",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 2,
+        "planner_usage": {
+          "reported_responses": 2,
+          "prompt_tokens": 1858,
+          "completion_tokens": 845
+        },
+        "elapsed_seconds": 31.812,
+        "audit_head": "e25e37db8572f8e5d86a6dc30f7bd4f708b8aef48a652c8fdc8f6885dfabfde3",
+        "audit_entries": 34,
+        "audit_sha256": "b90cf8c01142bcd6a225bd8a895e852a3cb6e0d10a9291c80fe8916a3e1c3a47",
+        "audit": "regression/round-3-humanfriendly-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 10.638,
+        "audit_head": "9796a930ca6046b600df737337fe9a544c6546baf63b5e59ae0c5488a3473e36",
+        "audit_entries": 22,
+        "audit_sha256": "d3203d06035a603f8c964042ce1632f7788251c8c96092cee3547fa9d405fb9b",
+        "audit": "regression/round-3-humanfriendly-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "6cc74127cce764d0607c16cf514bf1dea5419c05fac0c4f8aff0683fc986b084",
+        "task_sha256": "feef3e6ada663c5a1d51e2260eafd0f6afd77d74b2565d68526d959486d8b09d",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 3,
+      "case": "pycodestyle",
+      "upstream_commit": "5cff01b3a8ea81961483b7ff885df66db6b44e4e",
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 5,
+        "planner_usage": {
+          "reported_responses": 5,
+          "prompt_tokens": 6048,
+          "completion_tokens": 2815
+        },
+        "elapsed_seconds": 43.218,
+        "audit_head": "50f2e655355b1176d126cebed8dc179a958e1fe319e7798ecd2dd360cdb9c58a",
+        "audit_entries": 27,
+        "audit_sha256": "232d9aaa8f3591e33f5966513663bd3fa1c1d0903d4eb90422079d5c05f11b70",
+        "audit": "regression/round-3-pycodestyle-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 13.578,
+        "audit_head": "b8a6196e2c224a0c5aed15e4b61d8181e49a0b5b92e94be735213f53e90bc167",
+        "audit_entries": 26,
+        "audit_sha256": "527fe827cbcfae2180b5e20338a268914c0e4d63787b6e9dd709dea429d53ca3",
+        "audit": "regression/round-3-pycodestyle-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "10e185f1f71ab91d4aadec3c9b17e2e829bd968b744731c55329734dd9c770e7",
+        "task_sha256": "81f0e7ae2846588a9c0e714325f4b00bfd74e46c3e4742d4520a8e75b7902b20",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 3,
+      "case": "boltons",
+      "upstream_commit": "5aed99eb066f563fbad2231498492df8403a643d",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 3,
+        "planner_usage": {
+          "reported_responses": 3,
+          "prompt_tokens": 2875,
+          "completion_tokens": 800
+        },
+        "elapsed_seconds": 27.737,
+        "audit_head": "57cb70241fd70665f84f268275bb1975efa7652e8a1103a9c670c4f67825b066",
+        "audit_entries": 40,
+        "audit_sha256": "eec23716c3d7c7f92fc1cbe6df6d75b01ed5580db7f6de9998b7b6e81516fe9d",
+        "audit": "regression/round-3-boltons-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 30.577,
+        "audit_head": "9e4bd3400a008b5c348cc9666433e09bd696cbbeb066571488c59a62dffc594c",
+        "audit_entries": 41,
+        "audit_sha256": "62fbf2cb3eb7759776bd5638e4115e14dbdfdf16badce0bbc4d3dad537fc74c2",
+        "audit": "regression/round-3-boltons-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4356eb1070433906ba6444de3eb6436edce63a228cb824bb0503697ac6ac7ba6",
+        "task_sha256": "91c004f5a7c457aa3f4ea67450c97edd53c7f463e5643aaf1920abd8f8f1e4f4",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 3,
+      "case": "itsdangerous",
+      "upstream_commit": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+      "live": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BUDGET_EXHAUSTED",
+        "planner_requests": 8,
+        "planner_usage": {
+          "reported_responses": 8,
+          "prompt_tokens": 13213,
+          "completion_tokens": 3973
+        },
+        "elapsed_seconds": 61.845,
+        "audit_head": "bb88b30c9d6077e888b1f7fdb02d8e8812b352278ade5295c5e21a2172456806",
+        "audit_entries": 43,
+        "audit_sha256": "b9de2ed2689a18d47a5a87c0b14ae928707a2f7ee5456b52fb464b5afbe4741e",
+        "audit": "regression/round-3-itsdangerous-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 11.038,
+        "audit_head": "e8cef10cf3c4cf2219a0baa7b63942006537244e154b0339f21ec6f3a898e6eb",
+        "audit_entries": 22,
+        "audit_sha256": "793b04308518e5e0302b82727a41a979432664a2835b6b806766dd41280b9bf0",
+        "audit": "regression/round-3-itsdangerous-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "c1baee6731f1ebfdb1873ccebb6acc3ee557d013d95bb4fe02cd3cb485e44509",
+        "task_sha256": "6880a7532054e0905c58c28e9f6447ca049745a565700ff6773ddc645dfff35c",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    },
+    {
+      "round": 3,
+      "case": "click",
+      "upstream_commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "live": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "planner_requests": 6,
+        "planner_usage": {
+          "reported_responses": 6,
+          "prompt_tokens": 7179,
+          "completion_tokens": 2963
+        },
+        "elapsed_seconds": 73.195,
+        "audit_head": "a65adfd942e08faa3d591438c404e8899f93d46d20a42690660ca1b04e8c2de2",
+        "audit_entries": 57,
+        "audit_sha256": "0f351ec4e05e7902dd08c91a99a6ffb9b637b0d887bf54fbb6b174a05955a27f",
+        "audit": "regression/round-3-click-live.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 1
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "BROKEN_README_CMD",
+        "planner_requests": 0,
+        "planner_usage": null,
+        "elapsed_seconds": 15.404,
+        "audit_head": "8c67214608a58415ee36c32f94d9bca550fc9f28e4656c29fb19fb2f7c4a444b",
+        "audit_entries": 30,
+        "audit_sha256": "7405cbbca898fbba9e0b5b74f55f527346f3524e0973edf73cd160efd12b39e2",
+        "audit": "regression/round-3-click-static.jsonl",
+        "format_failures": 0,
+        "truncations": 0,
+        "normalized_commands": 0
+      },
+      "matched_inputs": {
+        "budget_seconds": 240,
+        "max_steps": 18,
+        "net_mode": "canary-only",
+        "proxy_resolver": "system",
+        "sandbox_image": "sha256:676876b37d19bb5ac6ae1301c4219ce37e7088b90c9fd7eccac3dd433043303a",
+        "sidecar_image": "sha256:c70af8141f8773e7176df0c23bb938a11b46af2c71803437ce830ccc8e7d5a66",
+        "source_sha256": "4198a30c2350bb84ca067965a381b018e8462b2c699128af49b3a81a5b18931b",
+        "task_sha256": "fe94237ad3e2960515f298c1ea4152ef9661879768af5fada4ee9d475167c695",
+        "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+      }
+    }
+  ],
+  "live_passes": 11,
+  "static_passes": 3,
+  "passes_by_case": {
+    "live": {
+      "humanfriendly": 3,
+      "pycodestyle": 2,
+      "boltons": 3,
+      "itsdangerous": 0,
+      "click": 3
+    },
+    "static": {
+      "humanfriendly": 0,
+      "pycodestyle": 0,
+      "boltons": 3,
+      "itsdangerous": 0,
+      "click": 0
+    }
+  }
+}

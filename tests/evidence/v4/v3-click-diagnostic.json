@@ -1,0 +1,14 @@
+{
+  "controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "checkout_commit": "a1c9c0df1f2fdea2700013772c8a1a02b9a1b572",
+  "task": "Click scope with the v3 112-pass assertion",
+  "method": "One development diagnostic. A read-only response observer returned the original response bytes to v3 after recording provider metadata. No raw request or reply text was retained.",
+  "requests": 11,
+  "length_responses": 5,
+  "last_finish_reasons": [
+    "length",
+    "length",
+    "length"
+  ],
+  "provider_metadata": "v3-click-diagnostic.jsonl"
+}

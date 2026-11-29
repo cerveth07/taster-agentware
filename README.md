@@ -1,6 +1,6 @@
 # Taster
 
-Give Taster a small, pure-Python repository and a CPU-runnable task. It trials the project in Docker and returns a reproducible recipe or a verdict with evidence explaining the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
+Use Taster to check a small Python repository on a CPU before asking someone else to install it. Try a release quickstart or give a tutorial tool a sample task. Taster runs the project in Docker and returns a reproducible recipe or a report that identifies the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
 
 **The Agent doesn't get to declare success.**
 
@@ -8,7 +8,7 @@ Agentware 2026 · T6 Open Track
 
 [Build provenance and originality](AGENT.md#build-provenance)
 
-[Download the 2:53 demo](https://github.com/cerveth07/taster-agentware/releases/download/agentware-2026-v2/Taster-Agentware-2026-Demo-v2.mp4) · [Release and recording notes](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
+[Follow a v4 Live run in the audit](tests/evidence/v4/README.md) · [Historical v2 recording](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
 
 ## Run the demo
 
@@ -108,21 +108,32 @@ For a remote HTTPS endpoint, supply a provider API key and an API tier with acce
 
 The included cassettes are fixture-authored. They exercise the repository workflow without access to an external model. The `none` network mode uses Docker's network namespace with loopback only. `canary-only` provides internal Canary and Sinkhole endpoints with no public route.
 
-`TASTER_PLANNER_JSON_SCHEMA=0` is the default compatibility mode. Set it to `1` for endpoints that accept the LM Studio-style JSON Schema envelope. Taster validates proposals locally in both modes. For a reasoning model that requires `max_completion_tokens` and no `temperature`, set `TASTER_PLANNER_REASONING=1`. [LM Studio structured output](https://lmstudio.ai/docs/developer/openai-compat/structured-output) · [Chat Completions request fields](https://platform.openai.com/docs/api-reference/chat/create)
+`TASTER_PLANNER_JSON_SCHEMA=0` is the default and the required setting for remote HTTPS planners. The legacy LM Studio-style schema at `1` is available for loopback endpoints. Taster validates each proposal locally. `TASTER_PLANNER_MAX_OUTPUT_TOKENS` defaults to 2048 and accepts an integer from 1 through 8192. The same limit is used for request accounting. Set `TASTER_PLANNER_REASONING=1` for a compatible endpoint that expects `max_completion_tokens` without `temperature`. Reasoning tokens may consume part of that limit. [LM Studio structured output](https://lmstudio.ai/docs/developer/openai-compat/structured-output) · [Chat Completions request fields](https://platform.openai.com/docs/api-reference/chat/create)
 
 With a Live task and an explicit `input_path`, `--observe-input` reads the file inside the sandbox and presents a bounded, untrusted preview to the planner. Taster records the original file digest and the preview digest so an evaluator can verify exposure.
 
-The [demo's live humanfriendly audit](tests/evidence/demo-v2/02-live-humanfriendly.jsonl) records seven requests to a local model, a new replay container, zero replay requests, and `RUNS@L3`. The conversion printed `7125` in both containers.
+The included `humanfriendly` task asks the planner to convert `7.125 kB` to a decimal byte count. With your local endpoint configured, use the pinned copy in this repository.
+
+```bash
+.venv/bin/taster run ./fixtures/real_repos/humanfriendly \
+  --task ./fixtures/tasks/humanfriendly.yaml --planner live \
+  --net-mode canary-only --wheelhouse ./fixtures/wheelhouse \
+  --max-steps 18 --budget-seconds 240 --max-cost-usd 0
+```
+
+The v4 Live planner passed this task in all three measured rounds. Trial and replay printed `7125`. [Trace and acceptance checks](tests/evidence/v4/README.md)
+
+One additional local Live run passed the `pycodestyle` contract using `TASTER_PLANNER_JSON_SCHEMA=0` and two model requests. That run used LM Studio on loopback. The hosted route remains unverified. [Local compatibility audit and settings](tests/evidence/v4/local-compatible-live.json)
 
 ### Model costs
 
 | Route | Key and tier | Measured work and model cost |
 | --- | --- | --- |
 | Recorded demo | No API key | Zero model requests and $0 in model charges |
-| Local LM Studio Live | No cloud key. Use a locally available model. | $0 in API charges. The three v3 repository-context trials averaged 3.67 requests, 4,881.7 prompt tokens, and 1,500.3 completion tokens per run. |
-| Remote compatible Live | Provider API key and an API tier with access to the selected Chat Completions model | Estimate USD per run as `(4,881.7 × prompt rate + 1,500.3 × completion rate) / 1,000,000`, using USD per million tokens. |
+| Local LM Studio Live | A locally available model | $0 in API charges. The 15 v4 regression trials averaged 4.87 requests, 6,471.5 prompt tokens, and 2,145.5 completion tokens per run. |
+| Remote compatible Live | Provider API key and a tier with access to the Chat Completions model | Estimate USD per run as `(6,471.5 × prompt rate + 2,145.5 × completion rate) / 1,000,000`, using USD per million tokens. |
 
-All 11 responses in those three local trials reported usage in the sealed `PLANNER_USAGE` events. The remote row projects those observed token counts onto operator-entered rates. Billing and tokenization depend on the provider. The recorded cost ceiling is Taster's estimate before a request. [Usage audit and trial inputs](tests/evidence/v3/trap-context/manifest.json)
+All 73 replies in the local v4 regression reported usage. The remote estimate uses those local token counts and operator-entered rates. The provider determines actual billing and tokenization. [v4 usage and paired inputs](tests/evidence/v4/regression.json)
 
 ### Allow PyPI package downloads
 
@@ -210,9 +221,11 @@ The [supplemental fixtures](fixtures/real_repos/SUPPLEMENTAL.md) extend the regi
 .venv/bin/python -m pytest -m 'not docker'
 ```
 
-The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker on a Python slim base. A hosted Codespaces session still needs a Docker and pricing check.
+The [dev container](.devcontainer/devcontainer.json) installs Docker-in-Docker on a Python slim base. A free 2-core Codespace reached the editor during setup testing. Its end-to-end run and audit were still unverified at the 15-minute mark. The measured setup uses Linux Docker under WSL. Native Linux and macOS Docker Desktop remain unverified here.
 
 ## Evidence revision
+
+The v4 controller froze at `2b0387493e49ba74a3267e45ec1e7162ca59592c` on November 29, 2026 at 16:18 Beijing time. It uses an independent allowance of eight malformed replies inside the existing run budgets. Per-reply audit events record the finish reason, content length, and provider-reported usage where present. An instrumented v3 Click run reproduced five truncations in 11 requests. Its last three replies ended at the 512-token cap. [v4 freeze record](tests/evidence/v4/freeze.json) · [Diagnostic receipts](tests/evidence/v4/v3-click-diagnostic.json)
 
 The v3 controller froze at `88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9` on November 29, 2026 at 14:47 Beijing time. The new Trap Pack, Docker regression, Kill Switch timing, and repository evidence use that controller. The Docker suite reported 271 passed and one Windows-only skip. [Freeze record](tests/evidence/v3/freeze.json) · [Docker regression](tests/evidence/v3/docker-suite.json)
 
@@ -229,6 +242,20 @@ The [Git attribution map](tests/evidence/history-map.json) links the original ex
 ## Iterative Regression Set
 
 The five original holdout repositories have since been used for iteration and now form the Iterative Regression Set. Each round ran one Live trial and one static trial per case. A pass requires independent replay in a fresh sandbox.
+
+On frozen v4, Live passed **11/15** and the static baseline passed **3/15**. The three rounds were 4/5, 4/5, and 3/5 for Live, and 1/5 each for static. Each pair used the same repository snapshot, task contract, wheelhouse, network mode, and Docker image IDs.
+
+| Repository | Live passes | Static passes |
+| --- | ---: | ---: |
+| `boltons` | 3/3 | 3/3 |
+| `click` | 3/3 | 0/3 |
+| `humanfriendly` | 3/3 | 0/3 |
+| `itsdangerous` | 0/3 | 0/3 |
+| `pycodestyle` | 2/3 | 0/3 |
+
+The 73 Live responses recorded zero format rejections and zero truncations. The five tasks are the existing Iterative Regression Set. The historical blind holdout remains the v3 result. [All 30 sealed audits](tests/evidence/v4/regression.json) · [Remaining failures and one annotated success](tests/evidence/v4/README.md)
+
+Earlier comparisons follow.
 
 | Comparison | Controller | Live passes | Static passes |
 | --- | --- | ---: | ---: |

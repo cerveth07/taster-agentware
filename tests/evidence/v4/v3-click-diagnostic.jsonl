@@ -1,0 +1,11 @@
+{"request": 1, "cap": 512, "response_bytes": 3014, "finish_reason": "length", "content_chars": 0, "completion_tokens": 512, "valid_proposal_envelope": false}
+{"request": 2, "cap": 512, "response_bytes": 2181, "finish_reason": "stop", "content_chars": 51, "completion_tokens": 337, "valid_proposal_envelope": true}
+{"request": 3, "cap": 512, "response_bytes": 2849, "finish_reason": "stop", "content_chars": 80, "completion_tokens": 506, "valid_proposal_envelope": true}
+{"request": 4, "cap": 512, "response_bytes": 2997, "finish_reason": "stop", "content_chars": 155, "completion_tokens": 504, "valid_proposal_envelope": true}
+{"request": 5, "cap": 512, "response_bytes": 2885, "finish_reason": "length", "content_chars": 0, "completion_tokens": 512, "valid_proposal_envelope": false}
+{"request": 6, "cap": 512, "response_bytes": 2339, "finish_reason": "stop", "content_chars": 51, "completion_tokens": 362, "valid_proposal_envelope": true}
+{"request": 7, "cap": 512, "response_bytes": 2707, "finish_reason": "stop", "content_chars": 51, "completion_tokens": 450, "valid_proposal_envelope": true}
+{"request": 8, "cap": 512, "response_bytes": 2560, "finish_reason": "stop", "content_chars": 99, "completion_tokens": 421, "valid_proposal_envelope": true}
+{"request": 9, "cap": 512, "response_bytes": 2864, "finish_reason": "length", "content_chars": 0, "completion_tokens": 512, "valid_proposal_envelope": false}
+{"request": 10, "cap": 512, "response_bytes": 2879, "finish_reason": "length", "content_chars": 55, "completion_tokens": 512, "valid_proposal_envelope": false}
+{"request": 11, "cap": 512, "response_bytes": 2953, "finish_reason": "length", "content_chars": 0, "completion_tokens": 512, "valid_proposal_envelope": false}

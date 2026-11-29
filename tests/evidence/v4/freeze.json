@@ -1,0 +1,9 @@
+{
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "source_tree": "708cf12c6af6298333d947993b9d65e93dafd3c0",
+  "freeze_beijing": "2026-11-29T16:18:02.0714317+08:00",
+  "click_smoke_audit_head": "d1b7515991ad8cb6de3f8466080a506608fea08e7b4a2e17862eb7c631f351b7",
+  "click_smoke_requests": 5,
+  "v3_archive_commit": "a1c9c0df1f2fdea2700013772c8a1a02b9a1b572",
+  "v3_controller_commit": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9"
+}

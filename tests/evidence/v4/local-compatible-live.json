@@ -1,0 +1,22 @@
+{
+  "controller_commit": "2b0387493e49ba74a3267e45ec1e7162ca59592c",
+  "endpoint": "LM Studio on loopback",
+  "settings": {
+    "TASTER_MODEL": "taster-v4-qwen35",
+    "TASTER_PLANNER_JSON_SCHEMA": "0",
+    "TASTER_PLANNER_MAX_OUTPUT_TOKENS": "2048",
+    "TASTER_PLANNER_REASONING": "0"
+  },
+  "case": "pycodestyle",
+  "verdict": "RUNS@L3",
+  "replay_model_requests": 0,
+  "planner_usage": {
+    "completion_tokens": 786,
+    "prompt_tokens": 1696,
+    "reported_responses": 2
+  },
+  "audit": "local-compatible-live.jsonl",
+  "audit_head": "bdd8ef197e423271a14d69686601f3a3272796d33904a75dc25d77d0278e4c3d",
+  "audit_entries": 30,
+  "audit_sha256": "85c932dbeee758fedcd8124bd2c7847b759685cdf664f4183993e472c8f7bd62"
+}
