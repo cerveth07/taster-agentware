@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 PORT = 443
-ORIGINS = frozenset({"pypi.org", "files.pythonhosted.org", "download.pytorch.org"})
+ORIGINS = frozenset({"pypi.org", "files.pythonhosted.org"})
 TOKEN_NAMES = frozenset({"OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER"})
 LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
 FIELD = re.compile(rb"[!#$%&'*+.^_|~0-9A-Za-z`-]+")

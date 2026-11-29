@@ -16,8 +16,6 @@ from taster.sandbox import pypi_proxy as proxy
         ("pypi.org:443", "pypi.org"),
         ("PYPI.OrG.:443", "pypi.org"),
         ("files.pythonhosted.org:443", "files.pythonhosted.org"),
-        ("download.pytorch.org:443", "download.pytorch.org"),
-        ("cpu.download.pytorch.org:443", "cpu.download.pytorch.org"),
     ],
 )
 def test_connect_authority_uses_dns_label_boundaries(authority, hostname):
@@ -30,6 +28,8 @@ def test_connect_authority_uses_dns_label_boundaries(authority, hostname):
         "pypi.org",
         "pypi.org:80",
         "pypi.org:0443",
+        "download.pytorch.org:443",
+        "cpu.download.pytorch.org:443",
         "pypi.org.example.invalid:443",
         "filespythonhosted.org:443",
         "examplepypi.org:443",

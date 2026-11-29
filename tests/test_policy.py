@@ -31,6 +31,7 @@ CONTEXT = PolicyContext(
             "kind": "propose_smoke_test",
             "argv": ["python", "main.py", "--file=/workspace/input.txt"],
         },
+        {"kind": "run_command", "argv": ["python", "script.py", "-f/work/repo/input.txt"]},
         {"kind": "run_command", "argv": ["python", "-m", "pytest", "tests"]},
         {"kind": "run_command", "argv": ["python3", "--version"]},
         {
@@ -161,6 +162,61 @@ def test_rejects_forbidden_operations(payload, code):
     with pytest.raises(PolicyViolation) as rejected:
         evaluate(parse_action(payload), CONTEXT)
     assert rejected.value.code == code
+
+
+@pytest.mark.parametrize("argument", ["-f/etc/x", "-f../x", "-f/etc/x=data", "-qf/etc/x", "-qf../x"])
+def test_rejects_outside_paths_in_attached_short_options(argument):
+    with pytest.raises(PolicyViolation) as rejected:
+        evaluate(RunCommand(argv=("python", "script.py", argument)), CONTEXT)
+    assert rejected.value.code == "PATH_DENIED"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ("-o", "pythonpath=src"),
+        ("-o", "pythonpath=."),
+        ("--override-ini", "pythonpath=src"),
+        ("--override-ini=pythonpath=src",),
+        ("-opythonpath=src",),
+        ("-qopythonpath=src",),
+    ],
+)
+def test_pytest_accepts_repository_pythonpath_overrides(options):
+    evaluate(RunCommand(argv=("python", "-m", "pytest", *options, "tests")), CONTEXT)
+
+
+@pytest.mark.parametrize(
+    ("options", "code"),
+    [
+        (("-o/etc/x",), "PATH_DENIED"),
+        (("-o../x",), "PATH_DENIED"),
+        (("-o", "pythonpath=../x"), "PATH_DENIED"),
+        (("--override-ini=pythonpath=/workspace/src",), "PATH_DENIED"),
+        (("-o", "pythonpath=src other"), "COMMAND_DENIED"),
+        (("-o", "addopts=-pX"), "COMMAND_DENIED"),
+        (("-oq=no",), "COMMAND_DENIED"),
+        (("--override-ini=plugins=example",), "COMMAND_DENIED"),
+        (("-qo", "addopts=example"), "COMMAND_DENIED"),
+        (("-c", "pytest.ini"), "COMMAND_DENIED"),
+        (("-qcpytest.ini",), "COMMAND_DENIED"),
+        (("--config-file=pytest.ini",), "COMMAND_DENIED"),
+        (("--rootdir", "."), "COMMAND_DENIED"),
+        (("--confcutdir=tests",), "COMMAND_DENIED"),
+        (("@pytest-args.txt",), "COMMAND_DENIED"),
+    ],
+)
+def test_pytest_refuses_other_config_and_plugin_arguments(options, code):
+    with pytest.raises(PolicyViolation) as rejected:
+        evaluate(RunCommand(argv=("python", "-m", "pytest", *options)), CONTEXT)
+    assert rejected.value.code == code
+
+
+def test_declared_pytest_has_the_same_option_policy():
+    context = PolicyContext(entrypoints=frozenset({"pytest"}))
+    with pytest.raises(PolicyViolation) as rejected:
+        evaluate(RunCommand(argv=("pytest", "-c", "pytest.ini")), context)
+    assert rejected.value.code == "COMMAND_DENIED"
 
 
 @pytest.mark.parametrize(

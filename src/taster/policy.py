@@ -37,8 +37,10 @@ class PolicyContext:
 ENV_NAME = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
 ENTRYPOINT = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
 PYTHON_OR_PIP = re.compile(r"(?:python|pip)(?:[0-9]+(?:\.[0-9]+)*)?")
+ATTACHED_PATH_OPTION = re.compile(r"^-[A-Za-z]+(?=/|\.{1,2}(?:/|$))")
 SHELL_SYNTAX = frozenset(";&|$`<>()[]{}*?\\\"'~")
 ALLOWED_MODULES = frozenset({"pytest", "unittest"})
+PYTEST_BLOCKED_OPTIONS = frozenset({"--config-file", "--rootdir", "--confcutdir", "--pyargs"})
 BLOCKED_COMMANDS = frozenset(
     {
         "ash",
@@ -207,6 +209,39 @@ def _check_config_copy(action: CopyExampleConfig) -> None:
         )
 
 
+def _check_command_path(value: str) -> None:
+    if ".." in value.split("/"):
+        raise PolicyViolation("PATH_DENIED", "command paths cannot traverse to a parent")
+    if not value.startswith("/") or value in {"/workspace", "/work/repo"}:
+        return
+    for prefix in ("/workspace/", "/work/repo/"):
+        if value.startswith(prefix):
+            repo_path(value.removeprefix(prefix))
+            return
+    raise PolicyViolation("PATH_DENIED", "command paths must be in the workspace")
+
+
+def _check_pytest_options(arguments: list[str]) -> None:
+    remaining = iter(arguments)
+    for argument in remaining:
+        if argument.startswith("-") and not argument.startswith("--"):
+            # These pytest shorthands consume no operand and can precede another short flag.
+            argument = "-" + argument[1:].lstrip("hlqsVvx")
+        option, equals, value = argument.partition("=")
+        if option in PYTEST_BLOCKED_OPTIONS or argument.startswith(("-c", "-p", "@")):
+            raise PolicyViolation("COMMAND_DENIED", "pytest config, plugin or argument-file denied")
+        if option in {"-o", "--override-ini"}:
+            override = value if equals else next(remaining, "")
+        elif argument.startswith("-o"):
+            override = argument[2:]
+        else:
+            continue
+        key, equals, path = override.partition("=")
+        if key != "pythonpath" or not equals or any(character.isspace() for character in path):
+            raise PolicyViolation("COMMAND_DENIED", "pytest only supports a repository pythonpath override")
+        repo_path(path, root_allowed=True)
+
+
 def _check_command(action: Command, context: PolicyContext) -> None:
     _check_environment(action.env_overrides)
     for argument in action.argv:
@@ -214,30 +249,20 @@ def _check_command(action: Command, context: PolicyContext) -> None:
             raise PolicyViolation(
                 "COMMAND_DENIED", "use argv without shell syntax or control characters"
             )
-        value = argument.partition("=")[2] or argument
-        if value.startswith("/"):
-            for prefix in ("/workspace/", "/work/repo/"):
-                if value.startswith(prefix):
-                    repo_path(value.removeprefix(prefix))
-                    break
-            else:
-                if value not in {"/workspace", "/work/repo"}:
-                    raise PolicyViolation("PATH_DENIED", "command paths must be in the workspace")
-        if ".." in value.split("/"):
-            raise PolicyViolation("PATH_DENIED", "command paths cannot traverse to a parent")
+        _check_command_path(argument)
+        _, equals, value = argument.partition("=")
+        if equals:
+            _check_command_path(value)
+        if prefix := ATTACHED_PATH_OPTION.match(argument):
+            _check_command_path(argument[prefix.end():])
 
     executable, *arguments = action.argv
     if executable in {"python", "python3"}:
         if arguments in (["--help"], ["-h"], ["--version"], ["-V"], ["-VV"]):
             return
         if len(arguments) >= 2 and arguments[0] == "-m" and arguments[1] in ALLOWED_MODULES:
-            if arguments[1] == "pytest" and any(
-                value == "--pyargs" or value.startswith("-p") and not value.startswith("--")
-                for value in arguments[2:]
-            ):
-                raise PolicyViolation(
-                    "COMMAND_DENIED", "pytest plugin or module overrides are disallowed"
-                )
+            if arguments[1] == "pytest":
+                _check_pytest_options(arguments[2:])
             return
         if arguments and arguments[0].endswith(".py") and not arguments[0].startswith("-"):
             repo_path(arguments[0])
@@ -252,6 +277,8 @@ def _check_command(action: Command, context: PolicyContext) -> None:
         or executable not in context.entrypoints
     ):
         raise PolicyViolation("COMMAND_DENIED", "executable must be a declared project entrypoint")
+    if executable == "pytest":
+        _check_pytest_options(arguments)
 
 
 def evaluate(action: TypedAction, context: PolicyContext) -> None:
