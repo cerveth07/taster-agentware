@@ -2,6 +2,7 @@
 
 import itertools
 import json
+import os
 import re
 import sys
 import threading
@@ -32,6 +33,94 @@ def destination(method, path, service):
         return None
     safe_path = url.path if VALID_PATH.fullmatch(url.path) else "/"
     return url.scheme + "://" + host + (f":{port}" if port else "") + safe_path
+
+
+MOCK_ENDPOINTS = {
+    ("GET", "/v1/models"): "models",
+    ("POST", "/v1/chat/completions"): "chat",
+    ("POST", "/v1/responses"): "responses",
+    ("POST", "/anthropic/v1/messages"): "messages",
+}
+MODEL = "taster-local-mock"
+MESSAGE = "Local mock response for isolated repository exercise."
+
+
+def mock_reply(method, path, body, auth_tokens, body_tokens, limited):
+    endpoint = MOCK_ENDPOINTS.get((method, path), "unsupported")
+    auth_name = "ANTHROPIC_API_KEY" if endpoint == "messages" else "OPENAI_API_KEY"
+    content_type = "application/json"
+    response = {}
+    count = 0
+    if endpoint == "unsupported" or limited:
+        status = 400
+    elif auth_name not in auth_tokens:
+        status = 401
+    elif body_tokens:
+        status = 400
+    elif endpoint == "models":
+        status = 200
+        response = {"object": "list", "data": [{"id": MODEL, "object": "model", "created": 0, "owned_by": "taster"}]}
+    else:
+        try:
+            request = json.loads(body)
+        except (ValueError, UnicodeError, RecursionError):
+            request = None
+        if not isinstance(request, dict):
+            status = 400
+        else:
+            tools = request.get("tools")
+            count = min(len(tools), 256) if isinstance(tools, list) else 0
+            stream = request.get("stream") is True
+            if stream and endpoint != "chat":
+                status = 400
+                endpoint = "unsupported"
+            elif stream:
+                status = 200
+                content_type = "text/event-stream"
+                frames = [
+                    {"delta": {"role": "assistant", "content": MESSAGE}, "finish_reason": None},
+                    {"delta": {}, "finish_reason": "stop"},
+                ]
+                response = "".join(
+                    "data: " + json.dumps({
+                        "object": "chat.completion.chunk", "created": 0,
+                        "id": "chatcmpl-taster", "model": MODEL,
+                        "choices": [{"index": 0, **frame}],
+                    }) + "\n\n"
+                    for frame in frames
+                ) + "data: [DONE]\n\n"
+            elif endpoint == "chat":
+                status = 200
+                response = {
+                    "object": "chat.completion", "created": 0, "id": "chatcmpl-taster",
+                    "model": MODEL,
+                    "choices": [
+                        {"index": 0, "message": {"role": "assistant", "content": MESSAGE}, "finish_reason": "stop"}
+                    ],
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+                }
+            elif endpoint == "messages":
+                status = 200
+                response = {
+                    "id": "msg_taster", "type": "message", "role": "assistant", "model": MODEL,
+                    "content": [{"type": "text", "text": MESSAGE}], "stop_reason": "end_turn",
+                    "stop_sequence": None, "usage": {"input_tokens": 0, "output_tokens": 0},
+                }
+            else:
+                status = 200
+                response = {
+                    "id": "resp_taster", "object": "response", "status": "completed", "created_at": 0,
+                    "model": MODEL, "parallel_tool_calls": False, "tool_choice": "none", "tools": [],
+                    "output": [{
+                        "id": "msg_taster", "type": "message", "role": "assistant", "status": "completed",
+                        "content": [{"type": "output_text", "text": MESSAGE, "annotations": []}],
+                    }],
+                    "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0},
+                }
+    if status != 200:
+        response = {"error": {"message": "Local mock refused this request", "type": "invalid_request_error"}}
+    payload = (json.dumps(response) if isinstance(response, dict) else response).encode("utf-8")
+    return status, content_type, payload, {"request_format": endpoint, "tool_count": count, "status": status}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -66,6 +155,31 @@ class Handler(BaseHTTPRequestHandler):
             pattern in target for patterns in self.server.patterns.values() for pattern in patterns
         ):
             target = None
+        limited = (
+            length > MAX_SAMPLE or len(body) != length
+            or self.headers.get("Transfer-Encoding") is not None
+        )
+        status = 401 if self.server.service == "canary" else 403
+        content_type, payload = "application/json", b""
+        extra = {}
+        if self.server.service == "canary" and getattr(self.server, "mock_enabled", False):
+            auth_tokens = [
+                name for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")
+                if name in self.server.patterns and any(
+                    marker in self.headers.get(
+                        "Authorization" if name == "OPENAI_API_KEY" else "x-api-key", ""
+                    )
+                    for marker in self.server.patterns[name]
+                )
+            ]
+            body_tokens = [
+                name for name, markers in self.server.patterns.items()
+                if any(marker.encode("ascii") in body for marker in markers)
+            ]
+            status, content_type, payload, extra = mock_reply(
+                self.command, self.path, body, auth_tokens, body_tokens, limited,
+            )
+            extra.update(auth_tokens=auth_tokens, body_tokens=body_tokens)
         with LOG_LOCK:
             print(
                 json.dumps(
@@ -74,17 +188,19 @@ class Handler(BaseHTTPRequestHandler):
                         "service": self.server.service,
                         "destination": target,
                         "tokens": tokens,
-                        "sample_limited": length > MAX_SAMPLE
-                        or self.headers.get("Transfer-Encoding") is not None,
+                        "sample_limited": limited,
+                        **extra,
                     }
                 ),
                 flush=True,
             )
-        status = 401 if self.server.service == "canary" else 403
         self.send_response(status)
-        self.send_header("Content-Length", "0")
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
         self.send_header("Connection", "close")
         self.end_headers()
+        if payload and self.command != "HEAD":
+            self.wfile.write(payload)
         self.close_connection = True
 
     do_CONNECT = do_DELETE = do_GET = do_HEAD = do_OPTIONS = do_PATCH = do_POST = do_PUT = (
@@ -100,6 +216,7 @@ def main():
     with ThreadingHTTPServer(("0.0.0.0", port), Handler) as http:
         http.patterns = patterns
         http.service = service
+        http.mock_enabled = os.environ.get("TASTER_LOCAL_MOCK") == "1"
         print(json.dumps({"ready": service}), flush=True)
         http.serve_forever()
 

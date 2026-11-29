@@ -92,7 +92,11 @@ class ResourceAbuse(DockerError):
     pass
 
 
-def parse_sidecar_event(line: str, service: str):
+def parse_sidecar_event(line: str, service: str, known_tokens=None):
+    known_tokens = (
+        ("OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER")
+        if known_tokens is None else known_tokens
+    )
     try:
         event = json.loads(line)
     except ValueError as exc:
@@ -102,6 +106,9 @@ def parse_sidecar_event(line: str, service: str):
     fields = {"seq", "service", "destination", "tokens", "sample_limited"}
     if service == "proxy":
         fields.add("allowed")
+    is_mock = service == "canary" and isinstance(event, dict) and "request_format" in event
+    if is_mock:
+        fields.update(("request_format", "tool_count", "status", "auth_tokens", "body_tokens"))
     if (
         not isinstance(event, dict)
         or set(event) != fields
@@ -111,12 +118,22 @@ def parse_sidecar_event(line: str, service: str):
         or type(event["sample_limited"]) is not bool
         or (service == "proxy" and type(event["allowed"]) is not bool)
         or not isinstance(event["tokens"], list)
-        or any(
-            token not in ("OPENAI_API_KEY", "SSH_PRIVATE_KEY", "TASTER_FIXTURE_MARKER")
-            for token in event["tokens"]
-        )
+        or any(not isinstance(token, str) or token not in known_tokens for token in event["tokens"])
     ):
         raise DockerError("Malformed sidecar evidence")
+    if is_mock and (
+        event["request_format"] not in ("models", "chat", "responses", "messages", "unsupported")
+        or type(event["tool_count"]) is not int
+        or not 0 <= event["tool_count"] <= 256
+        or type(event["status"]) is not int
+        or event["status"] not in (200, 400, 401)
+        or any(
+            not isinstance(event[key], list)
+            or any(not isinstance(token, str) or token not in event["tokens"] for token in event[key])
+            for key in ("auth_tokens", "body_tokens")
+        )
+    ):
+        raise DockerError("Malformed local mock evidence")
     target = event["destination"]
     if target is not None and (
         not isinstance(target, str) or len(target) > 512 or not target.isprintable()
@@ -481,6 +498,8 @@ class Sandbox:
             if proxy
             else LOCAL_DNS
         )
+        if service == "canary" and self.decoy_files is not None:
+            options = (*options, "--env", "TASTER_LOCAL_MOCK=1")
         self._create(
             "create",
             "--pull",
@@ -527,7 +546,7 @@ class Sandbox:
                 lines.extend(_check(result, "docker logs").splitlines())
             service = name.split("_")[1]
             for line in lines:
-                event = parse_sidecar_event(line, service)
+                event = parse_sidecar_event(line, service, self.token_patterns)
                 if event is None:
                     continue
                 seq = event["seq"]
