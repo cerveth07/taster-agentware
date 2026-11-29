@@ -47,3 +47,12 @@ The Live evidence uses Qwen 3.5 9B in LM Studio through the OpenAI Chat Completi
 | `llm/` | Supplies Live and recorded proposals and sanitizes model observations |
 | `kill_switch.py` | Revokes dispatch, stops the run, verifies cleanup, and seals the outcome |
 | `audit.py` and `report.py` | Verify hash-chained events and render the operator report |
+
+
+## Scan mode
+
+The scanner records bounded static findings before its Docker startup checks. A dedicated tracer observes selected runtime operations. The MCP helper negotiates the supported stdio revision and hashes two lists of tool definitions. The optional model receives coverage counters and can propose a read-only follow-up.
+
+The control plane combines recorded evidence, coverage, and the stop state to determine the verdict. The finalizer checks host integrity and cleans scan staging. The audit retains the observed signals and limits.
+
+The scan implementation was developed after the separate v4 repository trial controller froze. Its previous branch retains the original evidence.

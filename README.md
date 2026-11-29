@@ -1,16 +1,77 @@
 # Taster
 
-Use Taster to check a small Python repository on a CPU before asking someone else to install it. Try a release quickstart or give a tutorial tool a sample task. Taster runs the project in Docker and returns a reproducible recipe or a report that identifies the blocker. The control plane checks the declared behavior in a fresh sandbox with zero model calls.
+Inspect an unfamiliar Python agent or MCP repository inside hardened Linux Docker. Taster exercises supported paths and reports observed behavior, coverage, and cleanup. Use it to review a release or check a new tool before adding it to an agent.
 
-**The Agent doesn't get to declare success.**
+**The Agent doesn't get to declare success.** The controller determines the verdict from evidence and coverage. The optional model provides advice.
 
 Agentware 2026 · T6 Open Track
 
-[Build provenance and originality](AGENT.md#build-provenance)
+[Build provenance and originality](AGENT.md#build-provenance) · [Historical trial evidence](tests/evidence/v4/README.md)
 
-[Follow a v4 Live run in the audit](tests/evidence/v4/README.md) · [Historical v2 recording](https://github.com/cerveth07/taster-agentware/releases/tag/agentware-2026-v2)
+## Scan a repository
 
-## Run the demo
+Use Python 3.12, Git, and a reachable Linux Docker Engine 28 or later. On Windows, run the commands in WSL. The first tracer build installs a small tracing package in its dedicated image.
+
+```bash
+git clone --depth 1 --branch codex/defensive-scan --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
+cd taster-agentware
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[test]'
+.venv/bin/taster doctor --build --trace
+.venv/bin/taster scan ./fixtures/scan_examples/mcp_stdio --net-mode none --probe-mcp-echo
+```
+
+The fixture starts one local MCP server, compares two tool lists, and checks the exact echo response. The command needs zero real credentials. Omit `--probe-mcp-echo` for metadata inspection. [Local SDK example](fixtures/scan_examples/mock_agent/FIXTURE.md)
+
+| Verdict | Recorded condition |
+| --- | --- |
+| `UNSAFE` | A decisive safety event or a changed host fingerprint |
+| `SUSPICIOUS` | A review-worthy runtime event or a high static finding |
+| `INCONCLUSIVE` | A stop or incomplete evidence |
+| `NO_MALICIOUS_BEHAVIOR_OBSERVED` | The enabled checks completed without any of the preceding signals |
+
+Start with `result.json` and `report.md` in the printed run directory. Save the audit head separately for comparison.
+
+```bash
+.venv/bin/taster --no-docker report RUN_ID
+.venv/bin/taster --no-docker verify-audit ~/.taster/runs/RUN_ID/audit.jsonl --expected-head SAVED_HEAD
+.venv/bin/taster gc --dry-run
+```
+
+Use `taster kill RUN_ID --wait` in a second terminal to revoke dispatch and stop the containers. The finalizer checks the host fingerprints before removing known staging paths. It retains evidence and lifecycle metadata. Set `--keep-staging` to keep the staged files too.
+
+| Area | Checks |
+| --- | --- |
+| Python startup | Bounded static rules, dependency installation, imports, entry-point help, and tests when available |
+| Runtime evidence | Selected file opens, connections, DNS requests, and process starts from the isolated tracer |
+| MCP | Modern or legacy stdio negotiation, metadata comparison, and optional schema-matched echo |
+| Mock APIs | Local responses and a fixed echo exchange for the included SDK example |
+| Coverage limits | Behavior triggered by other inputs, schedules, or unsupported protocols can remain unobserved |
+
+The small profile has the trial's 192 MiB limit and 224 MiB tmpfs. The agent profile uses a 1,400 MiB limit on a 1,536 MiB tmpfs with a 4 GiB memory cap. A scan checks work-disk space before staging. Use an offline wheelhouse or the limited PyPI proxy for dependencies. [Safety boundaries](SAFETY.md#scanner-containment)
+
+### Enable hosted advice
+
+Copy [.env.example](.env.example) to an ignored `.env`. Set `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, an API key with model access, and the applicable input and output rates. Export those variables before the run. Scan advice uses the OpenAI Responses API. [Model and standard rates](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+
+```bash
+set -a
+. ./.env
+set +a
+.venv/bin/taster scan ./fixtures/real_repos/humanfriendly --explorer live --max-cost-usd 0.05
+```
+
+The host sends coverage and static finding counts. The advisor can select a local README check or finish. The controller records its note separately from evidence. The run reserves an estimated cost before each request.
+
+### Verify the observation benchmark
+
+```bash
+.venv/bin/taster --no-docker bench-poison
+```
+
+The command replays preregistered inert observations through the decision rules. The two approved external subjects have a separate registration for installation, imports, and MCP metadata coverage. [Observation registration](fixtures/scan_examples/preregistration.json) · [External registration](fixtures/scan_external/preregistration.json)
+
+## Repository trial quickstart
 
 You need Python 3.12 or newer, Git, and a reachable Linux Docker daemon. The default `canary-only` demo uses **Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.
 

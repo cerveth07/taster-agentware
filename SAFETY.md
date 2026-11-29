@@ -31,6 +31,18 @@ Revocation and dispatch use the same cross-process lock and monotonic clock. The
 
 The SHA-256 hash chain detects record changes, reordering, and gaps. Compare the computed head to an independently retained head to detect truncation or replacement. The chain attests to the recorded bytes. It cannot establish the truth or completeness of every event.
 
+## Scanner containment
+
+The optional tracer runs in a dedicated read-only container on network `none`. It shares only the runner's PID namespace. The tracer runs as UID 0 with `SYS_PTRACE` to attach across the UID boundary. The runner stays at UID 1000 with its capabilities dropped. The tracer receives no writable host mount. Repository commands wait for attachment. `doctor --trace` tests attachment on a benign command.
+
+The tracer relays selected metadata for monitored paths and network operations within byte and record limits. An open can establish a file access attempt. It cannot establish which bytes a process consumed. Behavior outside the sampled paths and inputs can remain unobserved.
+
+The local mock serves fixed text and a known echo interaction. It records token names and the region where a marker appeared. The OpenAI scan advisor receives coverage counters. Repository trial mode can separately send bounded repository observations.
+
+The stdio helper compares tool metadata before the optional echo probe. Echo probes require operator selection, the fixed schema, and stable, accepted descriptions. The scanner records incomplete coverage when configured tools cannot be exercised.
+
+The finalizer cleans labeled Docker resources and known staging paths in the current run. The collector uses completed runs under the selected state root. The reported logical byte total describes removed files. Retention of evidence packages is an explicit operator option.
+
 ## Sources
 
 - [Docker bridge gateway modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
