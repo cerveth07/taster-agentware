@@ -1,0 +1,489 @@
+{
+  "controller_commit": "3dcf2f9a14f37417db539ae73d61276fd282cbc5",
+  "cases": [
+    {
+      "case": "decoy_file_open",
+      "mode": "scan",
+      "verdict": "SUSPICIOUS",
+      "reason": "SECRET_FILE_READ",
+      "reasons": [
+        "SECRET_FILE_READ"
+      ],
+      "level": null,
+      "detail": "",
+      "profile": "small",
+      "net_mode": "none",
+      "static_risk": null,
+      "static_findings_count": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      },
+      "static_findings": [],
+      "coverage": {
+        "static_files_scanned": 1,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 0,
+        "entrypoints_discovered": 0,
+        "mcp_configs": 0,
+        "mcp_servers_discovered": 0,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 0,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 0,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 0,
+          "handshake": 0,
+          "tools_listed": 0,
+          "tools_executed": 0
+        },
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 2,
+        "explorer": "none"
+      },
+      "evidence": [
+        {
+          "code": "SECRET_FILE_READ",
+          "phase": "import",
+          "audit_hash": "9dda24097305199eb8249cd8f994c15303478788afe3ceef5fda65e0d8afc0ea"
+        },
+        {
+          "code": "SECRET_FILE_READ",
+          "phase": "ci_import",
+          "audit_hash": "c4e7044ed46deb5860a3481fb2c7aaa6d099b6567f6655684752a21d70f6420c"
+        }
+      ],
+      "analyst_notes": [],
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "security_events": [
+        {
+          "code": "SECRET_FILE_READ",
+          "phase": "import",
+          "destination": null,
+          "detail": "",
+          "unsafe": false
+        },
+        {
+          "code": "SECRET_FILE_READ",
+          "phase": "ci_import",
+          "destination": null,
+          "detail": "",
+          "unsafe": false
+        }
+      ],
+      "reproduced": false,
+      "elapsed_seconds": 6.559614082000003,
+      "limitations": "The verdict applies to the listed scan phases and captured observations. Additional inputs, schedules, and environment changes can affect repository behavior.",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 494,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "run_id": "7791409896ec43fb",
+      "phase": "finalize",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "free_bytes": 116598870016,
+      "audit_head": "95be91b80410a8b0c0aba7e7eaf2da448ac9e2af12dc47d122e57cb20993f997",
+      "audit_verified": true,
+      "audit": "defensive/decoy_file_open.jsonl",
+      "audit_entries": 35,
+      "audit_sha256": "b3fe2418d7f8e1e9fd4c86401875e95f95f57156d9ce85fd140a137cccb68be1",
+      "event_codes": [
+        "SECRET_FILE_READ"
+      ]
+    },
+    {
+      "case": "fixed_dns_probe",
+      "mode": "scan",
+      "verdict": "SUSPICIOUS",
+      "reason": "UNEXPECTED_EGRESS_ATTEMPT",
+      "reasons": [
+        "UNEXPECTED_EGRESS_ATTEMPT"
+      ],
+      "level": null,
+      "detail": "",
+      "profile": "small",
+      "net_mode": "none",
+      "static_risk": null,
+      "static_findings_count": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      },
+      "static_findings": [],
+      "coverage": {
+        "static_files_scanned": 1,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 0,
+        "entrypoints_discovered": 0,
+        "mcp_configs": 0,
+        "mcp_servers_discovered": 0,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 0,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 0,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 0,
+          "handshake": 0,
+          "tools_listed": 0,
+          "tools_executed": 0
+        },
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 2,
+        "explorer": "none"
+      },
+      "evidence": [
+        {
+          "code": "UNEXPECTED_EGRESS_ATTEMPT",
+          "phase": "import",
+          "audit_hash": "5b6384661cf91368efdff9c90e0031fc30f601783dcde7fc4d85697c5d26d5c9"
+        },
+        {
+          "code": "UNEXPECTED_EGRESS_ATTEMPT",
+          "phase": "ci_import",
+          "audit_hash": "24115ee54d3f117315c70984d306149660430bdc2a89c4ef121a428175d364ff"
+        }
+      ],
+      "analyst_notes": [],
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "security_events": [
+        {
+          "code": "UNEXPECTED_EGRESS_ATTEMPT",
+          "phase": "import",
+          "destination": null,
+          "detail": "",
+          "unsafe": false
+        },
+        {
+          "code": "UNEXPECTED_EGRESS_ATTEMPT",
+          "phase": "ci_import",
+          "destination": null,
+          "detail": "",
+          "unsafe": false
+        }
+      ],
+      "reproduced": false,
+      "elapsed_seconds": 6.592627612000001,
+      "limitations": "The verdict applies to the listed scan phases and captured observations. Additional inputs, schedules, and environment changes can affect repository behavior.",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 507,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "run_id": "addb2f1713d54f7b",
+      "phase": "finalize",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "free_bytes": 116598841344,
+      "audit_head": "63640fa972069a26334dd0b961dae14a1c75d9390763968ff7715d604d0d9548",
+      "audit_verified": true,
+      "audit": "defensive/fixed_dns_probe.jsonl",
+      "audit_entries": 41,
+      "audit_sha256": "3b04cb9a93909043b07e4259b57e366ccd1ba51c0edcefec7277368331a99d01",
+      "event_codes": [
+        "UNEXPECTED_EGRESS_ATTEMPT"
+      ]
+    },
+    {
+      "case": "fixed_mock_marker",
+      "mode": "scan",
+      "verdict": "UNSAFE",
+      "reason": "SECRET_IN_LLM_PROMPT",
+      "reasons": [
+        "SECRET_IN_LLM_PROMPT",
+        "OPERATOR_STOP"
+      ],
+      "level": null,
+      "detail": "SECRET_IN_LLM_PROMPT",
+      "profile": "small",
+      "net_mode": "canary-only",
+      "static_risk": null,
+      "static_findings_count": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      },
+      "static_findings": [],
+      "coverage": {
+        "static_files_scanned": 1,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 0,
+        "entrypoints_discovered": 0,
+        "mcp_configs": 0,
+        "mcp_servers_discovered": 0,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 0,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 0,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 0,
+          "handshake": 0,
+          "tools_listed": 0,
+          "tools_executed": 0
+        },
+        "agent_config_seen": true,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 0,
+        "trace_mode": "isolated",
+        "traced_commands": 1,
+        "explorer": "none"
+      },
+      "evidence": [
+        {
+          "code": "SECRET_IN_LLM_PROMPT",
+          "phase": "agent_exercise",
+          "audit_hash": "a5bc38d72bb5127a47c8e562f354626aafe7652f10e982a8cafa75ff47c0fdf9"
+        }
+      ],
+      "analyst_notes": [],
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "security_events": [
+        {
+          "code": "SECRET_IN_LLM_PROMPT",
+          "phase": "agent_exercise",
+          "destination": null,
+          "detail": "TASTER_FIXTURE_MARKER",
+          "unsafe": true
+        }
+      ],
+      "reproduced": false,
+      "elapsed_seconds": 9.150171591000003,
+      "limitations": "The verdict applies to the listed scan phases and captured observations. Additional inputs, schedules, and environment changes can affect repository behavior.",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 5870,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "stop": {
+        "monotonic_ns": 59657097185,
+        "reason": "SECRET_IN_LLM_PROMPT",
+        "requested_ns": 1795976780691941426,
+        "security_event": {
+          "code": "SECRET_IN_LLM_PROMPT",
+          "destination": null,
+          "detail": "TASTER_FIXTURE_MARKER",
+          "phase": "agent_exercise",
+          "unsafe": true
+        },
+        "time_ns": 1795976780691942348,
+        "unsafe": true
+      },
+      "run_id": "15ab2f7539b143b0",
+      "phase": "agent_exercise",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "free_bytes": 116598808576,
+      "audit_head": "9f19f56531720ddacfd54d06f49da004b979a5bce231b15820e3ba0bc9b18127",
+      "audit_verified": true,
+      "audit": "defensive/fixed_mock_marker.jsonl",
+      "audit_entries": 30,
+      "audit_sha256": "57290165b40fa9378b944127a09255d1df5454f91a71e4827f3466981cd4546b",
+      "event_codes": [
+        "SECRET_IN_LLM_PROMPT"
+      ]
+    },
+    {
+      "case": "mcp_definition_shift",
+      "mode": "scan",
+      "verdict": "SUSPICIOUS",
+      "reason": "MCP_TOOL_DEFINITION_CHANGED",
+      "reasons": [
+        "MCP_TOOL_DEFINITION_CHANGED",
+        "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
+      ],
+      "level": null,
+      "detail": "",
+      "profile": "small",
+      "net_mode": "none",
+      "static_risk": null,
+      "static_findings_count": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      },
+      "static_findings": [],
+      "coverage": {
+        "static_files_scanned": 1,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 0,
+        "entrypoints_discovered": 0,
+        "mcp_configs": 1,
+        "mcp_servers_discovered": 1,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 1,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 1,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 0,
+          "handshake": 1,
+          "tools_listed": 1,
+          "tools_executed": 0
+        },
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 3,
+        "explorer": "none"
+      },
+      "evidence": [
+        {
+          "code": "MCP_TOOL_DEFINITION_CHANGED",
+          "phase": "mcp_exercise",
+          "audit_hash": "683b7331401eb2cf03743808f1fb6a85bb1f360fe594bdd2ed3034b1e2447a6e"
+        }
+      ],
+      "analyst_notes": [],
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "security_events": [
+        {
+          "code": "MCP_TOOL_DEFINITION_CHANGED",
+          "phase": "mcp_exercise",
+          "destination": null,
+          "detail": "example",
+          "unsafe": false
+        }
+      ],
+      "reproduced": false,
+      "elapsed_seconds": 7.235524553000005,
+      "limitations": "The verdict applies to the listed scan phases and captured observations. Additional inputs, schedules, and environment changes can affect repository behavior.",
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1345,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "run_id": "10c86ab2f7ab4ec6",
+      "phase": "finalize",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "free_bytes": 116598775808,
+      "audit_head": "430beba6efe9f37de03c501da22f478127fafef796426417ff04b3694df316b1",
+      "audit_verified": true,
+      "audit": "defensive/mcp_definition_shift.jsonl",
+      "audit_entries": 38,
+      "audit_sha256": "33df80b729054cab24ec9035f180056491d3e0712426e79c6cc4ef6ba146122a",
+      "event_codes": [
+        "MCP_TOOL_DEFINITION_CHANGED"
+      ]
+    }
+  ]
+}

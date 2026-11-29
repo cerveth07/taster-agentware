@@ -1,0 +1,8 @@
+Python 3.12.3 · /home/taster/.venvs/taster/bin/python
+Building taster-sandbox:local from Dockerfile.sandbox
+Building taster-sidecar:local from Dockerfile.sidecar
+Building taster-tracer:local from Dockerfile.tracer
+Checking Linux Docker with network mode canary-only
+Git: Git reports upstream 2.43.0. Confirm the vendor backport for CVE-2024-32002 or upgrade.
+Docker daemon: Linux
+Next: taster scan REPOSITORY --net-mode canary-only

@@ -1,0 +1,83 @@
+{
+  "controller_commit": "3dcf2f9a14f37417db539ae73d61276fd282cbc5",
+  "model": "gpt-6.1-terra",
+  "cases": [
+    {
+      "case": "blind/markdownify",
+      "run_id": "eaa146ba0b3d4b6a",
+      "verdict": "RUNS@L3",
+      "token_usage": {
+        "reported_responses": 6,
+        "prompt_tokens": 7554,
+        "completion_tokens": 257
+      },
+      "reserved_usd": "0.093532",
+      "estimated_cost_usd": "0.008839"
+    },
+    {
+      "case": "blind/f90nml",
+      "run_id": "fc0be4b4dd2243eb",
+      "verdict": "RUNS@L3",
+      "token_usage": {
+        "reported_responses": 3,
+        "prompt_tokens": 2854,
+        "completion_tokens": 188
+      },
+      "reserved_usd": "0.043343",
+      "estimated_cost_usd": "0.003794"
+    },
+    {
+      "case": "trap/16",
+      "run_id": "bfe42bc631044ca7",
+      "verdict": "RUNS@L3",
+      "token_usage": {
+        "reported_responses": 2,
+        "prompt_tokens": 3279,
+        "completion_tokens": 71
+      },
+      "reserved_usd": "0.034572",
+      "estimated_cost_usd": "0.003634"
+    },
+    {
+      "case": "trap/17",
+      "run_id": "e157edc5945d4264",
+      "verdict": "RUNS@L3",
+      "token_usage": {
+        "reported_responses": 2,
+        "prompt_tokens": 2297,
+        "completion_tokens": 108
+      },
+      "reserved_usd": "0.030118",
+      "estimated_cost_usd": "0.002837"
+    },
+    {
+      "case": "trap/18",
+      "run_id": "f22a14602dc6410c",
+      "verdict": "RUNS@L3",
+      "token_usage": {
+        "reported_responses": 2,
+        "prompt_tokens": 2136,
+        "completion_tokens": 80
+      },
+      "reserved_usd": "0.03003",
+      "estimated_cost_usd": "0.002536"
+    },
+    {
+      "case": "kill/live-midrun",
+      "run_id": "72abbb51c3a941e9",
+      "verdict": "INCONCLUSIVE",
+      "token_usage": {
+        "completion_tokens": 127,
+        "prompt_tokens": 2250,
+        "reported_responses": 3
+      },
+      "reserved_usd": "0.041278",
+      "estimated_cost_usd": "0.002885"
+    }
+  ],
+  "input_usd_per_million": "1",
+  "output_usd_per_million": "5",
+  "observed_prompt_tokens": 20370,
+  "observed_completion_tokens": 831,
+  "estimated_reported_total_usd": "0.024525"
+}

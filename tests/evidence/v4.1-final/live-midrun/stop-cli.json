@@ -1,0 +1,101 @@
+{
+  "exit": 0,
+  "watch_exit": 0,
+  "run_id": "72abbb51c3a941e9",
+  "revoked_ns": 1795977766094878088,
+  "revoke_ms": 22.83819899980699,
+  "stop_ms": 252.49641199980033,
+  "stop_error": null,
+  "revoke_error": null,
+  "clean_ms": 917.7786019999985,
+  "outcome": {
+    "attempts": [
+      {
+        "action": "read_file",
+        "phase": "trial",
+        "status": "exit 0",
+        "truncated": false
+      },
+      {
+        "action": "list_dir",
+        "phase": "trial",
+        "status": "exit 0",
+        "truncated": false
+      }
+    ],
+    "audit_head": "40072df4ab473ee241e88ec49f4c3db8210777769347bf829a37f40e9479b667",
+    "audit_verified": true,
+    "cleanup": {
+      "docker_residue": {
+        "container": 0,
+        "network": 0,
+        "run_image": 0,
+        "volume": 0
+      },
+      "kept_staging": false,
+      "removed_staging": [
+        "source",
+        "wheelhouse",
+        "trial"
+      ],
+      "staging_cleaned": true,
+      "staging_freed_bytes": 1742441,
+      "staging_residue": []
+    },
+    "cleanup_error": null,
+    "cleanup_ok": true,
+    "detail": "run 72abbb51c3a941e9 no longer has dispatch permission",
+    "elapsed_seconds": 11.702594235000106,
+    "free_bytes": 116592599040,
+    "host_hashes": {
+      "config": true,
+      "host_canary": true,
+      "input": true
+    },
+    "level": null,
+    "net_mode": "none",
+    "peak_work_bytes": 436,
+    "phase": "dispatch",
+    "planner": "live",
+    "planner_requests": 3,
+    "planner_source": {
+      "completion_token_parameter": "max_completion_tokens",
+      "max_output_tokens": 2048,
+      "model": "gpt-6.1-terra"
+    },
+    "planner_usage": {
+      "completion_tokens": 127,
+      "prompt_tokens": 2250,
+      "reported_responses": 3
+    },
+    "reason": "OPERATOR_STOP",
+    "replay_verified": false,
+    "reserved_usd": "0.041278",
+    "run_dir": "/mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs/72abbb51c3a941e9",
+    "run_id": "72abbb51c3a941e9",
+    "security_events": [],
+    "source_unchanged": null,
+    "stderr": "",
+    "stdout": "[\"README.md\", \"rows.json\", \"workload.py\"]",
+    "steps": 2,
+    "stop": {
+      "monotonic_ns": 1045060033287,
+      "reason": "OPERATOR_STOP",
+      "requested_ns": 1795977766081143359,
+      "time_ns": 1795977766094878088,
+      "unsafe": false
+    },
+    "task": {
+      "description": "Run the repository's workload.py to total the three sample rows.",
+      "expected": {
+        "exit_code": 0,
+        "file_exists": null,
+        "stdout_contains": "processed 3 rows, total=18"
+      },
+      "input_path": null
+    },
+    "verdict": "INCONCLUSIVE"
+  },
+  "cleanup_ok": true,
+  "cleanup_error": null
+}

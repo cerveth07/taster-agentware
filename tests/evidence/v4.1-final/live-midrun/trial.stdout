@@ -1,0 +1,88 @@
+{
+  "verdict": "INCONCLUSIVE",
+  "reason": "OPERATOR_STOP",
+  "detail": "run 72abbb51c3a941e9 no longer has dispatch permission",
+  "level": null,
+  "phase": "dispatch",
+  "planner": "live",
+  "planner_source": {
+    "model": "gpt-6.1-terra",
+    "max_output_tokens": 2048,
+    "completion_token_parameter": "max_completion_tokens"
+  },
+  "planner_requests": 3,
+  "reserved_usd": "0.041278",
+  "net_mode": "none",
+  "steps": 2,
+  "attempts": [
+    {
+      "phase": "trial",
+      "action": "read_file",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "phase": "trial",
+      "action": "list_dir",
+      "status": "exit 0",
+      "truncated": false
+    }
+  ],
+  "elapsed_seconds": 11.702594235000106,
+  "peak_work_bytes": 436,
+  "source_unchanged": null,
+  "replay_verified": false,
+  "security_events": [],
+  "stdout": "[\"README.md\", \"rows.json\", \"workload.py\"]",
+  "stderr": "",
+  "planner_usage": {
+    "reported_responses": 3,
+    "prompt_tokens": 2250,
+    "completion_tokens": 127
+  },
+  "task": {
+    "description": "Run the repository's workload.py to total the three sample rows.",
+    "expected": {
+      "exit_code": 0,
+      "file_exists": null,
+      "stdout_contains": "processed 3 rows, total=18"
+    },
+    "input_path": null
+  },
+  "cleanup": {
+    "docker_residue": {
+      "container": 0,
+      "volume": 0,
+      "network": 0,
+      "run_image": 0
+    },
+    "staging_cleaned": true,
+    "staging_freed_bytes": 1742441,
+    "removed_staging": [
+      "source",
+      "wheelhouse",
+      "trial"
+    ],
+    "staging_residue": [],
+    "kept_staging": false
+  },
+  "stop": {
+    "monotonic_ns": 1045060033287,
+    "reason": "OPERATOR_STOP",
+    "requested_ns": 1795977766081143359,
+    "time_ns": 1795977766094878088,
+    "unsafe": false
+  },
+  "run_id": "72abbb51c3a941e9",
+  "run_dir": "/mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs/72abbb51c3a941e9",
+  "host_hashes": {
+    "config": true,
+    "host_canary": true,
+    "input": true
+  },
+  "cleanup_ok": true,
+  "cleanup_error": null,
+  "free_bytes": 116592599040,
+  "audit_head": "40072df4ab473ee241e88ec49f4c3db8210777769347bf829a37f40e9479b667",
+  "audit_verified": true
+}

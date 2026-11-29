@@ -1,0 +1,11 @@
+{
+  "docker": "Linux",
+  "base": "sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b",
+  "sandbox": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+  "dns": "external DNS blocked",
+  "trace": "isolated",
+  "python": "3.12.3",
+  "net_mode": "canary-only",
+  "next_command": "taster scan REPOSITORY --net-mode canary-only",
+  "git_warning": "Git reports upstream 2.43.0. Confirm the vendor backport for CVE-2024-32002 or upgrade."
+}

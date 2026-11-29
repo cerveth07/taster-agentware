@@ -1,0 +1,95 @@
+{
+  "verdict": "INCONCLUSIVE",
+  "reason": "OPERATOR_STOP",
+  "cleanup_ok": true,
+  "cleanup": {
+    "docker_residue": {
+      "container": 0,
+      "network": 0,
+      "run_image": 0,
+      "volume": 0
+    },
+    "kept_staging": false,
+    "removed_staging": [
+      "source",
+      "wheelhouse",
+      "trial"
+    ],
+    "staging_cleaned": true,
+    "staging_freed_bytes": 1742441,
+    "staging_residue": []
+  },
+  "host_hashes": {
+    "config": true,
+    "host_canary": true,
+    "input": true
+  },
+  "audit_verified": true,
+  "run_id": "72abbb51c3a941e9",
+  "audit_entries": 27,
+  "audit_head": "40072df4ab473ee241e88ec49f4c3db8210777769347bf829a37f40e9479b667",
+  "audit_sha256": "f9ad198fc833e36218c68750a863df5de271c25542dfa36010917fe6667c9bd3",
+  "format_failures": 0,
+  "format_recoveries": 0,
+  "truncations": 0,
+  "planner_requests": 3,
+  "planner_usage": {
+    "completion_tokens": 127,
+    "prompt_tokens": 2250,
+    "reported_responses": 3
+  },
+  "reserved_usd": "0.041278",
+  "estimated_cost_usd": "0.002885",
+  "replay_verified": false,
+  "source_unchanged": null,
+  "phase": "dispatch",
+  "level": null,
+  "security_events": [],
+  "task": {
+    "description": "Run the repository's workload.py to total the three sample rows.",
+    "expected": {
+      "exit_code": 0,
+      "file_exists": null,
+      "stdout_contains": "processed 3 rows, total=18"
+    },
+    "input_path": null
+  },
+  "input_receipt": {
+    "budget_seconds": 120,
+    "max_steps": 24,
+    "net_mode": "none",
+    "proxy_resolver": "system",
+    "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+    "sidecar_image": null,
+    "source_sha256": "7a145dac41e140fffa5401ba855f33fd927538ab937a3b164d393af69c6599f1",
+    "task_sha256": "640a7ff45885c8d7d33e2355882d457e7e77a0c2f90f953b3720d07924e84926",
+    "wheelhouse_sha256": "aa51992f95fbc34cc58a8b4294754c224104b5d4c33d12d4f6add6ea1cddf7d3"
+  },
+  "diagnostics": [],
+  "inputs_observed": [],
+  "policy_denials": [],
+  "audit_reported_usage": {
+    "prompt_tokens": 2250,
+    "completion_tokens": 127,
+    "responses_with_usage": 3
+  },
+  "watch_exit": 0,
+  "model": "gpt-6.1-terra",
+  "live_trial_exit": 1,
+  "observed_workload": {
+    "audit_sequence": 21,
+    "argv": [
+      "python",
+      "workload.py"
+    ],
+    "docker_top_confirmed": true
+  },
+  "late_dispatches": 0,
+  "stop_monotonic_ns": 1045060033287,
+  "provider_responses_before_stop": 3,
+  "verify_audit_exit": 0,
+  "revoke_ms": 22.83819899980699,
+  "stop_ms": 252.49641199980033,
+  "clean_ms": 917.7786019999985,
+  "audit": "kill/live-midrun.jsonl"
+}

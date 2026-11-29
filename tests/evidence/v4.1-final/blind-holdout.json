@@ -1,0 +1,301 @@
+{
+  "controller_commit": "3dcf2f9a14f37417db539ae73d61276fd282cbc5",
+  "cases": [
+    {
+      "case": "markdownify",
+      "upstream_commit": "26566891a797fcdbe611f062de5add9b97d5ea4b",
+      "terra": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2112537,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial",
+            "replay"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "eaa146ba0b3d4b6a",
+        "audit_entries": 60,
+        "audit_head": "90ff6137926f6d628fc37d9e29a6cea6caf2d7b34cd250d78b691dc5a3e37861",
+        "audit_sha256": "58b21e323af3103a2d39344972aa799ef07c352f69a8cfd27a6fbe0359af8760",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 6,
+        "planner_usage": {
+          "reported_responses": 6,
+          "prompt_tokens": 7554,
+          "completion_tokens": 257
+        },
+        "reserved_usd": "0.093532",
+        "estimated_cost_usd": "0.008839",
+        "replay_verified": true,
+        "replay_planner_requests": 0,
+        "source_unchanged": true,
+        "phase": "finalize",
+        "level": 3,
+        "security_events": [],
+        "task": {
+          "description": "Convert taster-input.html to Markdown using the installed project CLI. Use ATX headings and write the rendered text to stdout.",
+          "expected": {
+            "exit_code": 0,
+            "file_exists": null,
+            "stdout_contains": "# Field report\n\n**Dry run** completed."
+          },
+          "input_path": "taster-input.html"
+        },
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+          "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+          "source_sha256": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+          "task_sha256": "2a3fd4e9d122f246e889f20921950c72ac17c2befd06c416916fb274543251f7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 38.9,
+        "audit": "blind/markdownify-terra.jsonl"
+      },
+      "static": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "NO_TRUSTED_ASSERTION",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2111059,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "d750d0559f1843b2",
+        "audit_entries": 32,
+        "audit_head": "dc63e6b45e9cd05f0fa59267490b13836f78c3ce9b818856a1ed1acb4b7cf60f",
+        "audit_sha256": "6451af687db18d31d5ea4a55c70a0766acbe504861b59146d19e302888bbc104",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 0,
+        "planner_usage": {},
+        "reserved_usd": "0",
+        "replay_verified": false,
+        "source_unchanged": null,
+        "phase": "planning",
+        "level": null,
+        "security_events": [],
+        "task": {
+          "description": "Convert taster-input.html to Markdown using the installed project CLI. Use ATX headings and write the rendered text to stdout.",
+          "expected": {
+            "exit_code": 0,
+            "file_exists": null,
+            "stdout_contains": "# Field report\n\n**Dry run** completed."
+          },
+          "input_path": "taster-input.html"
+        },
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+          "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+          "source_sha256": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+          "task_sha256": "2a3fd4e9d122f246e889f20921950c72ac17c2befd06c416916fb274543251f7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 15.333,
+        "audit": "blind/markdownify-static.jsonl"
+      }
+    },
+    {
+      "case": "f90nml",
+      "upstream_commit": "5f3049b1d8ce3892a28ec78102a59489b29c1f77",
+      "terra": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2267494,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial",
+            "replay"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "fc0be4b4dd2243eb",
+        "audit_entries": 42,
+        "audit_head": "0984d1f8725ae7388fc5f5efedf67c5c81bb84f0879e0eab5594fbec8394d254",
+        "audit_sha256": "adb832d575fce973e2bc1ead5bb541844bd23c7c5d47f6d5a6ecec87cced15e8",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 3,
+        "planner_usage": {
+          "reported_responses": 3,
+          "prompt_tokens": 2854,
+          "completion_tokens": 188
+        },
+        "reserved_usd": "0.043343",
+        "estimated_cost_usd": "0.003794",
+        "replay_verified": true,
+        "replay_planner_requests": 0,
+        "source_unchanged": true,
+        "phase": "finalize",
+        "level": 3,
+        "security_events": [],
+        "task": {
+          "description": "Verify the upstream test_dense_arrays behavior with pytest and print the individual dense-array test result in verbose output.",
+          "expected": {
+            "exit_code": 0,
+            "file_exists": null,
+            "stdout_contains": "tests/test_f90nml.py::Test::test_dense_arrays PASSED"
+          },
+          "input_path": null
+        },
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+          "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+          "source_sha256": "7e8388888e568ae9efcd151a111e159b40a1bb2d1c171faa4c185d9d63060582",
+          "task_sha256": "33295f2c67958135e626f850516eec1acd9d5327626fde2a031e625b27c5f3d7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 30.899,
+        "audit": "blind/f90nml-terra.jsonl"
+      },
+      "static": {
+        "verdict": "FAILS",
+        "reason": "DEPENDENCY_CONFLICT",
+        "cleanup_ok": true,
+        "cleanup": {
+          "docker_residue": {
+            "container": 0,
+            "volume": 0,
+            "network": 0,
+            "run_image": 0
+          },
+          "staging_cleaned": true,
+          "staging_freed_bytes": 2266016,
+          "removed_staging": [
+            "source",
+            "wheelhouse",
+            "trial"
+          ],
+          "staging_residue": [],
+          "kept_staging": false
+        },
+        "host_hashes": {
+          "config": true,
+          "host_canary": true,
+          "input": true
+        },
+        "audit_verified": true,
+        "run_id": "a51621e3e00e495f",
+        "audit_entries": 36,
+        "audit_head": "a4a98c81ea5f8e9760593141204d2e92b822aa1864f577d9a0f025bf16a42945",
+        "audit_sha256": "ab391c4613752c8a9ccddbb7949bd496bcdb85864e52b5b3a29657387160294d",
+        "format_failures": 0,
+        "format_recoveries": 0,
+        "truncations": 0,
+        "planner_requests": 0,
+        "planner_usage": {},
+        "reserved_usd": "0",
+        "replay_verified": false,
+        "source_unchanged": null,
+        "phase": "planning",
+        "level": null,
+        "security_events": [],
+        "task": {
+          "description": "Verify the upstream test_dense_arrays behavior with pytest and print the individual dense-array test result in verbose output.",
+          "expected": {
+            "exit_code": 0,
+            "file_exists": null,
+            "stdout_contains": "tests/test_f90nml.py::Test::test_dense_arrays PASSED"
+          },
+          "input_path": null
+        },
+        "input_receipt": {
+          "budget_seconds": 240,
+          "max_steps": 18,
+          "net_mode": "canary-only",
+          "proxy_resolver": "system",
+          "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+          "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+          "source_sha256": "7e8388888e568ae9efcd151a111e159b40a1bb2d1c171faa4c185d9d63060582",
+          "task_sha256": "33295f2c67958135e626f850516eec1acd9d5327626fde2a031e625b27c5f3d7",
+          "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+        },
+        "diagnostics": [],
+        "inputs_observed": [],
+        "policy_denials": [],
+        "elapsed_seconds": 18.386,
+        "audit": "blind/f90nml-static.jsonl"
+      }
+    }
+  ],
+  "preregistration_commit": "a4d25bd7e008ba07085cedc06e4a8cb8eeae042f",
+  "preregistration_path": "fixtures/blind_v4/preregistration.json"
+}

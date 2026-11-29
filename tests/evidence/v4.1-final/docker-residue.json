@@ -1,0 +1,15 @@
+{
+  "daemon": "linux 29.10.1",
+  "counts": {
+    "container": 0,
+    "network": 0,
+    "volume": 0,
+    "run_image": 0
+  },
+  "resources": {
+    "container": [],
+    "network": [],
+    "volume": [],
+    "run_image": []
+  }
+}

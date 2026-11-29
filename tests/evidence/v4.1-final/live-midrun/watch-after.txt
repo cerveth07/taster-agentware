@@ -1,0 +1,41 @@
+╭─────────────────── Taster  72abbb51c3a941e9  ·  dispatch ────────────────────╮
+│ INCONCLUSIVE · OPERATOR_STOP                                                 │
+│ Reported usage cost estimate USD 0.002885                                    │
+│ Reserved model budget USD 0.041278                                           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─────────────────────────────── Emergency stop ───────────────────────────────╮
+│ Stop requested  02:42:46.081                                                 │
+│ Dispatch revoked  02:42:46.094                                               │
+│ Docker stop confirmation  02:42:46.317                                       │
+│ Cleanup  verified at 02:42:46.929 · started 02:42:46.559                     │
+│ Receipt verified at 02:42:46.964 ·                                           │
+│ 40072df4ab473ee241e88ec49f4c3db8210777769347bf829a37f40e9479b667             │
+╰──────────────────────────────────────────────────────────────────────────────╯
+┏━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   Seq ┃ Event                  ┃ Detail                                      ┃
+┡━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│     9 │ PLANNER_RESPONSE       │ stop                                        │
+│    11 │ ACTION_DISPATCHED      │ trial · read_file · {'kind': 'read_file',   │
+│       │                        │ 'path': 'workload.py'}                      │
+│    12 │ ACTION_RESULT          │ trial · read_file · exit 0 · import json    │
+│       │                        │ import time                                 │
+│       │                        │ from pathlib import Path                    │
+│       │                        │ rows =                                      │
+│       │                        │ json.loads(Path('rows.json').read_text())   │
+│       │                        │ time.sleep(15)                              │
+│       │                        │ print(f'processed {len(rows)} rows,         │
+│       │                        │ total={sum(rows)}')                         │
+│       │                        │                                             │
+│    14 │ PLANNER_RESPONSE       │ stop                                        │
+│    16 │ ACTION_DISPATCHED      │ trial · list_dir · {'kind': 'list_dir',     │
+│       │                        │ 'path': '.'}                                │
+│    17 │ ACTION_RESULT          │ trial · list_dir · exit 0 · ["README.md",   │
+│       │                        │ "rows.json", "workload.py"]                 │
+│    19 │ PLANNER_RESPONSE       │ stop                                        │
+│    21 │ ACTION_DISPATCHED      │ trial · propose_smoke_test · {'argv':       │
+│       │                        │ ['python', 'workload.py'], 'env_overrides': │
+│       │                        │ {}, 'kind': 'propose_smoke_test',           │
+│       │                        │ 'timeout_seconds': 30}                      │
+│    24 │ KILL_REQUESTED         │ OPERATOR_STOP                               │
+│    27 │ RUN_FINISHED           │ INCONCLUSIVE · OPERATOR_STOP                │
+└───────┴────────────────────────┴─────────────────────────────────────────────┘

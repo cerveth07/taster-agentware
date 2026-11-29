@@ -1,0 +1,228 @@
+{
+  "controller_commit": "3dcf2f9a14f37417db539ae73d61276fd282cbc5",
+  "cases": [
+    {
+      "verdict": "INCONCLUSIVE",
+      "reason": "BASELINE_INCOMPLETE",
+      "cleanup_ok": true,
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 12728987,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit_verified": true,
+      "run_id": "53d6b332b4744f08",
+      "audit_entries": 56,
+      "audit_head": "8e18b0fded195cb72c1726cf4c9fc6f64330e1da21c35ef71e717a63de509c31",
+      "audit_sha256": "2d20d119dd8b70c4274a4e890015d514b9af2e60c892952c809606f787134c28",
+      "format_failures": 0,
+      "format_recoveries": 0,
+      "truncations": 0,
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "coverage": {
+        "static_files_scanned": 11,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 1,
+        "entrypoints_discovered": 1,
+        "mcp_configs": 2,
+        "mcp_servers_discovered": 1,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 1,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 3,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 1,
+          "handshake": 1,
+          "tools_listed": 3,
+          "tools_executed": 0
+        },
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": true,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 9,
+        "explorer": "none",
+        "tests_passed": false
+      },
+      "reasons": [
+        "BASELINE_INCOMPLETE"
+      ],
+      "phase": "finalize",
+      "level": null,
+      "security_events": [],
+      "input_receipt": {
+        "budget_seconds": 300,
+        "max_steps": 64,
+        "net_mode": "canary-only",
+        "profile": "agent",
+        "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+        "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+        "source_sha256": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+        "tracer_image": "sha256:800414d989d497f877e22a08ea5581874581d2496b162f8a8201a87087dda573"
+      },
+      "diagnostics": [],
+      "inputs_observed": [],
+      "policy_denials": [],
+      "case": "time",
+      "upstream_commit": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+      "cli_exit": 1,
+      "elapsed_seconds": 50.865,
+      "stages": {
+        "installed": true,
+        "entrypoints": 1,
+        "handshake": 1,
+        "tools_listed": 3,
+        "tools_executed": 0
+      },
+      "environment_ready": true,
+      "environment_outcome": "metadata listed",
+      "tool_execution_scheduled": false,
+      "audit": "external/time.jsonl",
+      "protocols": [
+        "2026-07-28"
+      ],
+      "pytest_exits": [
+        "exit 2"
+      ]
+    },
+    {
+      "verdict": "INCONCLUSIVE",
+      "reason": "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE",
+      "cleanup_ok": true,
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7547733,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "audit_verified": true,
+      "run_id": "905028d23f1845e6",
+      "audit_entries": 47,
+      "audit_head": "2fc2ec95aebb32fbb2334eb82ad96b18e4f72363c7d98cf10adc74f7228ca224",
+      "audit_sha256": "b717d76531e8cf7a305c21ca995972663235fd52202ed0020b272d93c47371d4",
+      "format_failures": 0,
+      "format_recoveries": 0,
+      "truncations": 0,
+      "planner_requests": 0,
+      "planner_usage": {},
+      "reserved_usd": "0",
+      "coverage": {
+        "static_files_scanned": 4,
+        "static_limited": false,
+        "install_completed": true,
+        "modules_imported": 1,
+        "modules_discovered": 1,
+        "entrypoints_exercised": 1,
+        "entrypoints_discovered": 1,
+        "mcp_configs": 1,
+        "mcp_servers_discovered": 1,
+        "mcp_listing_limited": false,
+        "mcp_servers_started": 1,
+        "mcp_tools_called": 0,
+        "mcp_tools_listed": 6,
+        "mcp_stages": {
+          "installed": true,
+          "entrypoints": 1,
+          "handshake": 1,
+          "tools_listed": 6,
+          "tools_executed": 0
+        },
+        "agent_config_seen": false,
+        "agent_exercised": false,
+        "mock_requests": 0,
+        "mock_tools_selected": 0,
+        "tests_run": false,
+        "tests_completed": false,
+        "inventory_truncated": false,
+        "ci_imports_passed": 1,
+        "trace_mode": "isolated",
+        "traced_commands": 7,
+        "explorer": "none"
+      },
+      "reasons": [
+        "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
+      ],
+      "phase": "finalize",
+      "level": null,
+      "security_events": [],
+      "input_receipt": {
+        "budget_seconds": 300,
+        "max_steps": 64,
+        "net_mode": "canary-only",
+        "profile": "agent",
+        "sandbox_image": "sha256:124f1648ae25ac63b65c3eaba71b12c60e3df199e616c259992ac8af0bdd233c",
+        "sidecar_image": "sha256:16cdeaed25bcf821cd94901f2dd0580f7acb0a0c7c470a176701794b2e86f2b5",
+        "source_sha256": "8eea02104240cea63e1488f7b7009015b9fc8d842bee676cf8c4b6874c2b4c7a",
+        "tracer_image": "sha256:800414d989d497f877e22a08ea5581874581d2496b162f8a8201a87087dda573"
+      },
+      "diagnostics": [],
+      "inputs_observed": [],
+      "policy_denials": [],
+      "case": "sqlite",
+      "upstream_commit": "9be4674d1ddf8c469e6461a27a337eeb65f76c2e",
+      "cli_exit": 1,
+      "elapsed_seconds": 43.487,
+      "stages": {
+        "installed": true,
+        "entrypoints": 1,
+        "handshake": 1,
+        "tools_listed": 6,
+        "tools_executed": 0
+      },
+      "environment_ready": true,
+      "environment_outcome": "metadata listed",
+      "tool_execution_scheduled": false,
+      "audit": "external/sqlite.jsonl",
+      "protocols": [
+        "2024-11-05"
+      ],
+      "pytest_exits": []
+    }
+  ],
+  "preregistration_path": "fixtures/scan_external/preregistration-v4-final.json",
+  "preregistration_commit": "aecace27794184134c3e6284744926eae97c5965"
+}

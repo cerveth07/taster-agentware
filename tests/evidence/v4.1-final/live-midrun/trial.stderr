@@ -1,0 +1,5 @@
+Taster run 72abbb51c3a941e9
+state_dir: /mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs
+run_dir: /mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs/72abbb51c3a941e9
+Watch: taster watch '/mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs/72abbb51c3a941e9'
+Stop: taster kill 72abbb51c3a941e9 --state-dir '/mnt/d/taster-work/polish-20261130/round4/formal/live-midrun/runs' --wait

@@ -1,0 +1,12 @@
+{
+  "release": "agentware-2026-v4.1",
+  "controller_commit": "3dcf2f9a14f37417db539ae73d61276fd282cbc5",
+  "source_tree": "7ce2ad17f75f9f1990a384c24987f1ca60fa7135",
+  "tests_tree": "23ca9fc9fa668d4b2eb0d0fcfe394b9356177859",
+  "frozen_beijing": "2026-11-30T02:24:59.7959307+08:00",
+  "baseline_main": "42494bff9079c60a107acaade452405490477943",
+  "prior_tag": "agentware-2026-v4",
+  "prior_tag_commit": "8d828eb4bbfbc5620d54336974b1ba48dcc3810b",
+  "prior_evidence_tree": "40be7f8874d48592360ff6fddcbc564a11277997",
+  "preregistration_controller": "8d9b95ea0465bf247ebf8e75e185c5e03e6d9c34"
+}
