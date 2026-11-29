@@ -17,7 +17,9 @@ from .llm.sanitizer import sanitize
 from .models import InstallDeps, RunCommand, SecurityEvent
 from .policy import PolicyViolation
 from .replay import PYTHON, Executor, facts
-from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, Docker, DockerError, Sandbox
+from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, Sandbox
+from .trace_parser import parse_trace
+from .trace_rules import HOME, trace_findings
 from .snapshot import clone_https, snapshot_repo
 
 
@@ -132,6 +134,9 @@ class Scanner:
         self.static_result = None
         self.events = []
         self.evidence = []
+        self.trace_observations = []
+        self.credential_paths = []
+        self.internal_networks = []
         self.steps = 0
         self.coverage = {
             "install_completed": False,
@@ -144,6 +149,7 @@ class Scanner:
             "mcp_tools_listed": 0,
             "tests_run": False,
             "trace_mode": "unavailable",
+            "traced_commands": 0,
             "explorer": "none",
         }
 
@@ -201,6 +207,35 @@ class Scanner:
         if event["sample_limited"]:
             raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
 
+    def observe_trace(self, result, phase):
+        used = result.code == 0 and "attached" in result.stderr and "execve(" in result.stderr
+        if not used:
+            self.control.emit("TRACE_SUMMARY", phase=phase, trace_mode="unavailable", observations=0)
+            if self.coverage["traced_commands"]:
+                self.record(SecurityEvent(code="TRACE_INTERRUPTED", phase=phase))
+            raise ScanIncomplete("TRACE_UNAVAILABLE")
+        observations, limited = parse_trace(result.stderr, phase)
+        self.coverage["trace_mode"] = "isolated"
+        self.coverage["traced_commands"] += 1
+        for item in observations:
+            path = PurePosixPath(item.value)
+            if (
+                item.kind in {"connect", "dns"}
+                or (item.kind == "open" and (item.write or item.value in self.credential_paths))
+            ):
+                self.trace_observations.append(item)
+        self.control.emit(
+            "TRACE_SUMMARY", phase=phase, trace_mode="isolated", observations=len(observations),
+            trace_limited=limited or result.truncated,
+        )
+        for event in trace_findings(
+            self.trace_observations, credential_paths=self.credential_paths,
+            credential_tokens=self.tokens, internal_networks=self.internal_networks,
+        ):
+            self.record(event)
+        if limited or result.truncated or len(self.trace_observations) > 8_000:
+            raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
+
     def exercise(self, phase, kind, action, invoke):
         self.check()
         if self.steps >= self.options.max_steps:
@@ -216,10 +251,13 @@ class Scanner:
         }
         self.control.dispatched(phase, kind, safe_action)
         try:
+            self.sandbox.trace_actions = True
             result = invoke(min(60, self.check()))
         except PolicyViolation as error:
             self.control.emit("POLICY_REJECTED", phase=phase, kind=kind, code=error.code)
             return False
+        finally:
+            self.sandbox.trace_actions = False
         accepted = result.code == 0 and not result.truncated and not result.timed_out
         self.control.emit(
             "EXERCISE_RESULT", phase=phase, kind=kind, status=f"exit {result.code}",
@@ -333,10 +371,17 @@ class Scanner:
                 if self.options.net_mode != "none"
                 else None
             )
+            tracer = (
+                self.docker.pin_image(self.control.run_id, "tracer", TRACER_IMAGE)
+                if not self.docker.run("image", "inspect", TRACER_IMAGE).code
+                else None
+            )
         environment, files = scan_decoys(self.tokens)
+        self.credential_paths = [str(HOME / name) for name in files]
         self.sandbox = Sandbox(
             self.docker, self.control.run_id, workspace, stage, wheelhouse,
             net_mode=self.options.net_mode, image=image, sidecar_image=sidecar,
+            tracer_image=tracer, on_trace=self.observe_trace,
             environment=environment, decoy_files=files,
             token_patterns={item.name: patterns(item) for item in self.tokens},
             profile=self.options.profile, resource_guard=self.control.gate, on_tick=self.check,
@@ -344,11 +389,16 @@ class Scanner:
         )
         self.control.emit(
             "TRIAL_INPUTS", source_sha256=digest_stamp(source_stamp),
-            sandbox_image=image, sidecar_image=sidecar, profile=self.options.profile,
+            sandbox_image=image, sidecar_image=sidecar, tracer_image=tracer, profile=self.options.profile,
             net_mode=self.options.net_mode, max_steps=self.options.max_steps,
             budget_seconds=self.options.budget_seconds,
         )
         self.sandbox.start()
+        if self.options.net_mode != "none":
+            networks = self.docker.checked("network", "inspect", "--format", "{{json .IPAM.Config}}", self.sandbox.network)
+            self.internal_networks = [
+                item["Subnet"] for item in json.loads(networks) if "Subnet" in item
+            ]
         self.control.phase("static_scan")
         self.control.dispatched("static_scan", "static_scan", {"tool": "taster static scanner"})
         result = self.sandbox.exec(
@@ -371,7 +421,11 @@ class Scanner:
         self.static_result = findings
         reason = self.baseline()
         self.control.phase("finalize")
-        return reason or ("PLANNER_UNAVAILABLE" if self.options.explorer == "live" else "TRACE_UNAVAILABLE")
+        if reason:
+            return reason
+        if self.options.explorer == "live":
+            return "PLANNER_UNAVAILABLE"
+        return "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE" if tracer else "TRACE_UNAVAILABLE"
 
     def result(self, reason: str | None, detail: str = ""):
         counts = self.static_result["counts"] if self.static_result else {}

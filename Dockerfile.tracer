@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends strace \
+    && rm -rf /var/lib/apt/lists/*
+COPY src/taster/sandbox/trace_attach.py /opt/taster/trace_attach.py
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+CMD ["sleep", "infinity"]

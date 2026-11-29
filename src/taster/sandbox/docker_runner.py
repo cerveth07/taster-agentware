@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,7 @@ from uuid import uuid4
 BASE = "python:3.12-slim"
 SANDBOX_IMAGE = "taster-sandbox:local"
 SIDECAR_IMAGE = "taster-sidecar:local"
+TRACER_IMAGE = "taster-tracer:local"
 NETWORK_MODES = ("canary-only", "none", "pypi-proxy")
 RUN_ID = re.compile(r"[a-f0-9]{16}\Z")
 CAPTURE_LIMIT = 40_000
@@ -43,12 +45,12 @@ VENV_CACHE_RENAME = re.compile(
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY")
 
 
-def hardening(profile: SandboxProfile):
+def hardening(profile: SandboxProfile, *, user="1000:1000"):
     return (
         "--read-only",
         "--init",
         "--user",
-        "1000:1000",
+        user,
         "--cap-drop",
         "ALL",
         "--security-opt",
@@ -250,7 +252,7 @@ class Docker:
 
     def pin_image(self, run_id: str, role: str, source: str):
         _labels(run_id)
-        if role not in {"sandbox", "sidecar"}:
+        if role not in {"sandbox", "sidecar", "tracer"}:
             raise ValueError("unknown run image role")
         pin = f"taster-run-image:{run_id}-{role}"
         for _ in range(3):
@@ -262,7 +264,7 @@ class Docker:
 
     def release_images(self, run_id: str):
         _labels(run_id)
-        for role in ("sandbox", "sidecar"):
+        for role in ("sandbox", "sidecar", "tracer"):
             pin = f"taster-run-image:{run_id}-{role}"
             if self.run("image", "inspect", pin, limit=4096).code == 0:
                 self.checked("image", "rm", "--no-prune", pin)
@@ -358,6 +360,8 @@ class Sandbox:
         net_mode: str,
         image: str,
         sidecar_image: str | None = None,
+        tracer_image: str | None = None,
+        on_trace: Callable | None = None,
         token_patterns: dict | None = None,
         environment: dict[str, str] | None = None,
         ssh_marker: str = "",
@@ -383,6 +387,10 @@ class Sandbox:
             raise ValueError("TASTER_PROXY_RESOLVER must be system or google-doh")
         self.image = image
         self.sidecar_image = sidecar_image
+        self.tracer_image = tracer_image
+        self.tracer = None
+        self.trace_actions = False
+        self.on_trace = on_trace
         self.token_patterns = token_patterns or {}
         self.environment = environment or {}
         self.ssh_marker = ssh_marker
@@ -481,6 +489,16 @@ class Sandbox:
             self.guest("setup", self.ssh_marker)
         else:
             self.guest("setup", self.ssh_marker, self.decoy_files)
+
+        if self.tracer_image:
+            self.tracer = f"taster_trace_{self.run_id}"
+            self._create(
+                "create", "--pull", "never", "--name", self.tracer,
+                *self.labels, *hardening(SANDBOX_PROFILES["small"], user="0:0"),
+                "--cap-add", "SYS_PTRACE", "--network", "none",
+                "--pid", f"container:{self.runner}", self.tracer_image,
+            )
+            self._create("start", self.tracer)
 
     def _start_sidecar(self, service: str, config: Path):
         if self.sidecar_image is None:
@@ -598,7 +616,29 @@ class Sandbox:
             limit = self.profile.work_limit // 1024**2
             raise ResourceAbuse(f"Sandbox /work exceeded {limit} MiB")
 
-    def exec(
+    def exec(self, argv, *, timeout: int, cwd="/work/repo", env=None, limit=CAPTURE_LIMIT, observe=True):
+        options = {"timeout": timeout, "cwd": cwd, "env": env, "limit": limit, "observe": observe}
+        if not self.tracer or not self.trace_actions or not observe:
+            return self._exec(argv, **options)
+
+        nonce = uuid4().hex
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(
+                self.docker.run, "exec", self.tracer,
+                "timeout", "--signal=KILL", "--kill-after=2", str(timeout + 8),
+                "/usr/local/bin/python", "-I", "/opt/taster/trace_attach.py", nonce,
+                timeout=timeout + 12, limit=4_000_000, tick=self.on_tick, launch=self.resource_guard,
+            )
+            result = self._exec(
+                ("/usr/local/bin/python", "-I", "/opt/taster/trace_gate.py", nonce, *argv),
+                **options,
+            )
+            tracing = pending.result()
+        if self.on_trace:
+            self.on_trace(tracing, self.current_evidence_phase)
+        return result
+
+    def _exec(
         self,
         argv,
         *,
@@ -658,7 +698,7 @@ class Sandbox:
             feed.close()
 
 
-def doctor(workdir: Path, *, network: str = "canary-only"):
+def doctor(workdir: Path, *, network: str = "canary-only", trace: bool = False):
     docker = Docker()
     if docker.checked("info", "--format", "{{.OSType}}") != "linux":
         raise DockerError("Taster needs a Linux Docker daemon")
@@ -674,6 +714,8 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
         try:
             image = docker.pin_image(run_id, "sandbox", SANDBOX_IMAGE)
             sidecar = docker.pin_image(run_id, "sidecar", SIDECAR_IMAGE)
+            tracer = docker.pin_image(run_id, "tracer", TRACER_IMAGE) if trace else None
+            observed = []
             sandbox = Sandbox(
                 docker,
                 run_id,
@@ -683,6 +725,8 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
                 net_mode=network,
                 image=image,
                 sidecar_image=sidecar,
+                tracer_image=tracer,
+                on_trace=lambda result, _phase: observed.append(result),
             )
             sandbox.start()
             dns = (
@@ -695,6 +739,12 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
             )
             probe = sandbox.exec(("python", "-I", "-c", dns, network), timeout=4)
             _check(probe, "external DNS isolation probe")
+            if trace:
+                sandbox.trace_actions = True
+                trace_probe = sandbox.exec(("/usr/bin/true",), timeout=12)
+                _check(trace_probe, "isolated tracer probe")
+                if len(observed) != 1 or observed[0].truncated or observed[0].code or "execve(" not in observed[0].stderr:
+                    raise DockerError("The isolated tracer did not observe the probe")
             docker.stop(run_id)
             if docker.resources(run_id, "container", running=True):
                 raise DockerError("Doctor observed a container running after stop")
@@ -706,4 +756,7 @@ def doctor(workdir: Path, *, network: str = "canary-only"):
                 docker.release_images(run_id)
         if any(docker.resources(run_id, k) for k in ("container", "network", "volume")):
             raise DockerError("Doctor observed residual Docker resources")
-    return {"docker": "Linux", "base": base_id, "sandbox": image, "dns": probe.stdout.strip()}
+    result = {"docker": "Linux", "base": base_id, "sandbox": image, "dns": probe.stdout.strip()}
+    if trace:
+        result["trace"] = "isolated"
+    return result

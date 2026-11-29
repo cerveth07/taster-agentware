@@ -12,6 +12,7 @@ from .sandbox.docker_runner import (
     NETWORK_MODES,
     SANDBOX_IMAGE,
     SIDECAR_IMAGE,
+    TRACER_IMAGE,
     Docker,
     DockerError,
     doctor,
@@ -23,10 +24,13 @@ def _doctor(args: argparse.Namespace) -> int:
         docker = Docker()
         if docker.run("image", "inspect", BASE).code:
             docker.checked("pull", BASE, timeout=300)
-        for filename, tag in (
+        images = [
             ("Dockerfile.sandbox", SANDBOX_IMAGE),
             ("Dockerfile.sidecar", SIDECAR_IMAGE),
-        ):
+        ]
+        if args.trace:
+            images.append(("Dockerfile.tracer", TRACER_IMAGE))
+        for filename, tag in images:
             docker.checked(
                 "build",
                 "-f",
@@ -34,11 +38,11 @@ def _doctor(args: argparse.Namespace) -> int:
                 "-t",
                 tag,
                 str(args.project),
-                timeout=180,
+                timeout=420 if filename == "Dockerfile.tracer" else 180,
             )
     from .snapshot import git_version_warning
 
-    result = doctor(args.project, network=args.net_mode)
+    result = doctor(args.project, network=args.net_mode, trace=args.trace)
     result["git_warning"] = git_version_warning()
     print(json.dumps(result, indent=2))
     return 0
@@ -312,7 +316,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="verb", required=True)
     check = commands.add_parser("doctor", help="Exercise the Docker and Git prerequisites")
-    check.add_argument("--build", action="store_true", help="Build the two local images")
+    check.add_argument("--build", action="store_true", help="Build the local sandbox images")
+    check.add_argument("--trace", action="store_true", help="Test the optional isolated syscall tracer")
     check.add_argument("--project", type=Path, default=CHECKOUT)
     check.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
     check.set_defaults(handler=_doctor)
