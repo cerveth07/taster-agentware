@@ -1,58 +1,57 @@
 # Taster agent behavior
 
-Taster accepts a local Python repository or a public HTTPS Git URL. The operator supplies the task contract or chooses the default health check. The control plane holds its expected exit code, output substring, output file, and deadline.
+A developer starts `taster run` with a local Python repository or public HTTPS Git URL and a task contract. With no contract, Taster uses a repository health check. The developer controls the expected result, network, wheelhouse, and budgets. The Live planner chooses its next proposed action from sandbox observations. The controller checks policy before dispatch. The run proceeds without approval prompts. A successful trial must pass the task again in a fresh container with zero model calls during replay.
 
-## One proposal at a time
+## Trial and replay
 
-1. The host hashes the source scope and creates a snapshot. The sandbox mounts it read-only and copies it to its temporary working directory.
-2. The planner receives sanitized observations from the sandbox. Each observation is limited to 4,000 characters and enclosed with a random nonce.
-3. The control plane validates the action schema and repository policy before dispatch. A command may be tried once per verified dependency and configuration state. The controller rejects repeated preparation and inspection actions and stops when progress or budgets run out.
-4. The control plane evaluates an eligible command against the trusted assertions. It fingerprints the working source before accepting a candidate recipe.
-5. The control plane discards the first container. A new sandbox reads `recipe.json` and executes its typed actions through the same policy and evidence paths.
-6. A successful replay is provisional until source, host scopes, cleanup, and the audit chain verify.
-
-## Proposal types
-
-| Action | Boundaries |
+| Role | Responsibility |
 | --- | --- |
-| `read_file`, `list_dir` | Relative paths inside the sandbox checkout. Trusted probes refuse symlink traversal. |
-| `install_deps` | Declared package names and the local project. The control plane chooses the wheelhouse. |
-| `write_env_file` | Static placeholder values in a new `.env` file |
-| `copy_example_config` | An example copied to its matching runtime configuration path |
-| `run_command`, `propose_smoke_test` | A declared entry point, a repository Python script, or an allowed module. The executor uses argv and a hard container timeout. |
+| Planner | Read bounded, sanitized observations and propose one typed action at a time. The selected planner can finish proposing. |
+| Controller | Snapshot the source and hold the task assertions and budgets. Reject proposals outside policy and check source changes before accepting a recipe. Allow retries only when the relevant verified dependency or configuration state changes. |
+| Docker executor | Copy a read-only source snapshot into temporary guest storage. Run allowed commands as argument lists with a hard timeout. Return captured output and observations. |
+| Replay | Start a fresh container from the same inputs. Execute the accepted `recipe.json` actions through the same policy and check the same task contract. |
+| Finalizer | Verify host fingerprints and cleanup. Publish the verdict and hash-chained audit. |
 
-The planner can stop making proposals. The contract and replay determine the verdict.
+In the v4.1 Markdownify trial, the planner sent six requests to GPT-6.1 Terra. The controller accepted the conversion only after the declared stdout and exit code matched in each container. Trial `812aa170b0e4` and replay `e9969c1b0686` had distinct Docker IDs. The replay event records `planner_requests=0`. [Trial output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/blind/markdownify-terra.jsonl#L37) · [Replay and verdict](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/blind/markdownify-terra.jsonl#L42-L60)
 
-<a id="build-provenance"></a>
+### Allowed proposals
 
-## Build Provenance & Originality
-
-Before kickoff, the project was discussed and planned. Project code was developed in stages with Codex after the Agentware kickoff on November 27, 2026 at 18:00 UTC. The earliest project commit is at 18:02:05 UTC. Timestamped local session records are available for judging verification.
-
-The first 18 commits were mapped to corrected author and committer attribution. Their source trees and timestamps match the original commits byte for byte. [Attribution and evidence map](tests/evidence/history-map.json)
-
-The Live evidence uses Qwen 3.5 9B in LM Studio and OpenAI GPT-6.1 Terra through the OpenAI Chat Completions-compatible interface. The core stack is Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging. Rich is optional for the terminal watcher.
-
-## Core modules
-
-| Module | Responsibility |
+| Action | Boundary |
 | --- | --- |
-| `cli.py` | Starts trials, demos, independent stops, and offline audit verification |
-| `models.py` | Defines typed actions, meaningful task assertions, recipes, and security events |
-| `policy.py` | Checks proposals, configuration, command paths, and dependency names |
-| `fsm.py` | Runs the trial and replay phases, budgets, and working-tree checks |
-| `snapshot.py` | Preserves the source snapshot and computes host-scope fingerprints |
-| `replay.py` | Dispatches sandbox actions and checks the declared behavior |
-| `sandbox/` | Manages Docker isolation, resource checks, Canary, Sinkhole, and the PyPI proxy |
-| `llm/` | Supplies Live and recorded proposals and sanitizes model observations |
-| `kill_switch.py` | Revokes dispatch, stops the run, verifies cleanup, and seals the outcome |
-| `audit.py` and `report.py` | Verify hash-chained events and render the operator report |
+| `read_file`, `list_dir` | Read relative paths in the guest checkout. Trusted probes reject symlink traversal. |
+| `install_deps` | Install declared packages or the local project. The controller selects the wheelhouse. |
+| `write_env_file` | Write static placeholders to a new guest `.env` file. |
+| `copy_example_config` | Copy an example into the matching guest runtime configuration path. |
+| `run_command`, `propose_smoke_test` | Run a declared entry point, repository Python script, or allowed module. The executor receives an argument list and a timeout. |
 
+The policy rejects arbitrary shell commands, host paths, unauthorized writes, and undeclared dependencies. The developer can revoke dispatch independently with `taster kill`. [Safety boundaries](SAFETY.md)
 
 ## Scan mode
 
-The scanner records bounded static findings before its Docker startup checks. A dedicated tracer observes selected runtime operations. The MCP helper negotiates the supported stdio revision and hashes two lists of tool definitions. The optional model receives coverage counters and can propose a read-only follow-up.
+`taster scan` records bounded static findings and runs selected checks in Docker. A separate tracer records selected runtime operations. The MCP helper negotiates stdio protocol support and compares tool metadata across two lists. The optional Live advisor receives coverage counters and can propose a read-only follow-up. The controller determines the verdict from observed events, coverage, and stop state. Both modes share the stop and finalization code. [v4.1 MCP stages](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/mcp-reruns.json)
 
-The control plane combines recorded evidence, coverage, and the stop state to determine the verdict. The finalizer checks host integrity and cleans staging for trials and scans. The audit retains the observed signals and limits.
+## Models and modules
 
-The scan implementation was developed after the separate v4 repository trial controller froze. Its previous branch retains the original evidence.
+- Qwen 3.5 9B in LM Studio powered the historical local Live trials through a Chat Completions-compatible endpoint. [Historical comparison](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/trial-comparison.json)
+- OpenAI GPT-6.1 Terra powered the v4.1 hosted Live trials through Chat Completions and the historical Live scan advisor through Responses. [v4.1 hosted usage](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/cloud-costs.json) · [Historical scan advisor receipt](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4/scan/README.md)
+- Recorded trials use saved proposals. Replay and the default scanner use deterministic controller code. Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging make up the core stack. Rich is optional for `watch`. [Package dependencies](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/pyproject.toml)
+
+| Module | Responsibility |
+| --- | --- |
+| `cli.py` | Start trials, scans, and demos. Expose stop, monitoring, and offline verification. |
+| `models.py`, `policy.py` | Define the task contract and action schema. Enforce action, path, and dependency policy. |
+| `snapshot.py` | Preserve source inputs and compute host fingerprints. |
+| `fsm.py`, `replay.py` | Drive trial and replay phases, check results, and enforce budgets. |
+| `sandbox/`, `llm/` | Manage Docker isolation and observations. Supply Live or recorded proposals. |
+| `kill_switch.py` | Revoke dispatch, stop the run, and verify cleanup. |
+| `audit.py`, `report.py`, `evidence.py` | Verify audit chains, render results, and check frozen release evidence. |
+
+The code reference is the v4.1 `src/` tree `7ce2ad17` from controller `3dcf2f9`, published at `d29bc3c`. `main` is the documentation entry. [Frozen source](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v4.1/src) · [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/freeze.json) · [Versions and CI](README.md#versions-and-evidence)
+
+For one run, supply `verify-audit --expected-head` with a head retained outside the run directory. The saved external head is required to detect truncation. The release verifier checks the tagged manifest and audit heads against the evidence files. [Audit verification](SAFETY.md#audit-verification)
+
+## Build provenance
+
+Agentware 2026, T6 Open Track. Before kickoff, the project work consisted of discussion and planning. Project code was developed with Codex after kickoff at 18:00 UTC on November 27, 2026. The first project commit is dated 18:02:05 UTC. Timestamped session records are available for judging verification.
+
+The first 18 commits have corrected author and committer attribution. The attribution map preserves the correspondence to the original trees and timestamps. The Taster controller is original project code. Third-party repositories and dependencies are pinned evaluation inputs with their own licenses. [Attribution map](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/history-map.json) · [Fixture pins and licenses](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/fixtures/blind_v4/preregistration.json)
