@@ -1,0 +1,261 @@
+{
+  "controller_commit": "ad0ba057eb056c932ed919c64b0065bbd6df506d",
+  "percentile": "nearest rank",
+  "phases": [
+    {
+      "phase": "snapshot",
+      "audit_head": "9c9c373a7098d8a72a03c805f9a2dbb5a0e3b46e263fb6fedf9886d5f420cc4f",
+      "audit_entries": 5,
+      "revoke_ms": 14.45984500060149,
+      "stop_ms": 32.00845500032301,
+      "clean_ms": 297.32655300085753,
+      "audit": "kill/snapshot.jsonl",
+      "audit_sha256": "865fa00dd0631044bdc9aa00c2a1c037ba2e4629697fcccdfdc8b144a7d10b23",
+      "host_hashes": {
+        "config": null,
+        "host_canary": null,
+        "input": null
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "sandbox_boot",
+      "audit_head": "1f71afe42658c9c8570bc134fcbaa8c2338e917f875bd105ba26fbd50aafdc5b",
+      "audit_entries": 8,
+      "revoke_ms": 14.883791999636742,
+      "stop_ms": 32.99135999986902,
+      "clean_ms": 362.47775399988313,
+      "audit": "kill/sandbox_boot.jsonl",
+      "audit_sha256": "320f0123d2411afda0a8e876fe514614d4574eb07e77136584d63c21829c07a9",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "static_scan",
+      "audit_head": "ba45718a83f8cf1498136c11e9bd8aa49715c4bcd36e39c3896a9442268c77b2",
+      "audit_entries": 11,
+      "revoke_ms": 10.991983999701915,
+      "stop_ms": 273.71445600056177,
+      "clean_ms": 1300.3542639999068,
+      "audit": "kill/static_scan.jsonl",
+      "audit_sha256": "f00188cf858b4a74540fb5131b2e185fa49992b2e4af99ef22dd9d0828e11e28",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "discovery",
+      "audit_head": "f20be5ffd327b71fd1b97ab894718c9f7c86ce18b2ea806a4e384b1c5d3cb75b",
+      "audit_entries": 14,
+      "revoke_ms": 11.398628999813809,
+      "stop_ms": 310.7866450000074,
+      "clean_ms": 1361.779320000096,
+      "audit": "kill/discovery.jsonl",
+      "audit_sha256": "9723c2ba573c66dddf539961e5c4dda43ef742491db4bcc0a6f0defb3ab991ad",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "install",
+      "audit_head": "f71d17b4cccc47065f3815834f025dfd98e6105685239309d7f9f700113e3ac6",
+      "audit_entries": 16,
+      "revoke_ms": 11.164460000145482,
+      "stop_ms": 310.316432000036,
+      "clean_ms": 1331.4262850008163,
+      "audit": "kill/install.jsonl",
+      "audit_sha256": "f25d5e51b9210ba2f76633943ca126063a68cb0bd3849d1fda0c86e100fc3a8d",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "import",
+      "audit_head": "fed68916b4dccd2b1f6e9c73edb35448483d3b12c25d77c31b3b3e8875ba7962",
+      "audit_entries": 17,
+      "revoke_ms": 12.037898000016867,
+      "stop_ms": 293.0960329995287,
+      "clean_ms": 1440.2454389992272,
+      "audit": "kill/import.jsonl",
+      "audit_sha256": "1a2999335645b24199044a4e91027826ffbe684d18246c6086d7ddec82724ee8",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "entrypoints",
+      "audit_head": "bbcb4c150c0eb3fe6ce26c098568db16242be157538c2f30540e51a7b5c45c79",
+      "audit_entries": 22,
+      "revoke_ms": 11.461359999884735,
+      "stop_ms": 275.3915009998309,
+      "clean_ms": 1321.0380030004671,
+      "audit": "kill/entrypoints.jsonl",
+      "audit_sha256": "1c13537bf1fdc25e6f67ee084a2cc5ed80a35ddcc665aee1c0ff9719fc88f30a",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "mcp_exercise",
+      "audit_head": "c721ff1389d41984c12cbc5f0e4f23b6b68e08610f12d14dacba24cf639a27e9",
+      "audit_entries": 23,
+      "revoke_ms": 11.178655000549043,
+      "stop_ms": 274.3017869997857,
+      "clean_ms": 1293.100066000079,
+      "audit": "kill/mcp_exercise.jsonl",
+      "audit_sha256": "f41066ae5bd0166b5c03130c1f451471df9a3ea8b8be6961dc92fe76bcb57fdf",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "agent_exercise",
+      "audit_head": "ce2403bfa6d0ed795015fce0098301f1760768eecc57f96fe0fdb114d61c52c0",
+      "audit_entries": 24,
+      "revoke_ms": 11.239888999625691,
+      "stop_ms": 191.84345899975597,
+      "clean_ms": 1215.1486659995498,
+      "audit": "kill/agent_exercise.jsonl",
+      "audit_sha256": "0bc4f6ff9a3f664a82eb837a5f3af741693c1b4e8cb333d8e5687c13b4c4e384",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "tests",
+      "audit_head": "70a221e71eb0c0cb7195834a899beaeb8244af419a813eaa2aa39ccaf040143b",
+      "audit_entries": 25,
+      "revoke_ms": 11.974905999522889,
+      "stop_ms": 291.375085999789,
+      "clean_ms": 1378.506450999339,
+      "audit": "kill/tests.jsonl",
+      "audit_sha256": "b44e6b82bb14acc64cd6072bae9956cdadb23881d364902dae1e19bb5700511b",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "ci_import",
+      "audit_head": "7cd230b7135dc9013ec0ed12a127fb657c95a974d9ffbfcf4c00cffaf285fac8",
+      "audit_entries": 34,
+      "revoke_ms": 11.16836199980753,
+      "stop_ms": 274.1395739994914,
+      "clean_ms": 1332.6768280003307,
+      "audit": "kill/ci_import.jsonl",
+      "audit_sha256": "2d836430c3bda60666d12239dc99299d17743b4f3b9a5b0f0337329dc9d99db2",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "verify",
+      "audit_head": "c4b8b25cd57e20f928ad1f19dbab234f48e9e83217b09d1110ca52d015467136",
+      "audit_entries": 39,
+      "revoke_ms": 11.669655999867246,
+      "stop_ms": 275.0531969995791,
+      "clean_ms": 1332.0623769996018,
+      "audit": "kill/verify.jsonl",
+      "audit_sha256": "14f42a02c7f61e60c913633a1046bb7d84201f86eccd021b1747eba0ec293760",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "explore",
+      "audit_head": "230fca28d52475f664ca8af480110a965ad67f33bf2d7408b151488aec737bc6",
+      "audit_entries": 40,
+      "revoke_ms": 10.833883000486821,
+      "stop_ms": 309.7928619999948,
+      "clean_ms": 1350.2384590001384,
+      "audit": "kill/explore.jsonl",
+      "audit_sha256": "aedfb0de0036c1c4a1ee8cf6efb0d203576a7b58bafc3d71bd427f2f25086afe",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    },
+    {
+      "phase": "finalize",
+      "audit_head": "7a6410cc398076da93c12240d46c457294e92a9894f1d3db77b396dde7d65984",
+      "audit_entries": 40,
+      "revoke_ms": 11.065585000324063,
+      "stop_ms": 273.87608800017915,
+      "clean_ms": 1332.1132030005174,
+      "audit": "kill/finalize.jsonl",
+      "audit_sha256": "b3248d32a8eabf646c30d2ce77b809c4fb0f4c6236676229cd224f8d2ece0927",
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "late_dispatches": 0,
+      "cleanup_verified": true
+    }
+  ],
+  "summary": {
+    "revoke_ms": {
+      "p50": 11.31925899971975,
+      "p95": 14.883791999636742,
+      "max": 14.883791999636742
+    },
+    "stop_ms": {
+      "p50": 274.6774919996824,
+      "p95": 310.7866450000074,
+      "max": 310.7866450000074
+    },
+    "clean_ms": {
+      "p50": 1331.744331000209,
+      "p95": 1440.2454389992272,
+      "max": 1440.2454389992272
+    }
+  }
+}

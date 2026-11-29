@@ -1,0 +1,183 @@
+{
+  "controller_commit": "ad0ba057eb056c932ed919c64b0065bbd6df506d",
+  "image": "sha256:c71fc4ab362579c30d5d0664b825029923b836594add8af2b839648031881ea0",
+  "cases": [
+    {
+      "case": "boltons",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 66,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 4,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "click",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 83,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "colorama",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 26,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "docopt",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 22,
+      "files_skipped": 2,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "humanfriendly",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 20,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "itsdangerous",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 17,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "more_itertools",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 8,
+      "files_skipped": 2,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "pycodestyle",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 49,
+      "files_skipped": 8,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "sampleproject",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 7,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    },
+    {
+      "case": "six",
+      "exit": 0,
+      "rules_version": 1,
+      "files_scanned": 5,
+      "files_skipped": 0,
+      "limited": false,
+      "counts": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      }
+    }
+  ],
+  "previous_attempt": {
+    "reason": "previous local image ID was absent after a rebuild",
+    "controller_commit": "ad0ba057eb056c932ed919c64b0065bbd6df506d",
+    "image": "sha256:8da0a9d46fc0253de25267d200bd8f21e31e22b35e84b7423e5aa4361244ed47",
+    "cases": [
+      {
+        "case": "boltons",
+        "exit": 125
+      },
+      {
+        "case": "click",
+        "exit": 125
+      },
+      {
+        "case": "colorama",
+        "exit": 125
+      },
+      {
+        "case": "docopt",
+        "exit": 125
+      },
+      {
+        "case": "humanfriendly",
+        "exit": 125
+      },
+      {
+        "case": "itsdangerous",
+        "exit": 125
+      },
+      {
+        "case": "more_itertools",
+        "exit": 125
+      },
+      {
+        "case": "pycodestyle",
+        "exit": 125
+      },
+      {
+        "case": "sampleproject",
+        "exit": 125
+      },
+      {
+        "case": "six",
+        "exit": 125
+      }
+    ]
+  }
+}

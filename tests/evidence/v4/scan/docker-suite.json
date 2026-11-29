@@ -1,0 +1,10 @@
+{
+  "controller_commit": "ad0ba057eb056c932ed919c64b0065bbd6df506d",
+  "source_tree": "94cff804b4ac08af38d2ef3cff41458a1d199a25",
+  "passed": 367,
+  "skipped": 1,
+  "seconds": 674.58,
+  "exit": 0,
+  "stdout": "docker-pytest.log",
+  "stdout_sha256": "39540a53215825b9d3a55edf757e2e252072eba14d85d3026226ae7fbb927eaf"
+}

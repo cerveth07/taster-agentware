@@ -71,6 +71,8 @@ The host sends coverage and static finding counts. The advisor can select a loca
 
 The command replays preregistered inert observations through the decision rules. The two approved external subjects have a separate registration for installation, imports, and MCP metadata coverage. [Observation registration](fixtures/scan_examples/preregistration.json) · [External registration](fixtures/scan_external/preregistration.json)
 
+The frozen scan build reported **367 passed and 1 skipped**. The timed public clone reached audit verification in 204.7 seconds on the WSL host. Both external metadata trials were inconclusive. [Frozen scan results and audits](tests/evidence/v4/scan/README.md)
+
 ## Repository trial quickstart
 
 You need Python 3.12 or newer, Git, and a reachable Linux Docker daemon. The default `canary-only` demo uses **Docker Engine 28.0 or newer** with isolated bridge support. On Windows, run these commands inside a WSL distribution that can reach Linux Docker. `doctor --build` checks the daemon, permissions, container lifecycle, and external DNS isolation.

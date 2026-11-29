@@ -1,0 +1,39 @@
+{
+  "conditions": "public branch clone, fresh virtual environment and pip cache, same WSL host with Docker ready and images cached",
+  "steps": {
+    "clone": {
+      "exit": 0,
+      "seconds": 13.575
+    },
+    "venv": {
+      "exit": 0,
+      "seconds": 29.379
+    },
+    "install": {
+      "exit": 0,
+      "seconds": 135.045
+    },
+    "doctor": {
+      "exit": 0,
+      "seconds": 12.648
+    },
+    "scan": {
+      "exit": 0,
+      "seconds": 10.067
+    },
+    "verify-audit": {
+      "exit": 0,
+      "seconds": 1.018
+    }
+  },
+  "checkout": "b2361cd89d2938fe4c084acf3a97fd328cd85e95",
+  "controller_commit": "ad0ba057eb056c932ed919c64b0065bbd6df506d",
+  "seconds": 204.691,
+  "audit_head": "45dc38bb26ea4535a46a0a459f97b8641c70be1efa3b3862fdd59e43267d3555",
+  "audit_entries": 37,
+  "git_status": "clean",
+  "model_requests": 0,
+  "verdict": "NO_MALICIOUS_BEHAVIOR_OBSERVED",
+  "audit": "clean-clone.jsonl",
+  "audit_sha256": "fb9a87d065d9b2f9cb4af586efc80e404e4fe3c379c03fdc5ca33f81732e5923"
+}
