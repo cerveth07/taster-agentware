@@ -85,6 +85,7 @@ def test_trial_recovers_after_three_consecutive_malformed_replies(tmp_path):
     assert level == 3
     rejections = _details(trial, "PLANNER_FORMAT_REJECTED")
     assert len(rejections) == 3
+    assert len(_details(trial, "PLANNER_FORMAT_RETRY")) == 3
     for response in rejections:
         assert response["code"] == "INVALID_JSON_PROPOSAL"
         assert response["finish_reason"] == "length"
@@ -119,6 +120,7 @@ def test_trial_exhausts_separate_malformed_reply_limit(tmp_path):
         trial._explore(executor, {}, ())
 
     assert len(_details(trial, "PLANNER_FORMAT_REJECTED")) == 8
+    assert len(_details(trial, "PLANNER_FORMAT_RETRY")) == 7
     assert not _details(trial, "ACTION_DISPATCHED")
 
 

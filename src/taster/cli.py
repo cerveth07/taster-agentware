@@ -385,7 +385,10 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("repository")
     scan.add_argument("--profile", choices=("small", "agent"), default="agent")
     scan.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
-    scan.add_argument("--explorer", choices=("none", "live"), default="none")
+    scan.add_argument(
+        "--explorer", choices=("none", "live"), default="none",
+        help="live enables a read-only coverage advisor",
+    )
     scan.add_argument("--max-steps", type=_bounded(128), default=64)
     scan.add_argument("--budget-seconds", type=_bounded(1800), default=240)
     scan.add_argument("--max-cost-usd", default="0")

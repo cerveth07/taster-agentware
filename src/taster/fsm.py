@@ -508,6 +508,7 @@ class Trial:
                 "Repository health check. Find and exercise a documented workflow or the full test suite."
             )
         )
+        format_retry = False
         for _ in range(self.options.max_steps):
             self.enter(Phase.PLAN)
             preparation = (package_state, config_revision)
@@ -523,8 +524,12 @@ class Trial:
             self.observations[0] = self.safe(
                 "Repository metadata read inside Docker\n" + json.dumps(metadata)
             )
+            remaining = self.check()
+            if format_retry:
+                self.control.emit("PLANNER_FORMAT_RETRY")
+                format_retry = False
             try:
-                proposal = self.planner.propose(task, self.observations, self.check())
+                proposal = self.planner.propose(task, self.observations, remaining)
             except PlannerFormatError as exc:
                 self.check()
                 format_failures += 1
@@ -541,6 +546,7 @@ class Trial:
                 self.observations.append(
                     detail + '. Return only {"action":{...}} or {"finish":true}.'
                 )
+                format_retry = True
                 continue
             self.check()
             if response := getattr(self.planner, "last_response", None):

@@ -121,6 +121,7 @@ TIMELINE_FIELDS = {
     "PLANNER_READY": ("planner", "model"),
     "PLANNER_RESPONSE": ("finish_reason",),
     "PLANNER_FORMAT_REJECTED": ("code", "finish_reason"),
+    "PLANNER_FORMAT_RETRY": (),
     "POLICY_REJECTED": ("kind", "code", "detail"),
     "ACTION_DISPATCHED": ("kind", "action"),
     "ACTION_RESULT": ("kind", "status", "stdout", "stderr"),
