@@ -29,7 +29,13 @@ from .models import (
     WriteEnvFile,
     parse_action,
 )
-from .policy import BUILD_CONFIGS, PolicyViolation, approved_dependencies, evaluate
+from .policy import (
+    BUILD_CONFIGS,
+    PolicyViolation,
+    approved_dependencies,
+    evaluate,
+    normalize_action,
+)
 from .replay import Executor, facts, is_help, render_shell, trusted_level
 from .sandbox.docker_runner import (
     SANDBOX_IMAGE,
@@ -40,6 +46,8 @@ from .sandbox.docker_runner import (
     Sandbox,
 )
 from .snapshot import SnapshotError, clone_https, snapshot_repo
+
+FORMAT_FAILURE_LIMIT = 8
 
 
 class Phase(StrEnum):
@@ -342,6 +350,22 @@ class Trial:
         if count >= 3:
             raise BudgetExceeded("three consecutive identical failure signatures")
 
+    def _assertion_failure(self, result):
+        if result.timed_out:
+            return "the command timed out before acceptance was verified"
+        if result.truncated:
+            return "command output was truncated before acceptance was verified"
+        if self.contract is not None:
+            expected = self.contract.expected
+            if result.code != expected.exit_code:
+                return f"expected exit code {expected.exit_code}, observed {result.code}"
+            if expected.stdout_contains not in result.stdout:
+                return "stdout did not contain the expected text"
+            if expected.file_exists is not None:
+                # Acceptance already checked the file after exit code and stdout passed.
+                return f"expected output file not found at {self.safe(expected.file_exists, 200)}"
+        return "task assertion not met"
+
     def _mutate(self, stage: Path):
         path = stage / "main.py"
         write_text(
@@ -435,8 +459,9 @@ class Trial:
         useful_level = None
         prepared = []
         last_reason = None
-        seen = set()
+        seen = {}
         recent_failures = {}
+        format_failures = 0
         baseline_packages = package_state = None
         config_revision = 0
         if isinstance(self.planner, BaselinePlanner):
@@ -497,23 +522,47 @@ class Trial:
             )
             try:
                 proposal = self.planner.propose(task, self.observations, self.check())
-            except PlannerFormatError:
-                self.control.emit("PLANNER_FORMAT_REJECTED", code="INVALID_JSON_PROPOSAL")
-                self.observations.append(
-                    'Previous response was invalid. Return only {"action":{...}} or {"finish":true}.'
+            except PlannerFormatError as exc:
+                self.check()
+                format_failures += 1
+                self.control.emit(
+                    "PLANNER_FORMAT_REJECTED", code="INVALID_JSON_PROPOSAL", **exc.diagnostics
                 )
-                self._advance("INVALID_JSON_PROPOSAL")
+                if format_failures >= FORMAT_FAILURE_LIMIT:
+                    raise BudgetExceeded(
+                        f"malformed planner reply limit reached ({FORMAT_FAILURE_LIMIT})"
+                    ) from exc
+                detail = "Previous response was invalid"
+                if exc.diagnostics.get("format_reason") == "completion_truncated":
+                    detail += " because it was truncated"
+                self.observations.append(
+                    detail + '. Return only {"action":{...}} or {"finish":true}.'
+                )
                 continue
             self.check()
+            if response := getattr(self.planner, "last_response", None):
+                self.control.emit("PLANNER_RESPONSE", **response)
             if proposal.action is None:
                 break
             try:
-                action = parse_action(proposal.action)
+                proposed = parse_action(proposal.action)
+                action = normalize_action(proposed, executor.repo.policy)
             except ValidationError:
                 self._reject(
                     "trial", None, "INVALID_ACTION", "proposal did not match the typed schema"
                 )
                 continue
+            if (
+                isinstance(proposed, Command)
+                and isinstance(action, Command)
+                and proposed != action
+            ):
+                prefix = 3 if action.argv[:3] == ("python", "-m", "pytest") else 1
+                self.control.emit(
+                    "COMMAND_NORMALIZED",
+                    proposed_executable=self.safe(proposed.argv[0], 128),
+                    normalized_prefix=list(action.argv[:prefix]),
+                )
             canonical = action.model_dump(mode="json", exclude={"timeout_seconds"})
             is_command = isinstance(action, Command)
             if is_command:
@@ -539,9 +588,13 @@ class Trial:
                 detail = "proposal was already tried"
                 if is_command:
                     detail += " in the current environment"
+                    if mismatch := seen[attempt]:
+                        detail += (
+                            f". Previous result: {mismatch}. Use --help to check supported arguments"
+                        )
                 self._reject("trial", action, "DUPLICATE_ACTION", detail)
                 continue
-            seen.add(attempt)
+            seen[attempt] = None
             self.enter(Phase.DISPATCH)
             requested = (
                 RunCommand(
@@ -577,14 +630,18 @@ class Trial:
                 if desired is not None and executor.accepts(result, desired, self.contract):
                     return prepared, requested, desired
                 if desired is not None:
-                    failure = "task assertion not met"
+                    failure = self._assertion_failure(result)
+                    seen[attempt] = failure
                 if is_help(requested) and result.code == 0:
                     useful_level = 1
             if result.code:
                 if not result.timed_out:
                     last_reason = _failure(result.stderr) or last_reason
                 error = result.stderr.strip().splitlines()[-1:] or [f"exit {result.code}"]
-                failure = "timeout" if result.timed_out else self.safe(error[0], limit=240)
+                if failure is None:
+                    failure = "timeout" if result.timed_out else self.safe(error[0], limit=240)
+                elif not result.timed_out and result.stderr.strip():
+                    failure += f". {self.safe(error[0], limit=180)}"
                 self._advance(
                     "TIMEOUT" if result.timed_out else re.sub(r"\d+", "#", error[0])[:240]
                 )

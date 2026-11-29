@@ -168,7 +168,12 @@ def test_explicit_input_observation_is_untrusted_and_hash_bound(tmp_path, monkey
     [event] = _details(records, "TASK_INPUT_OBSERVED")
     assert event["input_sha256"] == hashlib.sha256(sample).hexdigest()
     assert event["preview_truncated"] is False
-    assert _details(records, "PLANNER_FORMAT_REJECTED") == [{"code": "INVALID_JSON_PROPOSAL"}]
+    [rejection] = _details(records, "PLANNER_FORMAT_REJECTED")
+    assert rejection["code"] == "INVALID_JSON_PROPOSAL"
+    assert rejection["format_reason"] == "invalid_proposal"
+    assert rejection["finish_reason"] == "missing"
+    assert rejection["content_chars"] == len("Narrative without an action")
+    assert "Narrative without an action" not in raw_audit
     assert all(
         item["action"]["kind"] != "read_file" for item in _details(records, "ACTION_DISPATCHED")
     )
