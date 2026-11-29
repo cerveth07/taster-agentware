@@ -5,9 +5,11 @@ import json
 import re
 import shlex
 import tomllib
+from configparser import ConfigParser, Error as ConfigError
 from dataclasses import dataclass
 
 from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 
 from .models import (
     Command,
@@ -78,7 +80,7 @@ def _setup_keywords(source):
         if name != "setup":
             continue
         for keyword in node.keywords:
-            if keyword.arg not in {"entry_points", "install_requires"}:
+            if keyword.arg not in {"entry_points", "install_requires", "name"}:
                 continue
             try:
                 value = keyword.value
@@ -97,6 +99,15 @@ def _setup_keywords(source):
             except (ValueError, TypeError, RecursionError):
                 continue
     return result
+
+
+def _setup_cfg_name(source):
+    config = ConfigParser(interpolation=None)
+    try:
+        config.read_string(source)
+        return config.get("metadata", "name", fallback=None)
+    except ConfigError:
+        return None
 
 
 def facts(sandbox: Sandbox) -> RepoFacts:
@@ -165,6 +176,12 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         elif argv:
             commands.append(("python", "-m", *argv) if argv[0] == "pytest" else tuple(argv))
 
+    has_package = "setup.py" in root or "pyproject.toml" in root
+    name = project.get("name")
+    distribution = name or setup.get("name") or _setup_cfg_name(text("setup.cfg"))
+    own_package = (
+        canonicalize_name(distribution) if has_package and isinstance(distribution, str) else None
+    )
     declared = []
     for value in requirements:
         if not isinstance(value, str) or not value:
@@ -173,14 +190,17 @@ def facts(sandbox: Sandbox) -> RepoFacts:
             requirement = Requirement(value)
         except InvalidRequirement:
             continue
-        if requirement.url is None and value not in declared:
+        if (
+            requirement.url is None
+            and canonicalize_name(requirement.name) != own_package
+            and value not in declared
+        ):
             declared.append(value)
     has_tests = "tests/" in root or any(
         name.startswith("test_") and name.endswith(".py") for name in root
     )
     allowed = frozenset(declared) | ({"pytest"} if has_tests else set())
     policy = PolicyContext(declared_dependencies=allowed, entrypoints=frozenset(entrypoints - {""}))
-    name = project.get("name")
     import_root = name.replace("-", "_") if isinstance(name, str) else None
     if import_root is not None and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", import_root):
         import_root = None
@@ -189,7 +209,7 @@ def facts(sandbox: Sandbox) -> RepoFacts:
         tuple(declared),
         tuple(commands),
         import_root,
-        "setup.py" in root or "pyproject.toml" in root,
+        has_package,
         has_tests,
         options[:48],
         "src/" in root,

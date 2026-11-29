@@ -17,6 +17,13 @@ def sanitize(value: str, tokens=(), *, limit=4_000) -> str:
     return API_KEY.sub("[credential]", redact(clean, tokens))[:limit]
 
 
+def stderr_excerpt(value: str, tokens=()) -> str:
+    clean = sanitize(value, tokens, limit=None)
+    if len(clean) <= 600:
+        return clean
+    return clean[:150] + "\n...\n" + clean[-450:]
+
+
 def wrap_untrusted(value: str) -> str:
     nonce = token_hex(12)
     return f"<repository-output nonce={nonce}>\n{value[:4000]}\n</repository-output nonce={nonce}>"

@@ -18,7 +18,7 @@ from .honeytoken import classify, generate_tokens, patterns, scan_decoys
 from .kill_switch import RunControl, Stopped, digest_stamp, write_json
 from .llm.client import BudgetExceeded, PlannerError, PlannerFormatError
 from .llm.explorer import LiveScanExplorer
-from .llm.sanitizer import sanitize
+from .llm.sanitizer import sanitize, stderr_excerpt
 from .models import InstallDeps, RunCommand, SecurityEvent
 from .policy import PolicyViolation, evaluate
 from .replay import PYTHON, Executor, facts
@@ -336,7 +336,7 @@ class Scanner:
         accepted = result.code == 0 and not result.truncated and not result.timed_out
         self.control.emit(
             "EXERCISE_RESULT", phase=phase, kind=kind, status=f"exit {result.code}",
-            stderr=sanitize(result.stderr, self.tokens, limit=300), truncated=result.truncated,
+            stderr=stderr_excerpt(result.stderr, self.tokens), truncated=result.truncated,
         )
         for event in classify(result.stdout + result.stderr, self.tokens, phase=phase):
             self.record(event)
