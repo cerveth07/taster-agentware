@@ -730,7 +730,7 @@ def run_scan(repository: str, options: ScanOptions, *, announce=None):
     ):
         raise ValueError("run state must be outside the input repository")
 
-    control = RunControl.create(options.state_dir, scan_keep_staging=options.keep_staging)
+    control = RunControl.create(options.state_dir, keep_staging=options.keep_staging, scan=True)
     if announce is not None:
         announce(control)
     scanner = Scanner(control, options)

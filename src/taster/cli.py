@@ -91,6 +91,7 @@ def _run(args: argparse.Namespace) -> int:
         seconds=args.budget_seconds,
         mutate=bool(getattr(args, "mutate", None)),
         observe_input=observe_input,
+        keep_staging=args.keep_staging,
     )
     outcome = run_trial(
         args.repository,
@@ -375,6 +376,7 @@ def _parser() -> argparse.ArgumentParser:
         trial.add_argument("--net-mode", choices=NETWORK_MODES, default="canary-only")
         trial.add_argument("--wheelhouse", type=Path)
         trial.add_argument("--state-dir", type=Path, default=state_directory())
+        trial.add_argument("--keep-staging", action="store_true", help="Retain run input and scratch directories")
         trial.add_argument("--max-steps", type=_bounded(128), default=24)
         trial.add_argument("--budget-seconds", type=_bounded(600), default=120)
         trial.add_argument("--max-cost-usd", default="0")

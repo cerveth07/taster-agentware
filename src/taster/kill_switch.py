@@ -14,9 +14,11 @@ from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from .audit import AuditError, AuditLog, file_lock, verify
+from .llm.sanitizer import sanitize
 from .report import render_report
 from .sandbox.docker_runner import RUN_ID, Docker, DockerError, parse_sidecar_event
 from .snapshot import hash_tree
+from .staging import clean_staging, staging_status
 
 
 class Stopped(RuntimeError):
@@ -98,15 +100,18 @@ class RunControl:
         self.daemon_file = self.directory / "daemon.json"
         self.closing = self.directory / "closing"
         self.scan_config = self.directory / "scan-config.json"
+        self.staging_config = self.directory / "staging-config.json"
         self.staging_lock = self.directory / "staging.lock"
 
     @classmethod
-    def create(cls, root: Path, *, scan_keep_staging: bool | None = None):
+    def create(cls, root: Path, *, keep_staging: bool | None = None, scan: bool = False):
         control = cls(root, uuid4().hex[:16])
         root.mkdir(parents=True, exist_ok=True)
         control.directory.mkdir(mode=0o700)
-        if scan_keep_staging is not None:
-            write_json(control.scan_config, {"keep_staging": scan_keep_staging})
+        if scan:
+            write_json(control.scan_config, {})
+        if keep_staging is not None:
+            write_json(control.staging_config, {"keep_staging": keep_staging})
         control.audit.append("RUN_CREATED", run_id=control.run_id)
         return control
 
@@ -261,14 +266,19 @@ class RunControl:
                 write_text(self.closing, "")
             if outcome is None:
                 outcome = {"verdict": "INCONCLUSIVE", "level": None, "reason": "OPERATOR_STOP"}
-            scan = read_json(self.scan_config) if self.scan_config.is_file() else None
+            scan = self.scan_config.is_file()
+            config = None
+            if self.staging_config.is_file():
+                config = read_json(self.staging_config)
+            elif scan:
+                config = read_json(self.scan_config)
             docker_residue = None
             cleanup_error = "Docker cleanup could not be verified" if docker is None else None
             if docker is not None:
                 try:
                     self.require_daemon(docker)
                 except (DockerError, OSError, ValueError) as exc:
-                    cleanup_error = str(exc)[:500]
+                    cleanup_error = sanitize(str(exc), limit=500)
                     docker = None
             evidence_count = 0
             evidence_error = None
@@ -278,11 +288,11 @@ class RunControl:
                         docker.stop(self.run_id)
                     evidence_count = self._collect(docker)
                 except (DockerError, KeyError, OSError, TypeError, ValueError) as exc:
-                    evidence_error = str(exc)[:500]
+                    evidence_error = sanitize(str(exc), limit=500)
                 try:
                     docker.clean(self.run_id)
                     docker.release_images(self.run_id)
-                    if scan is None:
+                    if config is None:
                         residue = any(
                             docker.resources(self.run_id, kind) for kind in ("container", "volume", "network")
                         )
@@ -298,25 +308,28 @@ class RunControl:
                     if residue:
                         cleanup_error = "labeled Docker resources remain"
                 except DockerError as exc:
-                    cleanup_error = str(exc)[:500]
-            if scan is None:
+                    cleanup_error = sanitize(str(exc), limit=500)
+            if scan:
+                outcome["mode"] = "scan"
+            cleaned_staging = False
+            if config is None:
                 checks = self.host_checks()
             else:
-                from .staging import clean_staging
-
-                outcome["mode"] = "scan"
+                keep = config["keep_staging"]
                 checks = {"input": None, "host_canary": None, "config": None}
                 try:
                     with file_lock(self.staging_lock, timeout=20):
                         checks = self.host_checks()
-                        staging = clean_staging(self.directory, keep=scan["keep_staging"])
+                        if cleanup_error is None and not keep:
+                            staging = clean_staging(self.directory)
+                            cleaned_staging = staging["staging_cleaned"]
+                        else:
+                            staging = staging_status(self.directory, keep=keep)
                 except (OSError, ValueError) as exc:
-                    staging = {
-                        "staging_cleaned": False,
-                        "staging_freed_bytes": 0,
-                        "kept_staging": scan["keep_staging"],
-                    }
-                    cleanup_error = f"Scan staging cleanup could not be verified: {exc}"[:500]
+                    staging = staging_status(self.directory, keep=keep)
+                    cleanup_error = cleanup_error or sanitize(
+                        f"Staging cleanup could not be verified: {exc}", limit=500
+                    )
                 if not staging["staging_cleaned"] and not staging["kept_staging"]:
                     cleanup_error = cleanup_error or "scan staging paths remain"
                 outcome["cleanup"] = {"docker_residue": docker_residue, **staging}
@@ -361,11 +374,11 @@ class RunControl:
                     cleanup_error=cleanup_error,
                     free_bytes=free,
                 )
-                if scan is not None:
+                if scan:
                     outcome["reasons"] = list(dict.fromkeys((outcome["reason"], *outcome.get("reasons", ()))))
                 try:
-                    if scan is not None:
-                        if staging.get("removed_staging"):
+                    if config is not None:
+                        if cleaned_staging or staging["removed_staging"]:
                             self.audit.append(
                                 "STAGING_CLEANED", paths=staging["removed_staging"],
                                 logical_bytes=staging["staging_freed_bytes"],
@@ -373,13 +386,14 @@ class RunControl:
                         self.audit.append(
                             "RESIDUE_CHECK", docker_residue=docker_residue,
                             staging_cleaned=staging["staging_cleaned"],
+                            staging_residue=staging["staging_residue"],
                             kept_staging=staging["kept_staging"],
                         )
                     if stop := outcome.get("stop"):
                         self.audit.append("KILL_REQUESTED", **stop)
                         if event := stop.get("security_event"):
                             entry = self.audit.append("SECURITY_EVENT", **event)
-                            if scan is not None:
+                            if scan:
                                 outcome.setdefault("evidence", []).append({
                                     "code": event["code"], "phase": event["phase"], "audit_hash": entry,
                                 })
@@ -414,7 +428,7 @@ class RunControl:
                     outcome.update(
                         audit_head=None, audit_verified=False, audit_error=str(exc)[:500]
                     )
-                if scan is not None and outcome["reason"] not in outcome["reasons"]:
+                if scan and outcome["reason"] not in outcome["reasons"]:
                     outcome["reasons"].insert(0, outcome["reason"])
                 write_text(self.directory / "report.md", render_report(outcome))
                 write_json(self.result_file, outcome)
@@ -422,10 +436,10 @@ class RunControl:
 
 
 def external_kill(root: Path, run_id: str, *, wait: bool = False):
+    requested = time.monotonic()
     control = RunControl(root, run_id)
     if not control.directory.is_dir() or control.directory.is_symlink():
         raise ValueError(f"unknown Taster run {run_id}")
-    requested = time.monotonic()
     marker = None
     revoke_error = None
     try:
@@ -433,7 +447,7 @@ def external_kill(root: Path, run_id: str, *, wait: bool = False):
         if marker is None:
             return {"run_id": run_id, "already_finished": True}
     except (AuditError, OSError, ValueError) as exc:
-        revoke_error = str(exc)[:500]
+        revoke_error = sanitize(str(exc), limit=500)
     revoke_ms = (time.monotonic() - requested) * 1000
     docker = None
     stop_error = None
@@ -443,7 +457,7 @@ def external_kill(root: Path, run_id: str, *, wait: bool = False):
         docker = candidate
         docker.stop(run_id)
     except (DockerError, OSError, ValueError) as exc:
-        stop_error = str(exc)[:500]
+        stop_error = sanitize(str(exc), limit=500)
     stop_ms = (time.monotonic() - requested) * 1000
     response = {
         "run_id": run_id,

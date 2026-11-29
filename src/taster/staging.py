@@ -1,4 +1,4 @@
-"""Remove known scan scratch paths after the host fingerprints are checked."""
+"""Remove known run staging paths after the host fingerprints are checked."""
 
 import os
 import shutil
@@ -27,6 +27,17 @@ def _file_bytes(directory):
             if stat.S_ISREG(info.st_mode) and not _redirected(info):
                 total += info.st_size
     return total
+
+
+def staging_status(directory: Path, *, keep: bool = False) -> dict:
+    residue = [name for name in STAGING_NAMES if os.path.lexists(directory / name)]
+    return {
+        "staging_cleaned": not residue,
+        "staging_freed_bytes": 0,
+        "removed_staging": [],
+        "staging_residue": residue,
+        "kept_staging": keep,
+    }
 
 
 def clean_staging(directory: Path, *, keep: bool = False) -> dict:
@@ -76,11 +87,8 @@ def clean_staging(directory: Path, *, keep: bool = False) -> dict:
             except (OSError, ValueError):
                 continue
 
-    residue = [name for name in STAGING_NAMES if os.path.lexists(directory / name)]
     return {
-        "staging_cleaned": not residue,
+        **staging_status(directory, keep=keep),
         "staging_freed_bytes": size,
         "removed_staging": removed,
-        "staging_residue": residue,
-        "kept_staging": keep,
     }

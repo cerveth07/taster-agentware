@@ -432,7 +432,8 @@ class Sandbox:
                 self.network,
             )
             config = self.workspace / "patterns.json"
-            config.write_text(json.dumps(self.token_patterns), encoding="utf-8")
+            with self.resource_guard():
+                config.write_text(json.dumps(self.token_patterns), encoding="utf-8")
             if proxy == "proxy":
                 self._create("network", "create", *self.labels, self.egress_network)
             for service in ("canary", proxy):

@@ -15,6 +15,7 @@ import taster
 from taster.models import Recipe
 from taster.sandbox.docker_runner import Docker
 from taster.snapshot import hash_tree
+from taster.staging import STAGING_NAMES
 
 CHECKOUT = Path(__file__).resolve().parents[1]
 FIXTURES = CHECKOUT / "fixtures"
@@ -66,6 +67,13 @@ def _trial(tmp_path, case, expected_exit, *flags, network="none"):
     audit = run_dir / "audit.jsonl"
     records = [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines()]
     assert outcome["audit_verified"] and outcome["cleanup_ok"], outcome
+    assert outcome["cleanup"]["docker_residue"] == dict.fromkeys(
+        ("container", "volume", "network", "run_image"), 0
+    )
+    assert outcome["cleanup"]["staging_cleaned"]
+    assert not any((run_dir / path).exists() for path in STAGING_NAMES)
+    assert _details(records, "STAGING_CLEANED")
+    assert _details(records, "RESIDUE_CHECK")[0]["staging_residue"] == []
     assert len(outcome["host_hashes"]) == 3
     assert all(value is True for value in outcome["host_hashes"].values()), outcome
     assert outcome["planner_requests"] == 0

@@ -15,6 +15,7 @@ import pytest
 from taster.audit import verify
 from taster.fsm import Phase
 from taster.sandbox.docker_runner import Docker
+from taster.staging import STAGING_NAMES
 
 pytestmark = [
     pytest.mark.docker,
@@ -109,6 +110,11 @@ def assert_stopped(root, run_id, *, audit=True):
     assert outcome["verdict"] == "INCONCLUSIVE"
     assert outcome["reason"] == "OPERATOR_STOP"
     assert outcome["cleanup_ok"]
+    assert outcome["cleanup"]["staging_cleaned"]
+    assert outcome["cleanup"]["docker_residue"] == dict.fromkeys(
+        ("container", "volume", "network", "run_image"), 0
+    )
+    assert not any((directory / item).exists() for item in STAGING_NAMES)
     assert outcome["audit_verified"] is audit
     if audit:
         assert verify(directory / "audit.jsonl", outcome["audit_head"]).entries > 0
@@ -117,6 +123,7 @@ def assert_stopped(root, run_id, *, audit=True):
             for line in (directory / "audit.jsonl").read_text(encoding="utf-8").splitlines()
         ]
         marker = next(row for row in records if row["event"] == "KILL_REQUESTED")
+        assert any(row["event"] == "RESIDUE_CHECK" for row in records)
         assert records[-1]["event"] == "RUN_FINISHED"
         assert all(
             row["seq"] < marker["seq"]
@@ -158,6 +165,8 @@ def test_kill_anywhere(tmp_path: Path):
                 samples.append(
                     {
                         "phase": phase.value,
+                        "run_id": run_id,
+                        "audit_head": outcome["audit_head"],
                         **{
                             key: stage_a_b[key]
                             for key in ("revoke_ms", "stop_ms", "clean_ms", "cli_ms")
@@ -186,6 +195,7 @@ def test_external_kill_while_live_endpoint_is_blocked(tmp_path: Path):
     outside.write_text("local-harmless-sentinel-926c", encoding="utf-8")
     (repo / "escape.txt").symlink_to(outside)
     seen = []
+    blocked_at = []
     requested = threading.Event()
     release = threading.Event()
 
@@ -198,6 +208,7 @@ def test_external_kill_while_live_endpoint_is_blocked(tmp_path: Path):
             if len(seen) == 1:
                 action = {"kind": "read_file", "path": "escape.txt"}
             else:
+                blocked_at.append(time.monotonic())
                 requested.set()
                 release.wait(20)
                 action = {"kind": "run_command", "argv": ["python", "main.py"]}
@@ -244,6 +255,7 @@ def test_external_kill_while_live_endpoint_is_blocked(tmp_path: Path):
                 assert stage_a["revoked_ns"]
                 assert operator.poll() is None
                 await_path(directory / "result.json", operator)
+                blocked_seconds = time.monotonic() - blocked_at[0]
                 release.set()
                 output, stderr = operator.communicate(timeout=15)
                 assert operator.returncode == 1, stderr
@@ -254,6 +266,19 @@ def test_external_kill_while_live_endpoint_is_blocked(tmp_path: Path):
                 audit = (directory / "audit.jsonl").read_text(encoding="utf-8")
                 assert "SYMLINK_ESCAPE" in audit
                 assert outside.read_text(encoding="utf-8") not in audit
+                if path := os.environ.get("TASTER_BLOCKED_KILL_METRICS"):
+                    Path(path).write_text(
+                        json.dumps(
+                            {
+                                "blocked_seconds": blocked_seconds,
+                                "endpoint_wait_limit_seconds": 20,
+                                "audit_head": json.loads(output)["audit_head"],
+                                "run_id": directory.name,
+                            },
+                            indent=2,
+                        ) + "\n",
+                        encoding="utf-8",
+                    )
             finally:
                 release.set()
                 if operator.poll() is None:

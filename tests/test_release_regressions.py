@@ -1,8 +1,10 @@
 import pytest
 
 from taster.honeytoken import Honeytoken
+from taster.kill_switch import RunControl
 from taster.llm.sanitizer import stderr_excerpt
 from taster.replay import facts
+from taster.sandbox.docker_runner import DockerError
 
 
 @pytest.mark.parametrize(
@@ -45,3 +47,41 @@ def test_long_stderr_keeps_diagnostic_tail_after_redaction():
     assert decoy.value not in receipt
     assert secret_like_text not in receipt
     assert len(receipt) == 605
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_trial_staging_waits_for_docker_and_host_verification(tmp_path, monkeypatch, failed):
+    control = RunControl.create(tmp_path, keep_staging=False)
+    scratch = control.directory / "source"
+    scratch.mkdir()
+    (scratch / "example.txt").write_text("test input", encoding="utf-8")
+    checks = []
+
+    class Daemon:
+        def clean(self, run_id):
+            assert scratch.is_dir()
+            if failed:
+                raise DockerError("test cleanup failed")
+
+        def release_images(self, run_id):
+            assert scratch.is_dir()
+
+        def resources(self, run_id, kind):
+            return []
+
+        def checked(self, *args):
+            return ""
+
+    def inspect():
+        checks.append(scratch.is_dir())
+        return {"input": True, "host_canary": True, "config": True}
+
+    monkeypatch.setattr(control, "host_checks", inspect)
+    result = control.finish(Daemon(), {"verdict": "FAILS", "level": None, "reason": "TEST"})
+    assert checks == [True]
+    assert "mode" not in result
+    assert result["cleanup"]["staging_cleaned"] is not failed
+    assert scratch.exists() is failed
+    audit = control.audit.path.read_text(encoding="utf-8")
+    assert "RESIDUE_CHECK" in audit
+    assert ("STAGING_CLEANED" in audit) is not failed

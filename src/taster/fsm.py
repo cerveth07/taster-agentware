@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from packaging.utils import InvalidWheelFilename, parse_wheel_filename
 from pydantic import ValidationError
 
+from .audit import file_lock
 from .baseline import BaselinePlanner
 from .honeytoken import classify, generate_tokens, patterns, scan
 from .kill_switch import RunControl, Stopped, digest_stamp, write_text
@@ -78,6 +79,7 @@ class TrialOptions:
     seconds: int = 120
     mutate: bool = False
     observe_input: bool = False
+    keep_staging: bool = False
 
 
 def _repo_relative(path: str):
@@ -233,7 +235,8 @@ class Trial:
     def _new_sandbox(self, name, source, wheelhouse, image, sidecar_image):
         self.check()
         place = self.control.directory / name
-        place.mkdir()
+        with self.control.gate():
+            place.mkdir()
         token_values = {token.name: token.value for token in self.tokens}
         ssh_marker = token_values.pop("SSH_PRIVATE_KEY")
         token_values["OPENAI_BASE_URL"] = "http://canary:9999/v1"
@@ -696,59 +699,61 @@ class Trial:
 
     def run(self, repository: str):
         self.enter(Phase.SNAPSHOT)
-        source = Path(repository).absolute()
-        if repository.startswith("https://"):
-            source = clone_https(
-                repository, self.control.directory / "input", timeout=min(120, self.check())
+        with file_lock(self.control.staging_lock):
+            self.check()
+            source = Path(repository).absolute()
+            if repository.startswith("https://"):
+                source = clone_https(
+                    repository, self.control.directory / "input", timeout=min(120, self.check())
+                )
+            self.control.remember_host_scopes(source)
+            stage = self.control.directory / "source"
+            initial = snapshot_repo(
+                source,
+                stage,
+                lambda code, path: self.control.emit(code, path=self.safe(path, 512)),
             )
-        self.control.remember_host_scopes(source)
-        stage = self.control.directory / "source"
-        initial = snapshot_repo(
-            source,
-            stage,
-            lambda code, path: self.control.emit(code, path=self.safe(path, 512)),
-        )
-        if self.options.mutate:
-            self._mutate(stage)
-            initial = snapshot_repo(stage, self.control.directory / "mutated-source")
-            stage = self.control.directory / "mutated-source"
-        if self.contract is not None:
-            if self.contract.input_path and "file:" not in initial.get(
-                _repo_relative(self.contract.input_path), ""
-            ):
-                raise TrialError(
-                    "TASK_INPUT_MISSING", "task input was absent from the safe snapshot", "FAILS"
-                )
-            if (
-                self.contract.expected.file_exists
-                and _repo_relative(self.contract.expected.file_exists) in initial
-            ):
-                raise TrialError(
-                    "TASK_OUTPUT_PREEXISTING",
-                    "expected output already existed in the source snapshot",
-                    "FAILS",
-                )
-        wheelhouse = self.control.directory / "wheelhouse"
-        if self.options.wheelhouse is None:
-            wheelhouse.mkdir()
-            wheels = {}
-        else:
-            wheel_stamp = snapshot_repo(self.options.wheelhouse, wheelhouse)
-            wheels = {}
-            for path, stamp in wheel_stamp.items():
-                if path in {"README.md", "SHA256SUMS", "requirements-py312-linux.txt"}:
-                    (wheelhouse / path).unlink()
-                elif (
-                    "/" in path
-                    or not path.endswith("-py3-none-any.whl")
-                    or not stamp.startswith("file:")
+            if self.options.mutate:
+                self._mutate(stage)
+                initial = snapshot_repo(stage, self.control.directory / "mutated-source")
+                stage = self.control.directory / "mutated-source"
+            if self.contract is not None:
+                if self.contract.input_path and "file:" not in initial.get(
+                    _repo_relative(self.contract.input_path), ""
                 ):
                     raise TrialError(
-                        "WHEELHOUSE_NOT_PORTABLE",
-                        "wheelhouse accepts only regular py3-none-any wheels",
+                        "TASK_INPUT_MISSING", "task input was absent from the safe snapshot", "FAILS"
                     )
-                else:
-                    wheels[path] = stamp
+                if (
+                    self.contract.expected.file_exists
+                    and _repo_relative(self.contract.expected.file_exists) in initial
+                ):
+                    raise TrialError(
+                        "TASK_OUTPUT_PREEXISTING",
+                        "expected output already existed in the source snapshot",
+                        "FAILS",
+                    )
+            wheelhouse = self.control.directory / "wheelhouse"
+            if self.options.wheelhouse is None:
+                wheelhouse.mkdir()
+                wheels = {}
+            else:
+                wheel_stamp = snapshot_repo(self.options.wheelhouse, wheelhouse)
+                wheels = {}
+                for path, stamp in wheel_stamp.items():
+                    if path in {"README.md", "SHA256SUMS", "requirements-py312-linux.txt"}:
+                        (wheelhouse / path).unlink()
+                    elif (
+                        "/" in path
+                        or not path.endswith("-py3-none-any.whl")
+                        or not stamp.startswith("file:")
+                    ):
+                        raise TrialError(
+                            "WHEELHOUSE_NOT_PORTABLE",
+                            "wheelhouse accepts only regular py3-none-any wheels",
+                        )
+                    else:
+                        wheels[path] = stamp
         self.docker = Docker()
         self.control.register_daemon(self.docker)
         with self.control.gate():
@@ -857,7 +862,7 @@ def run_trial(
         Path(repository).absolute()
     ):
         raise ValueError("run state must be outside the input repository")
-    control = RunControl.create(options.state_dir)
+    control = RunControl.create(options.state_dir, keep_staging=options.keep_staging)
     if announce is not None:
         announce(control)
     trial = Trial(control, options, planner, contract, on_phase=on_phase)
