@@ -1,0 +1,62 @@
+{
+  "conditions": "fresh shallow public Git clone, fresh virtual environment and pip cache; same WSL host with Docker daemon ready and cached images",
+  "stage_runs": {
+    "git-clone": {
+      "exit": 0,
+      "seconds": 21.83
+    },
+    "venv": {
+      "exit": 0,
+      "seconds": 27.936
+    },
+    "pip": {
+      "exit": 0,
+      "seconds": 102.923
+    },
+    "doctor": {
+      "exit": 0,
+      "seconds": 6.496
+    },
+    "recorded-demo": {
+      "exit": 0,
+      "seconds": 25.108
+    },
+    "verify-audit": {
+      "exit": 0,
+      "seconds": 0.329
+    },
+    "offline-doctor": {
+      "exit": 0,
+      "seconds": 4.046
+    },
+    "offline-demo": {
+      "exit": 0,
+      "seconds": 19.388
+    },
+    "offline-verify": {
+      "exit": 0,
+      "seconds": 0.308
+    }
+  },
+  "tested_head": "d863c57eefc5cd3a3c68435f7c8f6b41bf0730a9",
+  "frozen_controller": "88ce8d8e0f7e53ce408a6efbf98a7f69f13008c9",
+  "docker_engine": "29.10.1",
+  "canary_only": {
+    "verdict": "RUNS@L3",
+    "audit": "canary_only.jsonl",
+    "audit_head": "e3987bcb677c294587d45fc25f1737fc741abfab5efc5cd9e971d16a6a0a2325",
+    "entries": 35,
+    "replay_model_requests": 0,
+    "audit_sha256": "18a8b4ce79824ac866f6683c880b0dcbeb33a2ec66e6a4fc0f32508bbed37afb"
+  },
+  "clone_to_verified_seconds": 184.851,
+  "none": {
+    "verdict": "RUNS@L3",
+    "audit": "none.jsonl",
+    "audit_head": "178539d07528a58ad10a22c5f36de7648552000c7d2b7848a87e20926bae7caa",
+    "entries": 35,
+    "replay_model_requests": 0,
+    "audit_sha256": "47cc9a3d6e57114ac9c1c2154c6cd57707033d61eb5b7b043a3eadb1281571c5"
+  },
+  "checkout_status": "clean"
+}

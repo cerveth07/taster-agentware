@@ -27,7 +27,7 @@ The first install fetches Taster's host dependencies and the `python:3.12-slim` 
 
 The sandbox monitors `/work` against a 192 MiB limit on a 224 MiB tmpfs. Use small CPU-only workloads. CUDA and heavy ML workloads require a different environment.
 
-An earlier Git export with a fresh virtual environment and pip cache reached independent audit verification in **3 min 01 s** under WSL with Linux Docker Engine 29.10.1 and cached images. [Historical setup timing](tests/evidence/judge-reproduction/timing.json) · [Historical audit](tests/evidence/judge-reproduction/sampleproject.jsonl)
+A fresh public Git clone at `d863c57`, with a fresh virtual environment and pip cache, reached independent audit verification in **3 min 05 s**. This run used the same v3 runtime under WSL with Linux Docker Engine 29.10.1 and cached images. [Setup timing and audits](tests/evidence/v3/clean-clone/timing.json)
 
 ### Use an older Linux Docker daemon
 
