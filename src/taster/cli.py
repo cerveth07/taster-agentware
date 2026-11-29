@@ -281,6 +281,17 @@ def _scan(args: argparse.Namespace) -> int:
     return 0 if result["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" else 1
 
 
+def _gc(args: argparse.Namespace) -> int:
+    from .gc import collect
+
+    result = collect(
+        args.state_dir, dry_run=args.dry_run, keep_runs=args.keep_runs,
+        prune_images=args.prune_images,
+    )
+    print(json.dumps(result, indent=2))
+    return int(any("error" in item for item in result["runs"]))
+
+
 def _report(args: argparse.Namespace) -> int:
     from .kill_switch import RunControl, read_json
     from .report import render_timeline
@@ -391,6 +402,12 @@ def _parser() -> argparse.ArgumentParser:
     report.add_argument("run_id")
     report.add_argument("--state-dir", type=Path, default=state_directory())
     report.set_defaults(handler=_report)
+    gc = commands.add_parser("gc", help="Clean finalized runs in a Taster state directory")
+    gc.add_argument("--state-dir", type=Path, default=state_directory())
+    gc.add_argument("--keep-runs", type=int)
+    gc.add_argument("--prune-images", action="store_true")
+    gc.add_argument("--dry-run", action="store_true")
+    gc.set_defaults(handler=_gc)
     benchmark = commands.add_parser(
         "benchmark", help="Compare trials with rules on the held-out set"
     )
