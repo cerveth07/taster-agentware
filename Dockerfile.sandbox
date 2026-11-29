@@ -6,6 +6,7 @@ RUN groupadd -g 1000 taster \
 COPY src/taster/sandbox/guest.py /opt/taster/guest.py
 COPY src/taster/static_scan.py /opt/taster/static_scan.py
 COPY src/taster/sandbox/trace_gate.py /opt/taster/trace_gate.py
+COPY src/taster/sandbox/mcp_stdio.py /opt/taster/mcp_stdio.py
 ENV HOME=/home/taster PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 1000:1000
 WORKDIR /work

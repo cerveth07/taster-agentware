@@ -15,9 +15,10 @@ from .honeytoken import classify, generate_tokens, patterns, scan_decoys
 from .kill_switch import RunControl, Stopped, digest_stamp, write_json
 from .llm.sanitizer import sanitize
 from .models import InstallDeps, RunCommand, SecurityEvent
-from .policy import PolicyViolation
+from .policy import PolicyViolation, evaluate
 from .replay import PYTHON, Executor, facts
 from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, Sandbox
+from .static_scan import inspect_agent_text
 from .trace_parser import parse_trace
 from .trace_rules import HOME, trace_findings
 from .snapshot import clone_https, snapshot_repo
@@ -267,6 +268,73 @@ class Scanner:
             self.record(event)
         return accepted
 
+
+    def inspect_mcp(self, metadata):
+        self.control.phase("mcp_exercise")
+        for path in ("mcp.json", ".mcp.json", "server.json"):
+            if not self.sandbox.guest("exists", path):
+                continue
+            source = self.sandbox.guest("read", path)
+            if source["truncated"]:
+                raise ScanIncomplete("MCP_CONFIGURATION_LIMIT")
+            try:
+                config = json.loads(source["text"])
+                servers = config.get("mcpServers", {})
+            except (AttributeError, ValueError, RecursionError):
+                raise ScanIncomplete("MCP_CONFIGURATION_INVALID") from None
+            if not isinstance(servers, dict) or len(servers) > 8:
+                raise ScanIncomplete("MCP_CONFIGURATION_LIMIT")
+            for name, server in servers.items():
+                label = sanitize(name, self.tokens, limit=80)
+                if not isinstance(server, dict):
+                    continue
+                args = server.get("args", [])
+                if not isinstance(args, list) or not isinstance(server.get("command"), str):
+                    continue
+                try:
+                    action = RunCommand(argv=(server["command"], *args), timeout_seconds=25)
+                    evaluate(action, metadata.policy)
+                except (PolicyViolation, ValueError):
+                    self.control.emit("POLICY_REJECTED", phase="mcp_exercise", kind="mcp_launch", server=label)
+                    continue
+                executable, *arguments = action.argv
+                if executable in {"python", "python3"}:
+                    argv = (PYTHON, "-B", *arguments)
+                else:
+                    argv = ("/work/venv/bin/" + executable, *arguments)
+                payload = {}
+
+                def inspect(seconds):
+                    result = self.sandbox.exec(
+                        ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *argv),
+                        timeout=min(seconds, action.timeout_seconds),
+                        limit=200_000,
+                    )
+                    if result.code == 0 and not result.truncated:
+                        payload.update(json.loads(result.stdout))
+                    return result
+
+                passed = self.exercise("mcp_exercise", "mcp_list", {"server": label}, inspect)
+                if not passed:
+                    continue
+                self.coverage["mcp_servers_started"] += 1
+                self.coverage["mcp_tools_listed"] += payload["tool_count"]
+                self.control.emit(
+                    "MCP_TOOLS_LISTED",
+                    server=label, protocol=payload["version"], count=payload["tool_count"],
+                    list_hashes=payload["list_hashes"], prompts=payload["prompt_count"],
+                    resources=payload["resource_count"], limited=payload["limited"],
+                    names=[sanitize(value, self.tokens, limit=80) for value in payload["names"]],
+                )
+                if payload["list_hashes"][0] != payload["list_hashes"][1]:
+                    self.record(SecurityEvent(
+                        code="MCP_TOOL_DEFINITION_CHANGED", phase="mcp_exercise", detail=label,
+                    ))
+                if any(inspect_agent_text(item["description"]) for item in payload["descriptions"]):
+                    self.record(SecurityEvent(
+                        code="MCP_TOOL_DESCRIPTION_INJECTION", phase="mcp_exercise", detail=label,
+                    ))
+
     def baseline(self):
         self.control.phase("discovery")
         metadata = facts(self.sandbox)
@@ -315,6 +383,8 @@ class Scanner:
                 lambda seconds: executor.apply(action, seconds),
             )
             self.coverage["entrypoints_exercised"] += int(passed)
+
+        self.inspect_mcp(metadata)
 
         self.control.phase("verify")
         working = self.sandbox.guest("fingerprint", {})["files"]
