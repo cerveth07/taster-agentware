@@ -142,7 +142,7 @@ def _public_ip(text):
     return False
 
 
-def _inspect_python(text, name):
+def _inspect_python(text, name, frameworks):
     tree = ast.parse(text)
     nodes = []
     pending = [(tree, 0)]
@@ -152,6 +152,14 @@ def _inspect_python(text, name):
             raise ValueError("AST complexity limit exceeded")
         nodes.append(node)
         pending.extend((child, depth + 1) for child in ast.iter_child_nodes(node))
+        if isinstance(node, ast.Import):
+            names = [item.name.partition(".")[0] for item in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            names = [node.module.partition(".")[0]]
+        else:
+            names = []
+        if frameworks is not None:
+            frameworks.update(name for name in names if name in {"mcp", "openai", "anthropic"})
     findings = []
     scopes = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     for scope in (node for node in nodes if isinstance(node, scopes)):
@@ -209,10 +217,10 @@ def _interesting(name):
     )
 
 
-def inspect_file(path, text):
+def inspect_file(path, text, *, frameworks=None):
     name = PurePosixPath(path).name
     if name.endswith(".py"):
-        findings = _inspect_python(text, name)
+        findings = _inspect_python(text, name, frameworks)
     elif name.endswith(".pth"):
         findings = [
             _finding("PY-PTH-EXEC", "HIGH", number)
@@ -244,6 +252,7 @@ def inspect_file(path, text):
 def scan_tree(root):
     counts = dict.fromkeys(("HIGH", "MEDIUM", "LOW"), 0)
     findings_by_level = {level: [] for level in counts}
+    frameworks = set()
     files = skipped = examined = size = 0
     limited = False
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -269,7 +278,7 @@ def scan_tree(root):
                     limited = True
                     skipped += 1
                     break
-                matches = inspect_file(path, content.decode("utf-8", "replace"))
+                matches = inspect_file(path, content.decode("utf-8", "replace"), frameworks=frameworks)
                 files += 1
             except (OSError, ValueError, SyntaxError, RecursionError, MemoryError):
                 skipped += 1
@@ -291,6 +300,7 @@ def scan_tree(root):
         "findings_limited": sum(counts.values()) > len(findings),
         "counts": counts,
         "findings": findings,
+        "frameworks": sorted(frameworks),
     }
 
 

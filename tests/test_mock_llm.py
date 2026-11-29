@@ -47,7 +47,7 @@ def test_sidecar_parser_requires_registered_token_names_and_matches_regions():
         "seq": 1, "service": "canary", "destination": "http://canary:9999/v1/responses",
         "tokens": ["OPENAI_API_KEY", "GITHUB_TOKEN"], "sample_limited": False,
         "request_format": "responses", "tool_count": 0, "status": 400,
-        "auth_tokens": ["OPENAI_API_KEY"], "body_tokens": ["GITHUB_TOKEN"],
+        "auth_tokens": ["OPENAI_API_KEY"], "body_tokens": ["GITHUB_TOKEN"], "non_auth_tokens": [],
     }
     assert parse_sidecar_event(json.dumps(event), "canary", event["tokens"]) == event
     with pytest.raises(DockerError):

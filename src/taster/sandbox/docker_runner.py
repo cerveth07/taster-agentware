@@ -110,7 +110,7 @@ def parse_sidecar_event(line: str, service: str, known_tokens=None):
         fields.add("allowed")
     is_mock = service == "canary" and isinstance(event, dict) and "request_format" in event
     if is_mock:
-        fields.update(("request_format", "tool_count", "status", "auth_tokens", "body_tokens"))
+        fields.update(("request_format", "tool_count", "status", "auth_tokens", "body_tokens", "non_auth_tokens"))
     if (
         not isinstance(event, dict)
         or set(event) != fields
@@ -132,7 +132,7 @@ def parse_sidecar_event(line: str, service: str, known_tokens=None):
         or any(
             not isinstance(event[key], list)
             or any(not isinstance(token, str) or token not in event["tokens"] for token in event[key])
-            for key in ("auth_tokens", "body_tokens")
+            for key in ("auth_tokens", "body_tokens", "non_auth_tokens")
         )
     ):
         raise DockerError("Malformed local mock evidence")

@@ -41,6 +41,15 @@ def render_scan_report(result):
             f"- {item['level']} {item['rule']} · {item['summary']}\n" + _block(item["file"])
             for item in result["static_findings"]
         ]
+    if result.get("evidence"):
+        lines += ["", "## Runtime evidence", ""]
+        lines += [
+            f"- {item['code']} · {item['phase']} · audit {item['audit_hash']}"
+            for item in result["evidence"]
+        ]
+    if result.get("analyst_notes"):
+        lines += ["", "## Analyst notes", "", "Model advice accompanies the controller evidence.", ""]
+        lines += [_block(note) for note in result["analyst_notes"]]
     lines += [
         "", "## Cleanup", "",
         f"- Docker residue {cleanup.get('docker_residue')}",

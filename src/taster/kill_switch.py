@@ -378,7 +378,11 @@ class RunControl:
                     if stop := outcome.get("stop"):
                         self.audit.append("KILL_REQUESTED", **stop)
                         if event := stop.get("security_event"):
-                            self.audit.append("SECURITY_EVENT", **event)
+                            entry = self.audit.append("SECURITY_EVENT", **event)
+                            if scan is not None:
+                                outcome.setdefault("evidence", []).append({
+                                    "code": event["code"], "phase": event["phase"], "audit_hash": entry,
+                                })
                     if evidence_error:
                         self.audit.append("DOCKER_EVIDENCE_UNAVAILABLE", detail=evidence_error)
                     elif evidence_count:

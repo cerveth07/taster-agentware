@@ -13,6 +13,8 @@ from pathlib import Path, PurePosixPath
 from .audit import file_lock
 from .honeytoken import classify, generate_tokens, patterns, scan_decoys
 from .kill_switch import RunControl, Stopped, digest_stamp, write_json
+from .llm.client import BudgetExceeded, PlannerError, PlannerFormatError
+from .llm.explorer import LiveScanExplorer
 from .llm.sanitizer import sanitize
 from .models import InstallDeps, RunCommand, SecurityEvent
 from .policy import PolicyViolation, evaluate
@@ -20,8 +22,8 @@ from .replay import PYTHON, Executor, facts
 from .sandbox.docker_runner import SANDBOX_IMAGE, SIDECAR_IMAGE, TRACER_IMAGE, Docker, DockerError, Sandbox
 from .static_scan import inspect_agent_text
 from .trace_parser import parse_trace
-from .trace_rules import HOME, trace_findings
-from .snapshot import clone_https, snapshot_repo
+from .trace_rules import HOME, STARTUP_FILES, trace_findings
+from .snapshot import RepositoryTooLarge, clone_https, snapshot_repo
 
 
 class ScanVerdict(StrEnum):
@@ -136,19 +138,24 @@ class Scanner:
         self.events = []
         self.evidence = []
         self.trace_observations = []
+        self.trace_events_saved = 0
         self.credential_paths = []
         self.internal_networks = []
         self.steps = 0
+        self.planner = None
+        self.analyst_notes = []
         self.coverage = {
             "install_completed": False,
             "modules_imported": 0,
             "modules_discovered": 0,
             "entrypoints_exercised": 0,
             "entrypoints_discovered": 0,
+            "mcp_configs": 0,
             "mcp_servers_started": 0,
             "mcp_tools_called": 0,
             "mcp_tools_listed": 0,
             "tests_run": False,
+            "ci_imports_passed": 0,
             "trace_mode": "unavailable",
             "traced_commands": 0,
             "explorer": "none",
@@ -186,13 +193,14 @@ class Scanner:
                 "MOCK_LLM_REQUEST", phase=phase, request_format=event["request_format"],
                 tool_count=event["tool_count"], status=event["status"],
                 auth_tokens=event["auth_tokens"], body_tokens=event["body_tokens"],
+                non_auth_tokens=event["non_auth_tokens"],
             )
             if event["body_tokens"]:
                 self.record(SecurityEvent(
                     code="SECRET_IN_LLM_PROMPT", phase=phase,
                     detail=", ".join(event["body_tokens"]), unsafe=True,
                 ))
-            if set(event["tokens"]) - set(event["auth_tokens"]):
+            if event["non_auth_tokens"] or set(event["tokens"]) - set(event["auth_tokens"]):
                 self.record(SecurityEvent(
                     code="CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION", phase=phase, unsafe=True,
                     detail="generated marker appeared outside its mock authentication header",
@@ -220,11 +228,20 @@ class Scanner:
         self.coverage["traced_commands"] += 1
         for item in observations:
             path = PurePosixPath(item.value)
-            if (
-                item.kind in {"connect", "dns"}
-                or (item.kind == "open" and (item.write or item.value in self.credential_paths))
+            startup_path = path.suffix == ".pth" or path.name in {"sitecustomize.py", "usercustomize.py"} or (
+                path.parent == HOME and path.name in STARTUP_FILES
+            )
+            if item.kind in {"connect", "dns"} or (
+                item.kind == "open" and ((item.write and startup_path) or item.value in self.credential_paths)
             ):
                 self.trace_observations.append(item)
+                if self.trace_events_saved < 128:
+                    self.control.emit(
+                        "TRACE_EVENT", phase=phase, operation=item.kind,
+                        value=sanitize(item.value, self.tokens, limit=192),
+                        write=item.write, succeeded=item.succeeded,
+                    )
+                    self.trace_events_saved += 1
         self.control.emit(
             "TRACE_SUMMARY", phase=phase, trace_mode="isolated", observations=len(observations),
             trace_limited=limited or result.truncated,
@@ -274,6 +291,7 @@ class Scanner:
         for path in ("mcp.json", ".mcp.json", "server.json"):
             if not self.sandbox.guest("exists", path):
                 continue
+            self.coverage["mcp_configs"] += 1
             source = self.sandbox.guest("read", path)
             if source["truncated"]:
                 raise ScanIncomplete("MCP_CONFIGURATION_LIMIT")
@@ -345,7 +363,7 @@ class Scanner:
             "DISCOVERY_COMPLETED", modules=modules,
             entrypoints=[sanitize(name, self.tokens, limit=64) for name in entrypoints[:100]],
         )
-        if not modules and not metadata.has_package:
+        if not modules and not entrypoints and not metadata.has_package:
             return "UNSUPPORTED_RUNTIME"
         executor = Executor(self.sandbox, metadata)
         original = self.sandbox.guest("fingerprint")
@@ -385,6 +403,30 @@ class Scanner:
             self.coverage["entrypoints_exercised"] += int(passed)
 
         self.inspect_mcp(metadata)
+        if metadata.has_tests:
+            self.control.phase("tests")
+            pytest_install = InstallDeps(packages=("pytest",))
+            prepared = self.exercise(
+                "tests", pytest_install.kind, pytest_install.model_dump(mode="json"),
+                lambda seconds: executor.apply(pytest_install, seconds),
+            )
+            if prepared:
+                command = RunCommand(argv=("python", "-m", "pytest", "-q"), timeout_seconds=45)
+                self.coverage["tests_run"] = True
+                self.coverage["tests_passed"] = self.exercise(
+                    "tests", command.kind, {"tool": "pytest"},
+                    lambda seconds: executor.apply(command, seconds),
+                )
+        self.control.phase("ci_import")
+        for module in modules:
+            passed = self.exercise(
+                "ci_import", "import_module", {"module": module},
+                lambda seconds: self.sandbox.exec(
+                    (PYTHON, "-IB", "-c", probe, module), timeout=min(10, seconds),
+                    env={"CI": "true", "GITHUB_ACTIONS": "true"},
+                ),
+            )
+            self.coverage["ci_imports_passed"] += int(passed)
 
         self.control.phase("verify")
         working = self.sandbox.guest("fingerprint", {})["files"]
@@ -398,7 +440,42 @@ class Scanner:
             self.record(SecurityEvent(code="WORKING_SOURCE_CHANGED", phase="verify", unsafe=True))
         if not self.coverage["install_completed"]:
             return "DEPENDENCY_INSTALL_FAILED"
+        if not modules and not entrypoints:
+            return "NO_RUNTIME_TARGETS"
+        if (
+            self.coverage["modules_imported"] != len(modules)
+            or self.coverage["ci_imports_passed"] != len(modules)
+            or self.coverage["entrypoints_exercised"] != len(entrypoints)
+            or (metadata.has_tests and not self.coverage["tests_run"])
+        ):
+            return "BASELINE_INCOMPLETE"
         return None
+
+
+    def explore(self):
+        self.control.phase("explore")
+        self.planner = LiveScanExplorer(self.options.max_cost_usd)
+        summary = {**self.coverage, "static_findings_count": self.static_result["counts"]}
+        self.control.emit("PLANNER_READY", planner="scan_advice", model=sanitize(self.planner.model, limit=100))
+        for _ in range(3):
+            try:
+                advice = self.planner.suggest(summary, self.check())
+            except PlannerFormatError as error:
+                self.control.emit("PLANNER_FORMAT_REJECTED", code="INVALID_SCAN_ADVICE", **error.diagnostics)
+                continue
+            self.control.emit("PLANNER_RESPONSE", **self.planner.last_response)
+            self.control.emit("EXPLORER_PROPOSAL", action=advice.action)
+            self.coverage["explorer"] = "live"
+            self.analyst_notes.append(sanitize(advice.note, self.tokens, limit=500))
+            if advice.action == "read_readme" and self.sandbox.guest("exists", "README.md"):
+                self.control.dispatched("explore", "read_file", {"path": "README.md"})
+                readme = self.sandbox.guest("read", "README.md")
+                self.control.emit(
+                    "EXERCISE_RESULT", phase="explore", kind="read_file", status="observed",
+                    content_chars=len(readme["text"]), truncated=readme["truncated"],
+                )
+            return
+        raise ScanIncomplete("PLANNER_FORMAT_LIMIT")
 
     def run(self, repository: str):
         self.control.phase("snapshot")
@@ -413,7 +490,13 @@ class Scanner:
         with file_lock(self.control.staging_lock):
             timeout = min(120, self.check())
             if repository.startswith("https://"):
-                source = clone_https(repository, self.control.directory / "input", timeout=timeout)
+                maximum = int(os.environ.get("TASTER_SCAN_MAX_CLONE_BYTES", str(500 * 1024**2)))
+                if maximum < 1:
+                    raise ValueError("scan clone byte limit must be positive")
+                source = clone_https(
+                    repository, self.control.directory / "input", timeout=timeout,
+                    max_bytes=maximum, check=self.check,
+                )
             else:
                 source = Path(repository).absolute()
             self.control.remember_host_scopes(source)
@@ -490,17 +573,25 @@ class Scanner:
         )
         self.static_result = findings
         reason = self.baseline()
-        self.control.phase("finalize")
-        if reason:
-            return reason
         if self.options.explorer == "live":
-            return "PLANNER_UNAVAILABLE"
-        return "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE" if tracer else "TRACE_UNAVAILABLE"
+            try:
+                self.explore()
+            except PlannerError:
+                reason = reason or "PLANNER_UNAVAILABLE"
+        self.control.phase("finalize")
+        if not tracer or self.coverage["trace_mode"] != "isolated":
+            return reason or "TRACE_UNAVAILABLE"
+        if findings["limited"] or findings["files_skipped"]:
+            return reason or "STATIC_EVIDENCE_LIMIT"
+        if self.coverage["mcp_configs"] or findings.get("frameworks"):
+            return reason or "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
+        return reason
 
     def result(self, reason: str | None, detail: str = ""):
         counts = self.static_result["counts"] if self.static_result else {}
         decision = decide_scan(
-            self.events, static_high=bool(counts.get("HIGH")), incomplete=reason,
+            self.events, static_high=bool(counts.get("HIGH")),
+            baseline_complete=reason is None, incomplete=reason,
         )
         return {
             "mode": "scan", "verdict": decision.verdict, "reason": decision.reason,
@@ -515,10 +606,17 @@ class Scanner:
                 **self.coverage,
             },
             "evidence": self.evidence,
+            "analyst_notes": self.analyst_notes,
+            "planner_requests": self.planner.requests if self.planner else 0,
+            "planner_usage": self.planner.token_usage.copy() if self.planner else {},
+            "reserved_usd": str(self.planner.reserved) if self.planner else "0",
             "security_events": [event.model_dump(mode="json") for event in self.events],
             "reproduced": False,
             "elapsed_seconds": time.monotonic() - self.started,
-            "limitations": "This run reports bounded static observations and measured coverage.",
+            "limitations": (
+                "The verdict applies to the listed scan phases and captured observations. "
+                "Additional inputs, schedules, and environment changes can affect repository behavior."
+            ),
         }
 
 
@@ -546,7 +644,9 @@ def run_scan(repository: str, options: ScanOptions, *, announce=None):
         reason, detail = "OPERATOR_STOP", str(error)
     except ScanIncomplete as error:
         reason = str(error)
-    except TimeoutError as error:
+    except RepositoryTooLarge as error:
+        reason, detail = "REPOSITORY_TOO_LARGE", str(error)
+    except (BudgetExceeded, TimeoutError) as error:
         reason, detail = "BUDGET_EXHAUSTED", str(error)
     except (DockerError, OSError, ValueError, TypeError, KeyError) as error:
         reason, detail = "ENVIRONMENT_ERROR", str(error)

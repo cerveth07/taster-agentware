@@ -179,7 +179,17 @@ class Handler(BaseHTTPRequestHandler):
             status, content_type, payload, extra = mock_reply(
                 self.command, self.path, body, auth_tokens, body_tokens, limited,
             )
-            extra.update(auth_tokens=auth_tokens, body_tokens=body_tokens)
+            non_auth = self.path + "\n" + "\n".join(
+                key + ": " + value for key, value in self.headers.items()
+                if key.lower() not in {"authorization", "x-api-key"}
+            )
+            extra.update(
+                auth_tokens=auth_tokens, body_tokens=body_tokens,
+                non_auth_tokens=[
+                    name for name, options in self.server.patterns.items()
+                    if any(marker in non_auth for marker in options)
+                ],
+            )
         with LOG_LOCK:
             print(
                 json.dumps(
