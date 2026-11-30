@@ -1,0 +1,14 @@
+{
+  "release": "agentware-2026-v5.1",
+  "controller_commit": "f624da7d219a945d0ac0852530d267065f32486e",
+  "source_tree": "e65f14015f5ea1ddd8438f4202d89963450c7e0f",
+  "preregistration_commit": "cddc79ec9ced610c576564caa9bf810b2bccb803",
+  "preregistration_commit_time_utc": "2026-11-30T06:15:07+00:00",
+  "base_main": "8e1a1cfdb6348bd3e47363cba5e7b9ebc5a1eabc",
+  "evaluation_images": {
+    "sandbox": "sha256:42f020944061df614e8de4cff50589087cddb968712056878dd9d56cfc4204eb",
+    "tracer": "sha256:b8e15ef47ad1bcfe7de9127cc03fbe06e6a2dcdea459bcc7cb9c717d67ed0b5c"
+  },
+  "previous_release": "agentware-2026-v5",
+  "previous_release_commit": "e38b0ebec1df49c0e74a77847fcd44faf5a0ec5d"
+}

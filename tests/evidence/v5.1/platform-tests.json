@@ -1,0 +1,54 @@
+{
+  "controller_commit": "f624da7d219a945d0ac0852530d267065f32486e",
+  "source_tree": "e65f14015f5ea1ddd8438f4202d89963450c7e0f",
+  "tested_root_tree": "7b952a21238114590dd507cf8c7c71f6571067e3",
+  "wsl_linux_docker": {
+    "python": "3.12.3",
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--capture=no",
+      "-rs",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "{WSL_WORKSPACE}/tmp/pytest-wsl-release"
+    ],
+    "exit_code": 0,
+    "passed": 523,
+    "skipped": 1,
+    "deselected": 0,
+    "log": "pytest-wsl.log",
+    "docker": "29.10.1",
+    "environment": {
+      "TASTER_TEST_DOCKER": "1"
+    },
+    "scratch_filesystem": "WSL native ext4"
+  },
+  "windows_non_docker": {
+    "python": "3.12.10",
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "-rs",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "{WORKSPACE}/tmp/pytest-win-release",
+      "-m",
+      "not docker"
+    ],
+    "exit_code": 0,
+    "passed": 467,
+    "skipped": 9,
+    "deselected": 48,
+    "log": "pytest-win.log"
+  },
+  "github_actions_scope": "The workflow runs the non-Docker suite."
+}

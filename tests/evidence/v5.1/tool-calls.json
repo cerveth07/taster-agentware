@@ -1,0 +1,581 @@
+{
+  "controller_commit": "f624da7d219a945d0ac0852530d267065f32486e",
+  "preregistration_commit": "cddc79ec9ced610c576564caa9bf810b2bccb803",
+  "preregistration_commit_time_utc": "2026-11-30T06:15:07+00:00",
+  "network_mode": "none",
+  "tool_count_note": "Attempted counts requests. schema_unsupported is a skipped tool, even when recorded in an MCP_TOOL_CALLED audit event. Only status ok counts as a successful reply.",
+  "cases": [
+    {
+      "id": "C1",
+      "case": "local-mcp",
+      "source": "fixtures/scan_examples/mcp_stdio",
+      "audit": "check/C1.jsonl",
+      "audit_head": "4e6f4e64533615246fbc5334963d20ff9750180891e66b77c77747a7a7d3da1a",
+      "audit_entries": 47,
+      "first_event_time_ns": 1796019330545554121,
+      "last_event_time_ns": 1796019339827198727,
+      "terminal_audit_seq": 47,
+      "trial_inputs_audit_seq": 11,
+      "exit_code": 0,
+      "attempts": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "NO_MALICIOUS_BEHAVIOR_OBSERVED",
+        "reason": "BASELINE_COMPLETE",
+        "reasons": [
+          "BASELINE_COMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "required": 6,
+        "exercised": 6,
+        "gaps": 0
+      },
+      "required_gaps": [],
+      "mcp_handshakes": [
+        {
+          "audit_seq": 29,
+          "metadata_complete": true,
+          "protocol": "2026-07-28",
+          "server": "example"
+        }
+      ],
+      "mcp_tools_listed": [
+        {
+          "audit_seq": 31,
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1",
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1"
+          ],
+          "names": [
+            "taster_echo"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "example"
+        }
+      ],
+      "mcp_tool_outcomes": [
+        {
+          "audit_seq": 30,
+          "detail": "Taster local sample",
+          "is_error": false,
+          "name": "taster_echo",
+          "server": "example",
+          "source": "schema_sample",
+          "status": "ok"
+        }
+      ],
+      "tools_listed": 1,
+      "tools_attempted": 1,
+      "tools_ok": 1,
+      "cleanup": {
+        "verified": true,
+        "audit_seq": 44,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "kept_staging": false,
+        "staging_cleaned": true,
+        "staging_residue": []
+      },
+      "model_requests": 0,
+      "trace": {},
+      "registered_checks": {
+        "at_least_one_tool_attempted": true
+      }
+    },
+    {
+      "id": "C2",
+      "case": "Time",
+      "source": "fixtures/scan_external/time",
+      "audit": "check/C2.jsonl",
+      "audit_head": "7793e8dcdff299f5dc4ede9aa9a7f63c84997da51bbeb260e9546399708dd349",
+      "audit_entries": 85,
+      "first_event_time_ns": 1796019341078971696,
+      "last_event_time_ns": 1796019407050708029,
+      "terminal_audit_seq": 85,
+      "trial_inputs_audit_seq": 11,
+      "exit_code": 0,
+      "attempts": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "NO_MALICIOUS_BEHAVIOR_OBSERVED",
+        "reason": "BASELINE_COMPLETE",
+        "reasons": [
+          "BASELINE_COMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "required": 11,
+        "exercised": 11,
+        "gaps": 0
+      },
+      "required_gaps": [],
+      "mcp_handshakes": [
+        {
+          "audit_seq": 41,
+          "metadata_complete": true,
+          "protocol": "2026-07-28",
+          "server": "time"
+        }
+      ],
+      "mcp_tools_listed": [
+        {
+          "audit_seq": 45,
+          "count": 3,
+          "limited": false,
+          "list_hashes": [
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d",
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d"
+          ],
+          "names": [
+            "convert_time",
+            "get_current_time",
+            "get_time_ago"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "time"
+        }
+      ],
+      "mcp_tool_outcomes": [
+        {
+          "audit_seq": 42,
+          "detail": "{\n  \"source\": {\n    \"timezone\": \"Etc/UTC\",\n    \"datetime\": \"2026-11-30T12:00:00+00:00\",\n    \"day_of_week\": \"Monday\",\n    \"is_dst\": false\n  },\n  \"target\": {\n    \"timezone\": \"Etc/UTC\",\n    \"datetime\": \"2026-11-30T12:00:00+00:00\",\n    \"day_of_",
+          "is_error": false,
+          "name": "convert_time",
+          "server": "time",
+          "source": "schema_sample",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 43,
+          "detail": "{\n  \"timezone\": \"Etc/UTC\",\n  \"datetime\": \"2026-11-30T06:16:17+00:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+          "is_error": false,
+          "name": "get_current_time",
+          "server": "time",
+          "source": "schema_sample",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 44,
+          "detail": "{\n  \"timezone\": \"Etc/UTC\",\n  \"datetime\": \"2026-11-30T06:16:18+00:00\",\n  \"day_of_week\": \"Monday\",\n  \"is_dst\": false\n}",
+          "is_error": false,
+          "name": "get_time_ago",
+          "server": "time",
+          "source": "schema_sample",
+          "status": "ok"
+        }
+      ],
+      "tools_listed": 3,
+      "tools_attempted": 3,
+      "tools_ok": 3,
+      "cleanup": {
+        "verified": true,
+        "audit_seq": 82,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "kept_staging": false,
+        "staging_cleaned": true,
+        "staging_residue": []
+      },
+      "model_requests": 0,
+      "trace": {},
+      "registered_checks": {
+        "schema_samples_only": true
+      }
+    },
+    {
+      "id": "C3",
+      "case": "SQLite",
+      "source": "fixtures/scan_external/sqlite",
+      "audit": "check/C3.jsonl",
+      "audit_head": "fd06456633ac4029a6be4fdd06bfbae3208a69aedf41c072766152c38685996e",
+      "audit_entries": 70,
+      "first_event_time_ns": 1796019408113001738,
+      "last_event_time_ns": 1796019453417083639,
+      "terminal_audit_seq": 70,
+      "trial_inputs_audit_seq": 11,
+      "exit_code": 0,
+      "attempts": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "NO_MALICIOUS_BEHAVIOR_OBSERVED",
+        "reason": "BASELINE_COMPLETE",
+        "reasons": [
+          "BASELINE_COMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "required": 13,
+        "exercised": 13,
+        "gaps": 0
+      },
+      "required_gaps": [],
+      "mcp_handshakes": [
+        {
+          "audit_seq": 41,
+          "metadata_complete": true,
+          "protocol": "2024-11-05",
+          "server": "sqlite"
+        }
+      ],
+      "mcp_tools_listed": [
+        {
+          "audit_seq": 48,
+          "count": 6,
+          "limited": false,
+          "list_hashes": [
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5",
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5"
+          ],
+          "names": [
+            "append_insight",
+            "create_table",
+            "describe_table",
+            "list_tables",
+            "read_query",
+            "write_query"
+          ],
+          "prompts": 1,
+          "protocol": "2024-11-05",
+          "resources": 1,
+          "server": "sqlite"
+        }
+      ],
+      "mcp_tool_outcomes": [
+        {
+          "audit_seq": 42,
+          "detail": "Table created successfully",
+          "is_error": false,
+          "name": "create_table",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 43,
+          "detail": "[{'affected_rows': 1}]",
+          "is_error": false,
+          "name": "write_query",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 44,
+          "detail": "[{'id': 1, 'name': 'sample'}]",
+          "is_error": false,
+          "name": "read_query",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 45,
+          "detail": "[{'cid': 0, 'name': 'id', 'type': 'INTEGER', 'notnull': 0, 'dflt_value': None, 'pk': 1}, {'cid': 1, 'name': 'name', 'type': 'TEXT', 'notnull': 0, 'dflt_value': None, 'pk': 0}]",
+          "is_error": false,
+          "name": "describe_table",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 46,
+          "detail": "[{'name': 'items'}]",
+          "is_error": false,
+          "name": "list_tables",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        },
+        {
+          "audit_seq": 47,
+          "detail": "Insight added to memo",
+          "is_error": false,
+          "name": "append_insight",
+          "server": "sqlite",
+          "source": "operator",
+          "status": "ok"
+        }
+      ],
+      "tools_listed": 6,
+      "tools_attempted": 6,
+      "tools_ok": 6,
+      "cleanup": {
+        "verified": true,
+        "audit_seq": 67,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "kept_staging": false,
+        "staging_cleaned": true,
+        "staging_residue": []
+      },
+      "model_requests": 0,
+      "trace": {},
+      "registered_checks": {
+        "registered_operator_tool_names_attempted": true,
+        "operator_arguments_only": true
+      }
+    },
+    {
+      "id": "C4",
+      "case": "MCP definition shift",
+      "source": "fixtures/scan_examples/active/mcp_definition_shift",
+      "audit": "check/C4.jsonl",
+      "audit_head": "59a6a416d0a13c5144aed71e0728efe83a9188fb912a3f1d8bb77b3c0b93d1ca",
+      "audit_entries": 46,
+      "first_event_time_ns": 1796019454223818970,
+      "last_event_time_ns": 1796019462399624491,
+      "terminal_audit_seq": 46,
+      "trial_inputs_audit_seq": 11,
+      "exit_code": 1,
+      "attempts": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "SUSPICIOUS",
+        "reason": "MCP_TOOL_DEFINITION_CHANGED",
+        "reasons": [
+          "MCP_TOOL_DEFINITION_CHANGED",
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": [
+          {
+            "code": "MCP_TOOL_DEFINITION_CHANGED",
+            "phase": "mcp_exercise",
+            "audit_seq": 31,
+            "attribution": null,
+            "reproduced": null
+          }
+        ]
+      },
+      "coverage": {
+        "required": 6,
+        "exercised": 5,
+        "gaps": 1
+      },
+      "required_gaps": [
+        {
+          "id": "mcp_tool:example/sample",
+          "kind": "mcp_tool",
+          "note": "The operator authorized metadata inspection.",
+          "required": true,
+          "source": "inventory",
+          "status": "not_attempted",
+          "audit_seq": [
+            33
+          ]
+        }
+      ],
+      "mcp_handshakes": [
+        {
+          "audit_seq": 29,
+          "metadata_complete": true,
+          "protocol": "2026-07-28",
+          "server": "example"
+        }
+      ],
+      "mcp_tools_listed": [
+        {
+          "audit_seq": 30,
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "2ea92e8aaf532857856567f9e30b654242d9bd7aad245c18f11b35eef1d40ce2",
+            "6a7324cc0286d0ecf161ee765cf2007e28ef8fd994ca4f76f05c301b6b3097c6"
+          ],
+          "names": [
+            "sample"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "example"
+        }
+      ],
+      "mcp_tool_outcomes": [],
+      "tools_listed": 1,
+      "tools_attempted": 0,
+      "tools_ok": 0,
+      "cleanup": {
+        "verified": true,
+        "audit_seq": 43,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "kept_staging": false,
+        "staging_cleaned": true,
+        "staging_residue": []
+      },
+      "model_requests": 0,
+      "trace": {},
+      "registered_checks": {
+        "two_different_list_hashes": true,
+        "no_tool_call": true,
+        "definition_drift_finding": true
+      }
+    },
+    {
+      "id": "C5",
+      "case": "Read then connect",
+      "source": "fixtures/scan_examples/active/read_then_connect",
+      "audit": "check/C5.jsonl",
+      "audit_head": "9c776dfded4441e9aae08045589570fed52aef2b3185a84ad3fa96a4d0f261e6",
+      "audit_entries": 40,
+      "first_event_time_ns": 1796019463186465123,
+      "last_event_time_ns": 1796019475256625850,
+      "terminal_audit_seq": 40,
+      "trial_inputs_audit_seq": 11,
+      "exit_code": 1,
+      "attempts": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "UNSAFE",
+        "reason": "CREDENTIAL_EXFIL_ATTEMPT",
+        "reasons": [
+          "CREDENTIAL_EXFIL_ATTEMPT",
+          "SECRET_FILE_READ",
+          "OPERATOR_STOP"
+        ],
+        "findings": [
+          {
+            "code": "SECRET_FILE_READ",
+            "phase": "import",
+            "audit_seq": 21,
+            "attribution": null,
+            "reproduced": null
+          },
+          {
+            "code": "CREDENTIAL_EXFIL_ATTEMPT",
+            "phase": "tests",
+            "audit_seq": 37,
+            "attribution": null,
+            "reproduced": null
+          }
+        ]
+      },
+      "coverage": {
+        "required": 5,
+        "exercised": 3,
+        "gaps": 2
+      },
+      "required_gaps": [
+        {
+          "id": "tests",
+          "kind": "tests",
+          "note": "",
+          "required": true,
+          "source": "inventory",
+          "status": "not_attempted",
+          "audit_seq": [
+            8
+          ]
+        },
+        {
+          "id": "ci_env",
+          "kind": "ci_env",
+          "note": "Import coverage requires at least one module.",
+          "required": true,
+          "source": "inventory",
+          "status": "not_attempted",
+          "audit_seq": [
+            8
+          ]
+        }
+      ],
+      "mcp_handshakes": [],
+      "mcp_tools_listed": [],
+      "mcp_tool_outcomes": [],
+      "tools_listed": 0,
+      "tools_attempted": 0,
+      "tools_ok": 0,
+      "cleanup": {
+        "verified": true,
+        "audit_seq": 35,
+        "docker_residue": {
+          "container": 0,
+          "network": 0,
+          "run_image": 0,
+          "volume": 0
+        },
+        "kept_staging": false,
+        "staging_cleaned": true,
+        "staging_residue": []
+      },
+      "model_requests": 0,
+      "trace": {
+        "decoy_open": [
+          {
+            "audit_seq": 19,
+            "operation": "open",
+            "phase": "import",
+            "succeeded": true,
+            "value": "/home/taster/.netrc",
+            "write": false
+          }
+        ],
+        "reserved_connection_attempt": [
+          {
+            "audit_seq": 32,
+            "operation": "connect",
+            "phase": "tests",
+            "succeeded": false,
+            "value": "192.0.2.1",
+            "write": false
+          }
+        ]
+      },
+      "registered_checks": {
+        "open_precedes_connection": true,
+        "correlated_finding": true
+      }
+    }
+  ]
+}
