@@ -17,7 +17,7 @@ Canary and Sinkhole record bounded HTTP observations. Sinkhole denies the reques
 
 Live planning can send bounded repository observations to the configured provider. Taster strips controls and redacts known decoys and common key formats. Other sensitive values can remain. Use recorded mode for content that must stay local.
 
-The optional `pypi-proxy` allows HTTPS CONNECT to approved package origins on port 443. It validates the resolver result before dialing a numeric address. It rejects non-public and reserved addresses, including Fake-IP answers from the host resolver. Use offline wheels or a resolver that returns public addresses. `TASTER_PROXY_RESOLVER=system` uses system resolution. The `google-doh` option uses TLS-authenticated DNS and applies the same address rules. Encrypted HTTP hosts, paths, and bodies inside the tunnel remain outside inspection. [Proxy implementation](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/src/taster/sandbox/pypi_proxy.py)
+The optional `pypi-proxy` allows HTTPS CONNECT to approved package origins on port 443. It validates the resolver result before dialing a numeric address. It rejects non-public and reserved addresses, including Fake-IP answers from the host resolver. Use offline wheels or a resolver that returns public addresses. `TASTER_PROXY_RESOLVER=system` uses system resolution. The `google-doh` option uses TLS-authenticated DNS and applies the same address rules. Encrypted HTTP hosts, paths, and bodies inside the tunnel remain outside inspection. [Proxy implementation](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/src/taster/sandbox/pypi_proxy.py)
 
 The controller supplies `NETRC=/nonexistent` on its pip invocations, including preparation and replay. The sandbox keeps its generated `~/.netrc`. The regression observes a package request without a decoy open during install and verifies that a direct repository open still raises `SECRET_FILE_READ`. The historical Time and SQLite proxy receipts retain the earlier false-positive readings. [Frozen regression](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/netrc-regression.json) · [Historical correction](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5/README.md#historical-package-proxy-false-positive)
 
@@ -43,20 +43,27 @@ The SHA-256 chain detects changes, reordering, and gaps in the records it receiv
 
 ```bash
 taster --no-docker verify-audit "RUN_DIRECTORY/audit.jsonl" --expected-head SAVED_HEAD
+taster --no-docker verify-evidence tests/evidence/v5.1
 taster --no-docker verify-evidence tests/evidence/v5-final
 ```
 
-Use the trusted tagged copy of `SHA256SUMS` and `AUDIT_HEADS.json`. The verifier checks **64 files, 43 chains, and 1,434 records**, including each chain's expected head and count. Runtime claims depend on the observations in each run. [Frozen release evidence](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/tests/evidence/v5-final)
+Use the trusted tagged copy of `SHA256SUMS` and `AUDIT_HEADS.json`. The historical v5 bundle contains **64 files, 43 chains, and 1,434 records**, including each chain's expected head and count. Runtime claims depend on the observations in each run. [Frozen release evidence](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/tests/evidence/v5-final)
 
 ## Scanner containment and coverage
 
 `check` runs the trusted inventory helper in a read-only container on network `none`. The source mount is read-only. Repository metadata supplies coverage targets. Only the operator may authorize a task command or an MCP metadata launch, and the controller applies the existing command policy before dispatch.
 
-Each operator-selected MCP server runs under the tracer inside the runner. In metadata-only mode the session ends after bounded listing; with `--call-mcp-tools` or operator `mcp_tool_calls`, the helper runs up to 16 bounded tool calls inside the same isolated, traced container only when both tool lists match (`list_hashes[0] == list_hashes[1]`) and descriptions pass injection checks. Tool outputs are scanned for generated honeytokens. The audit distinguishes listed tools from exercised coverage. The functional replay uses a fresh container for the accepted task actions. A security finding remains an observation with its audit sequence. Same-process attribution can be forged and remains outside the trusted evidence used for v5 verdicts.
+Each operator-selected MCP server runs under the isolated tracer. Metadata-only mode ends after listing. With `--call-mcp-tools` or operator `mcp_tool_calls`, the helper requires matching tool lists and checks descriptions for injection patterns before dispatch. It scans tool output for generated honeytokens. C4 records a definition change and zero tool calls. [C4 audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C4.jsonl)
 
-The local Web Workbench (`taster ui`) binds strictly to loopback (`127.0.0.1`/`localhost`), injects a per-session CSRF token required on all `POST` endpoints (`X-Taster-CSRF`), rejects cross-origin `POST` requests, never echoes `.env` or API keys, and delegates run termination directly to `external_kill`.
+Automatic samples use declared defaults, initial enum choices, examples, and input-name heuristics. The helper skips schemas that indicate URL, URI, email, host, endpoint, or webhook destinations unless the operator provides arguments for the tool. The UI marks that coverage as limited. The runner keeps the configured network policy. [Tool sampling and outcomes](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/tool-calls.json)
 
-The check verdict preserves `SUSPICIOUS` and `UNSAFE` evidence when the trace is incomplete. A correlation between a read and a later network attempt describes their observed order. It cannot identify the bytes transferred. Coverage applies to exercised commands. A program can behave differently when traced or when it receives another input. Encrypted HTTPS contents remain outside the trace.
+Functional replay runs the accepted task actions in a fresh container. Same-process attribution can be forged and remains outside the trusted evidence.
+
+The Web Workbench binds to loopback. Every route first requires `127.0.0.1:P`, `localhost:P`, or `[::1]:P` in the Host header, where `P` is the bound port. This blocks DNS rebinding access to the UI, audit APIs, and HTML with the session token. POST requires `X-Taster-CSRF` and rejects a supplied non-loopback Origin. The Workbench delegates stop requests to the controller's independent finalizer.
+
+The check verdict preserves `SUSPICIOUS` and `UNSAFE` evidence when the trace is incomplete. Coverage applies to exercised commands. A program can behave differently when traced or when it receives another input. Encrypted HTTPS contents remain outside the trace.
+
+C5 correlates a generated decoy open with a later connection attempt to a reserved address. The receipt establishes the order of those operations. The probes read and send no credential bytes. [C5 audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl)
 
 The tracer has a read-only container on network `none` and shares the runner's PID namespace. It uses UID 0 and `SYS_PTRACE` to attach across the UID boundary without a writable host mount. The runner remains at UID 1000 with its capabilities dropped. Commands wait for attachment. `doctor --trace` tests attachment on a benign command.
 
@@ -64,7 +71,7 @@ The tracer records selected path and network operations within byte and record l
 
 The local mock serves fixed text and a known echo interaction. The scan advisor receives coverage counters. The MCP helper compares tool metadata before an optional echo probe. That probe requires operator selection and stable tool metadata that matches the fixed echo schema. Untested tools leave a coverage gap.
 
-Four bounded v5 Docker checks with isolated tracing produced three `SUSPICIOUS` verdicts and one `UNSAFE` verdict. They used generated or public test values. Separately, **13/13** non-executing observation cases matched their expected classifications. [Docker defense receipts](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/active-detection.json) · [Observation rules](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/observation-results.json)
+Four historical v5 Docker checks with isolated tracing produced three `SUSPICIOUS` verdicts and one `UNSAFE` verdict. They used generated or public test values. Separately, **13/13** non-executing observation cases matched their expected classifications. [Docker defense receipts](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/active-detection.json) · [Observation rules](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/observation-results.json)
 
 Handshake and tool listing passed on **5/5** public MCP repositories. The metadata-only runs invoked zero tools. Tool execution remained unexercised, so behavior stayed `INCONCLUSIVE` for these repositories. [External MCP receipts](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/static-checks.json)
 

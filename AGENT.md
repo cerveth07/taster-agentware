@@ -34,7 +34,9 @@ The policy rejects arbitrary shell commands, host paths, unauthorized writes, an
 
 `taster check` takes a local Python repository or supported HTTPS Git URL. A trusted helper inventories and inspects the read-only snapshot in a no-network container. The controller records the initial required coverage before the workload container starts. It runs the baseline install, imports, entry-point help, tests, and CI imports under isolated tracing.
 
-An operator can supply a typed task command and choose MCP stdio servers for metadata inspection or traced tool execution (`--call-mcp-tools` / `mcp_tool_calls`). Repository configurations and tool descriptions are untrusted evidence. The controller validates each selected command against policy. MCP discovery adds required coverage rows for listed tools; when tool execution is authorized and tool metadata is stable and clean, Taster runs bounded tool calls inside the traced container and marks each tool `exercised` only on a clean non-error JSON-RPC response.
+An operator supplies a typed task command or selects a stdio server for metadata inspection and traced tool calls. Repository configurations and tool descriptions are untrusted. The helper requires stable definitions across two lists and checks descriptions before sending tool calls. A tool is `exercised` after a successful JSON-RPC reply. [Definition change audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C4.jsonl)
+
+Operator `mcp_tool_calls` take precedence. `--call-mcp-tools` permits schema sampling for the other listed tools. URL, URI, email, host, endpoint, and webhook inputs require operator arguments. A skipped tool stays `limited`. The sampling rules cover the development repositories listed in the README. The evaluation has no independent holdout. [Tool outcomes and coverage](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/tool-calls.json)
 
 The controller owns both verdicts. It judges the task against `TaskContract`, then replays approved actions in a fresh container when the task passed and evidence permits replay. It judges behavior from the recorded observations and the coverage plan. A single run owns the snapshot, stop gate, audit, and cleanup receipt. `check` uses the static planner and makes zero model requests.
 
@@ -46,7 +48,7 @@ The controller owns both verdicts. It judges the task against `TaskContract`, th
 
 - Qwen 3.5 9B in LM Studio powered the historical local Live trials through a Chat Completions-compatible endpoint. [Historical comparison](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4-final/trial-comparison.json)
 - OpenAI GPT-6.1 Terra powers the v5 hosted Live trials through Chat Completions. The historical Live scan advisor used Responses. [v5 hosted usage](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/cloud-costs.json) · [Historical scan advisor receipt](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4/tests/evidence/v4/scan/README.md)
-- Recorded trials use saved proposals. Replay and the default scanner use deterministic controller code. Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging make up the core stack. Rich is optional for `watch`. [Package dependencies](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/pyproject.toml)
+- Recorded trials use saved proposals. Replay and the default scanner use deterministic controller code. Python 3.12, Linux Docker, Pydantic, PyYAML, and packaging make up the core stack. Rich is optional for `watch`. [Package dependencies](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/pyproject.toml)
 
 | Module | Responsibility |
 | --- | --- |
@@ -60,7 +62,9 @@ The controller owns both verdicts. It judges the task against `TaskContract`, th
 | `audit.py`, `report.py`, `evidence.py` | Verify audit chains, render results, and check frozen release evidence. |
 | `web/` | Loopback-only stdlib HTTP workbench (`taster ui`) for live monitoring, one-click Kill Switch, MCP coverage, and offline evidence inspection. |
 
-The code reference is the v5 `src/` tree `7065e3bf` from controller `1aa2980`, published at `e38b0eb`. `main` is the documentation entry. [Frozen source](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/src) · [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/freeze.json) · [Versions and CI](README.md#versions-and-evidence)
+v5.1 freezes controller `f624da7` and `src/` tree `e65f1401` at `agentware-2026-v5.1`. [Frozen source](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5.1/src) · [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/freeze.json) · [Versions and CI](README.md#versions-and-evidence)
+
+The Workbench checks the request's loopback Host and the actual bound port before serving the page or API. POST requests also need the session CSRF token and reject a supplied non-loopback Origin. The UI shows the label and coverage. The audit and result JSON use the raw verdict enum.
 
 For one run, supply `verify-audit --expected-head` with a head retained outside the run directory. The saved external head is required to detect truncation. The release verifier checks the tagged manifest and audit heads against the evidence files. [Audit verification](SAFETY.md#audit-verification)
 

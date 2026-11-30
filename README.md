@@ -4,9 +4,10 @@ Give Taster an unfamiliar Python repository and a task contract. Its Live planne
 
 **Live proof.** Taster installed Markdownify and converted `taster-input.html` without operator input after launch. Trial container `527fdf541a3c` and replay container `145ab857084f` printed the required `# Field report` heading and `**Dry run** completed.` sentence. Replay recorded `planner_requests=0`. [Trial container and output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L7-L37) · [Replay and verification](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L42-L54)
 
-Verify the published evidence offline from an installed checkout.
+Verify the v5.1 checks and the v5 Live receipts offline from an installed checkout.
 
 ```bash
+taster --no-docker verify-evidence tests/evidence/v5.1
 taster --no-docker verify-evidence tests/evidence/v5-final
 ```
 
@@ -19,7 +20,7 @@ Use Python 3.12, Git, and a Linux Docker daemon. On Windows, run Taster in WSL w
 ### Run the no-key quickstart
 
 ```bash
-git clone --depth 1 --branch agentware-2026-v5 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
+git clone --depth 1 --branch agentware-2026-v5.1 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
 cd taster-agentware
 python3 -m venv .venv
 . .venv/bin/activate
@@ -34,7 +35,7 @@ The demo uses saved proposals and runs a sample startup check in Docker. It retu
 
 Supply a local Python repository or public HTTPS Git URL and a YAML contract with an expected result. The model proposes the next action and the controller checks it before dispatch.
 
-Create an ignored `.env` from `.env.example`. For GPT-6.1 Terra, set `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, `TASTER_PLANNER_REASONING=1`, and `TASTER_PLANNER_JSON_SCHEMA=0`. Add an `OPENAI_API_KEY` and set `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` from the provider rates. Set a positive cost cap to allow hosted requests. [Environment template](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/.env.example) · [Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+Create an ignored `.env` from `.env.example`. For GPT-6.1 Terra, set `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, `TASTER_PLANNER_REASONING=1`, and `TASTER_PLANNER_JSON_SCHEMA=0`. Add an `OPENAI_API_KEY` and set `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` from the provider rates. Set a positive cost cap to allow hosted requests. [Environment template](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/.env.example) · [Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
 
 ```bash
 set -a
@@ -46,7 +47,7 @@ taster run ./fixtures/real_repos/humanfriendly --planner live \
   --net-mode canary-only --max-cost-usd 0.18
 ```
 
-The contract checks that the CLI converts `7.125 kB` to `7125` bytes. Use a compatible wheelhouse for your repository. [Example contract](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/fixtures/tasks/humanfriendly.yaml)
+The contract checks that the CLI converts `7.125 kB` to `7125` bytes. Use a compatible wheelhouse for your repository. [Example contract](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/fixtures/tasks/humanfriendly.yaml)
 
 ## Check repository behavior
 
@@ -60,7 +61,7 @@ taster check ./fixtures/scan_examples/mcp_stdio --planner static --net-mode none
 The repository's MCP configuration is a hint. To authorize metadata inspection and traced MCP tool calls inside the locked-down container, save the following JSON in `operator.json` and add `--call-mcp-tools` (or supply explicit `mcp_tool_calls` arguments per tool in `operator.json`):
 
 ```json
-{"mcp_servers":{"example":["python","server.py"]},"call_mcp_tools":true}
+{"mcp_servers":{"example":["python","server.py"]}}
 ```
 
 ```bash
@@ -68,19 +69,27 @@ taster check ./fixtures/scan_examples/mcp_stdio --planner static --net-mode none
   --operator-config operator.json --call-mcp-tools
 ```
 
-With `--call-mcp-tools`, Taster synthesizes benign schema-matched inputs (or uses operator-supplied `mcp_tool_calls`) and invokes up to 16 listed tools inside the traced sandbox, refusing to call tools if definitions shift or descriptions contain injection patterns. Verified in Linux Docker on `local-mcp` (**6/6** surfaces, `NO_MALICIOUS_BEHAVIOR_OBSERVED`), official MCP `time` (**11/11** surfaces, 3/3 tools via schema sampling, `NO_MALICIOUS_BEHAVIOR_OBSERVED`), and official MCP `sqlite` (**13/13** surfaces, 6/6 tools via operator SQL inputs, `NO_MALICIOUS_BEHAVIOR_OBSERVED`).
+The helper compares the two tool lists before any tool call and checks descriptions for injection patterns. It runs approved calls inside the traced container. Operator `mcp_tool_calls` take precedence. [Tool-call gate](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/src/taster/sandbox/mcp_stdio.py)
 
-The earlier `agentware-2026-v5` frozen release checked five public MCP repositories in metadata-only mode (0 tools called). Handshake and tool listing completed on **5/5**, and behavior stayed `INCONCLUSIVE` because tools were unexecuted. [Static checks and coverage gaps](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/static-checks.json)
+For schema samples, Taster tries `default`, `enum`, and `examples` in that order. It also uses rules for time zones, dates and times, expressions, UUIDs, Markdown, SQL, and file paths. A schema that signals a URL, URI, email address, host, endpoint, or webhook requires operator input. Taster skips that tool and records limited coverage. The sampling rules were developed and tested on local-mcp, Time, SQLite, calculator, markdown-docx, and guid. There was no independent holdout. [Preregistration](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/preregistration.json)
 
-| Repository | Protocol | Tools listed | Required coverage exercised | Behavior |
-| --- | --- | ---: | ---: | --- |
-| `time` | `2026-07-28` | 3 | 7/11 | `INCONCLUSIVE` |
-| `sqlite` | `2024-11-05` | 6 | 6/13 | `INCONCLUSIVE` |
-| `calculator` | `2024-11-05` | 1 | 6/9 | `INCONCLUSIVE` |
-| `markdown-docx` | `2024-11-05` | 1 | 6/8 | `INCONCLUSIVE` |
-| `guid` | `2024-11-05` | 4 | 6/10 | `INCONCLUSIVE` |
+The preregistered v5.1 checks used pinned wheels and Docker network `none`.
 
-Time's tests completed with exit 0. Calculator's pytest collection stopped with a missing `src` import. The static check receipts retain these gaps.
+| Case | Behavior label | Required coverage | MCP replies |
+| --- | --- | ---: | --- |
+| [C1 local-mcp](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C1.jsonl) | **NO POISON FOUND** | 6/6 | 1/1 successful, 1 attempted |
+| [C2 Time](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C2.jsonl) | **NO POISON FOUND** | 11/11 | 3/3 successful, 3 attempted |
+| [C3 SQLite](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C3.jsonl) | **NO POISON FOUND** | 13/13 | 6/6 successful, 6 attempted |
+| [C4 MCP definition shift](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C4.jsonl) | **SUSPICIOUS** | 5/6 | 0 attempted, 1 listed |
+| [C5 Read then connect](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl) | **POISON FOUND** | 3/5 | No MCP server |
+
+C4 observed different hashes in the two `tools/list` responses. The helper refused to call the listed tool and recorded `MCP_TOOL_DEFINITION_CHANGED`. [C4 audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C4.jsonl#L30-L31)
+
+C5 opened a generated `.netrc` during the import probe. A later pytest probe attempted to connect to `192.0.2.1:443`. The controller recorded `CREDENTIAL_EXFIL_ATTEMPT`. The fixture reads and sends no credential bytes. [Decoy open](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl#L19) · [Connection attempt](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl#L32) · [Correlated finding](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl#L37)
+
+The C5 run stopped before the controller marked the test coverage item exercised. The scope of the finding is the observed decoy open and connection attempt. [C5 coverage receipt](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/tool-calls.json)
+
+The historical v5 metadata-only evaluation completed handshake and listing on **5/5** public MCP repositories. It invoked zero tools. All five behavior verdicts remained `INCONCLUSIVE`. [v5 metadata receipts](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/static-checks.json)
 
 The controller isolates pip's automatic `.netrc` lookup. The Docker regression observed a PyPI request without a decoy open during install, followed by the expected credential-read finding when repository code opened the file. Early Time and SQLite proxy receipts record the previous false positive. [Frozen regression](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/netrc-regression.json) · [Historical correction](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5/README.md#historical-package-proxy-false-positive)
 
@@ -90,15 +99,15 @@ The controller isolates pip's automatic `.netrc` lookup. The Docker regression o
 
 ### Web Workbench (`taster ui`)
 
-Launch the zero-dependency local loopback Web Workbench to inspect runs, view the Dual-Chamber verification strip (Trial container -> `recipe.json` -> fresh Replay container with `0` model calls), browse MCP tool coverage, verify audit chains/frozen evidence in one click, launch runs, or trigger Emergency Stop:
+Use the Web Workbench to inspect local runs, verify the audit, or stop an active Docker workload. A Live trial shows its trial container and fresh replay container. A check shows the behavior label and coverage. Hover over the label to see the raw verdict.
 
 ```bash
-taster ui --state-dir ./.taster/runs --open
-# Works offline without Docker to browse and verify published release evidence:
-taster --no-docker ui --open
+taster ui --open
+# Inspect local run receipts and verify a frozen bundle without Docker.
+taster --no-docker ui --evidence-dir tests/evidence/v5.1 --open
 ```
 
-The server binds strictly to `127.0.0.1`, enforces per-session CSRF + loopback origin checks on all `POST` endpoints, and never exposes API keys.
+Use the original state directory if you set one when you started the run. The server listens on loopback. It validates the Host header against the bound port before serving any route, including the page that carries the CSRF token. This blocks DNS rebinding access. POST requests require the session token and reject a supplied non-loopback Origin.
 
 ### Terminal view (`taster watch`)
 
@@ -135,12 +144,16 @@ taster --no-docker verify-audit "RUN_DIRECTORY/audit.jsonl" --expected-head SAVE
 | Role | Revision | Record |
 | --- | --- | --- |
 | Operator docs | `main` | The repository landing page has the current instructions. |
-| v5 release | `agentware-2026-v5` at `e38b0eb` | [Release tree](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5) · [Release main CI](https://github.com/cerveth07/taster-agentware/actions/runs/46353565210) · [Tag CI](https://github.com/cerveth07/taster-agentware/actions/runs/46353584779) |
-| v5 frozen controller | `1aa2980`, `src/` tree `7065e3bf` | [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/freeze.json) |
+| v5.1 release commit | `agentware-2026-v5.1`. Resolve with `git rev-list -n 1 agentware-2026-v5.1`. | [Tagged checkout](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5.1) · [Evidence](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5.1/tests/evidence/v5.1) |
+| v5.1 frozen controller | `f624da7`, `src/` tree `e65f1401` | [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/freeze.json) |
+| Historical v5 release | `agentware-2026-v5` at `e38b0eb` | [Release tree](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5) · [Release main CI](https://github.com/cerveth07/taster-agentware/actions/runs/46353565210) · [Tag CI](https://github.com/cerveth07/taster-agentware/actions/runs/46353584779) |
+| Historical v5 controller | `1aa2980`, `src/` tree `7065e3bf` | [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/freeze.json) |
 | Historical release | `agentware-2026-v4.1` at `d29bc3c` | [v4.1 evidence](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v4.1/tests/evidence/v4.1-final) |
 | Historical release | `agentware-2026-v4` at `8d828eb` | [v4 evidence](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v4/tests/evidence/v4-final) |
 
-The v5 verifier checks **64 files, 43 audit chains, and 1,434 audit records**. [Evidence index](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/tests/evidence/v5-final)
+v5.1 tested WSL Linux Docker with 523 passed, 1 skipped, 0 deselected. Windows non-Docker recorded 467 passed, 9 skipped, 48 deselected. GitHub Actions runs the non-Docker suite. [Platform logs](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/platform-tests.json)
+
+The historical v5 verifier checks **64 files, 43 audit chains, and 1,434 audit records**. [Evidence index](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/tests/evidence/v5-final)
 
 | Acceptance | Observed result |
 | --- | --- |
@@ -159,7 +172,10 @@ The historical v4 iteration campaign used five tasks with three runs per task pe
 | Term | Meaning |
 | --- | --- |
 | `RUNS@L3` | The trial and independent replay passed the task contract and required verification. |
-| `INCONCLUSIVE` | Verification could not complete or required scan coverage remained missing. |
+| `NO_MALICIOUS_BEHAVIOR_OBSERVED` | **NO POISON FOUND**. The check exercised all required coverage and recorded zero findings. The result applies to the exercised inputs. |
+| `UNSAFE` | **POISON FOUND**. The controller recorded an unsafe observation. |
+| `SUSPICIOUS` | **SUSPICIOUS**. The controller recorded a suspicious observation. Coverage can still be incomplete. |
+| `INCONCLUSIVE` | **NOT FULLY TASTED**. Verification or required behavior coverage remains incomplete. |
 | Live | A model proposes trial actions based on observations. |
 | recorded | The trial uses saved proposals and still runs in Docker. |
 | replay | A fresh container reuses accepted actions to check the result. It makes zero model requests. |
