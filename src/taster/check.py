@@ -261,12 +261,13 @@ class Checker(Scanner):
             status = "limited" if payload["limited"] else "exercised"
             self.mark_surface(key, status, f"Protocol {payload['version']}; {payload['tool_count']} tools listed.")
             tools = []
+            public_server = self.surfaces[key]["id"].split(":", 1)[1]
             for index, name in enumerate(payload["names"][:32], 1):
                 safe_name = sanitize(name, self.tokens, limit=80)
                 suffix = safe_name if ENTRYPOINT_NAME.fullmatch(safe_name) else f"tool-{index}"
-                identifier = f"mcp_tool:{server}/{suffix}"
+                identifier = f"mcp_tool:{public_server}/{suffix}"
                 if identifier in self.surfaces:
-                    identifier = f"mcp_tool:{server}/listed-{index}"
+                    identifier = f"mcp_tool:{public_server}/listed-{index}"
                 item = {
                     "id": identifier, "kind": "mcp_tool", "required": True, "source": "inventory",
                     "status": "not_attempted", "note": "The operator authorized metadata inspection.",

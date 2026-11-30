@@ -29,12 +29,21 @@ def _finalized(root):
             yield control
 
 
-def collect(root: Path, *, dry_run: bool, keep_runs: int | None = None, prune_images=False):
+def _build_cache(docker, *, dry_run):
+    if dry_run:
+        return {"pruned": False}
+    return {"pruned": True, "summary": docker.checked("builder", "prune", "--force", timeout=120)}
+
+
+def collect(root: Path, *, dry_run: bool, keep_runs: int | None = None, prune_images=False, prune_build_cache=False):
     if keep_runs is not None and keep_runs < 0:
         raise ValueError("keep-runs must be nonnegative")
     root = root.absolute()
+    report = {"dry_run": dry_run, "runs": [], "remove_evidence": [], "remove_images": []}
     if not root.exists():
-        return {"dry_run": dry_run, "runs": [], "remove_evidence": [], "remove_images": []}
+        if prune_build_cache:
+            report["build_cache"] = _build_cache(None if dry_run else Docker(), dry_run=dry_run)
+        return report
     if not _real_directory(root):
         raise ValueError("gc requires a real Taster state directory")
     boundary = root.resolve(strict=True)
@@ -45,7 +54,6 @@ def collect(root: Path, *, dry_run: bool, keep_runs: int | None = None, prune_im
     )
     older = set(control.run_id for control in runs[keep_runs:]) if keep_runs is not None else set()
     docker = Docker()
-    report = {"dry_run": dry_run, "runs": [], "remove_evidence": [], "remove_images": []}
     for control in runs:
         entry = {"run_id": control.run_id, "resources": None}
         report["runs"].append(entry)
@@ -77,4 +85,6 @@ def collect(root: Path, *, dry_run: bool, keep_runs: int | None = None, prune_im
                 report["remove_images"].append(name)
                 if not dry_run:
                     docker.checked("image", "rm", "--no-prune", name)
+    if prune_build_cache:
+        report["build_cache"] = _build_cache(docker, dry_run=dry_run)
     return report

@@ -34,3 +34,20 @@ def test_gc_retains_active_runs_and_dry_run_retains_evidence(tmp_path, monkeypat
 def test_gc_disallows_negative_retention(tmp_path):
     with pytest.raises(ValueError, match="nonnegative"):
         gc.collect(tmp_path, dry_run=True, keep_runs=-1)
+
+
+def test_build_cache_cleanup_is_explicit_and_dry_run_never_prunes(tmp_path, monkeypatch):
+    calls = []
+
+    class Docker:
+        def checked(self, *args, **kwargs):
+            calls.append((args, kwargs))
+            return "reclaimed"
+
+    monkeypatch.setattr(gc, "Docker", Docker)
+    assert "build_cache" not in gc.collect(tmp_path, dry_run=False)
+    assert gc.collect(tmp_path, dry_run=True, prune_build_cache=True)["build_cache"] == {"pruned": False}
+    assert calls == []
+    result = gc.collect(tmp_path, dry_run=False, prune_build_cache=True)
+    assert result["build_cache"] == {"pruned": True, "summary": "reclaimed"}
+    assert calls == [(("builder", "prune", "--force"), {"timeout": 120})]

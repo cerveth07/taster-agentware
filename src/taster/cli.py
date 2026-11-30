@@ -407,7 +407,7 @@ def _gc(args: argparse.Namespace) -> int:
 
     result = collect(
         args.state_dir, dry_run=args.dry_run, keep_runs=args.keep_runs,
-        prune_images=args.prune_images,
+        prune_images=args.prune_images, prune_build_cache=args.prune_build_cache,
     )
     print(json.dumps(result, indent=2))
     return int(any("error" in item for item in result["runs"]))
@@ -572,6 +572,8 @@ def _parser() -> argparse.ArgumentParser:
     gc.add_argument("--state-dir", type=Path, default=state_directory())
     gc.add_argument("--keep-runs", type=int)
     gc.add_argument("--prune-images", action="store_true")
+    gc.add_argument("--prune-build-cache", action="store_true",
+                    help="Prune unused Docker build cache, including cache for other projects")
     gc.add_argument("--dry-run", action="store_true")
     gc.set_defaults(handler=_gc)
     matrix = commands.add_parser(
