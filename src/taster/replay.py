@@ -29,6 +29,8 @@ from .sandbox.docker_runner import CommandResult, DockerError, Sandbox
 SYSTEM_PYTHON = "/usr/local/bin/python"
 PYTHON = "/work/venv/bin/python"
 PIP = (
+    "/usr/bin/env",
+    "NETRC=/nonexistent",
     PYTHON,
     "-IB",
     "-m",
