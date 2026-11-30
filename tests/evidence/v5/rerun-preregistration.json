@@ -1,9 +1,9 @@
 {
-  "controller_commit": "edc0d662d8c768f3c30b6a4df3420ab009253de5",
+  "controller_commit": "a4fe14b5641faca7887538a65704bf142e99339f",
   "retries_campaign": "64ade4b1e98b4e5ddb1030579dcf4e1a2ecfa9f0",
   "planner": "static",
   "attempts_per_subject": 1,
-  "scope": "Separate reruns after the blocked package route correction. Inspect metadata, install, imports, and tests. Tool execution remains a coverage gap.",
+  "scope": "Separate reruns after the blocked package route correction and receipt review. Inspect metadata, install, imports, and tests. Tool execution remains a coverage gap.",
   "wheel_sources": "Locally retained v4 wheelhouses and the pinned Time test package versions from the vendored uv.lock.",
   "wheelsets": {
     "offline-time-wheels": [
