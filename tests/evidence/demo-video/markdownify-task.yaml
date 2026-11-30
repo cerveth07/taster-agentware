@@ -1,0 +1,11 @@
+task:
+  description: Convert taster-input.html to Markdown using the installed project CLI.
+    Use ATX headings and write the rendered text to stdout.
+  input_path: taster-input.html
+  expected:
+    exit_code: 0
+    stdout_contains: |-
+      # Field report
+
+      **Dry run** completed.
+  timeout_seconds: 45

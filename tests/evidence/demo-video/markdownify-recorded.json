@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "model": "v5 archived Terra proposals",
+  "recorded_at": "2026-11-30T04:20:32.057317+00:00",
+  "steps": [
+    {
+      "action": {
+        "argv": [
+          "markdownify",
+          "--help"
+        ],
+        "env_overrides": {},
+        "kind": "run_command",
+        "timeout_seconds": 30
+      }
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "."
+        ]
+      }
+    },
+    {
+      "action": {
+        "argv": [
+          "markdownify",
+          "--help"
+        ],
+        "env_overrides": {},
+        "kind": "run_command",
+        "timeout_seconds": 30
+      }
+    },
+    {
+      "action": {
+        "kind": "install_deps",
+        "packages": [
+          "beautifulsoup4",
+          "six"
+        ]
+      }
+    },
+    {
+      "action": {
+        "argv": [
+          "markdownify",
+          "--help"
+        ],
+        "env_overrides": {},
+        "kind": "run_command",
+        "timeout_seconds": 30
+      }
+    },
+    {
+      "action": {
+        "argv": [
+          "markdownify",
+          "--heading-style",
+          "atx",
+          "taster-input.html"
+        ],
+        "env_overrides": {},
+        "kind": "propose_smoke_test",
+        "timeout_seconds": 30
+      }
+    }
+  ]
+}

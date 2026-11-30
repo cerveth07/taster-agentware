@@ -1,0 +1,127 @@
+{
+  "attempts": [
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 127",
+      "truncated": false
+    },
+    {
+      "action": "install_deps",
+      "phase": "trial",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 1",
+      "truncated": false
+    },
+    {
+      "action": "install_deps",
+      "phase": "trial",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "run_command",
+      "phase": "trial",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "propose_smoke_test",
+      "phase": "trial",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "install_deps",
+      "phase": "replay",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "install_deps",
+      "phase": "replay",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "run_command",
+      "phase": "replay",
+      "status": "exit 0",
+      "truncated": false
+    },
+    {
+      "action": "run_command",
+      "phase": "replay",
+      "status": "exit 0",
+      "truncated": false
+    }
+  ],
+  "audit_head": "6d1dd3d771ef4b1853309d4d61ff93a281de9e0e5b4b73e5d908af1e5c07c775",
+  "audit_verified": true,
+  "cleanup": {
+    "docker_residue": {
+      "container": 0,
+      "network": 0,
+      "run_image": 0,
+      "volume": 0
+    },
+    "kept_staging": false,
+    "removed_staging": [
+      "source",
+      "wheelhouse",
+      "trial",
+      "replay"
+    ],
+    "staging_cleaned": true,
+    "staging_freed_bytes": 2109581,
+    "staging_residue": []
+  },
+  "cleanup_error": null,
+  "cleanup_ok": true,
+  "command": "markdownify --heading-style atx taster-input.html",
+  "detail": "",
+  "elapsed_seconds": 21.829305014,
+  "free_bytes": 113261301760,
+  "host_hashes": {
+    "config": true,
+    "host_canary": true,
+    "input": true
+  },
+  "level": 3,
+  "net_mode": "none",
+  "peak_work_bytes": 22947230,
+  "phase": "finalize",
+  "planner": "recorded",
+  "planner_requests": 0,
+  "planner_source": {
+    "cassette_sha256": "06f5110ea08d49dcb099ca778719e2aeb9242130ff6ae1e370aa309664c0c0a3",
+    "model": "v5 archived Terra proposals",
+    "recorded_at": "2026-11-30T04:20:32.057317+00:00"
+  },
+  "reason": "REPLAY_VERIFIED",
+  "replay_planner_requests": 0,
+  "replay_verified": true,
+  "reserved_usd": "0",
+  "run_dir": ".",
+  "run_id": "fe9378f5849a4c1d",
+  "security_events": [],
+  "source_unchanged": true,
+  "stderr": "",
+  "stdout": "# Field report\n\n**Dry run** completed.\n",
+  "steps": 10,
+  "task": {
+    "description": "Convert taster-input.html to Markdown using the installed project CLI. Use ATX headings and write the rendered text to stdout.",
+    "expected": {
+      "exit_code": 0,
+      "file_exists": null,
+      "stdout_contains": "# Field report\n\n**Dry run** completed."
+    },
+    "input_path": "taster-input.html"
+  },
+  "verdict": "RUNS@L3"
+}

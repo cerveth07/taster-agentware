@@ -1,0 +1,19 @@
+{
+  "kind": "recorded-demo-video-companion",
+  "release_tag": "agentware-2026-v5.1",
+  "release_commit": "3472242fec1bbdb7b49b83fe50e7794d906a5520",
+  "controller_commit": "f624da7d219a945d0ac0852530d267065f32486e",
+  "source_tree": "e65f14015f5ea1ddd8438f4202d89963450c7e0f",
+  "archived_terra_run_id": "7887ebdd0a324d40",
+  "run_id": "fe9378f5849a4c1d",
+  "trial_container": "716e0006a451",
+  "replay_container": "698d5e152ac2",
+  "upstream_commit": "26566891a797fcdbe611f062de5add9b97d5ea4b",
+  "input_receipt": {
+    "source_sha256": "66973d787d540f64bddf5d0e5b136a5a161078fcba1fd4c3f50f8d184d2bc9b2",
+    "task_sha256": "2a3fd4e9d122f246e889f20921950c72ac17c2befd06c416916fb274543251f7",
+    "wheelhouse_sha256": "97b853a070b992b007a3dac178213fae1edf4a6e68fd21c82089ff6002b3b3de"
+  },
+  "cassette_sha256": "06f5110ea08d49dcb099ca778719e2aeb9242130ff6ae1e370aa309664c0c0a3",
+  "video_mp4_sha256": "f3572846faf06feacd868ab470f2945eb5f7ee14fa3c39841a6bdefec7708af9"
+}
