@@ -50,6 +50,7 @@ All three returned `NOT_REQUESTED` for the functional verdict and `INCONCLUSIVE`
 - The `ad23a2c` baseline passed 463 tests in WSL2 with Linux Docker 29.10.1. The Windows junction test was skipped there. Windows passed 413 non-Docker tests, skipped 9, and deselected 42 Docker tests. [Baseline](baseline.json)
 - The first v5 controller passed 500 tests with one Windows-only skip in Linux Docker. [First v5 Docker log](v5-docker-first.log)
 - The reviewed controller passed 449 Windows non-Docker tests, skipped 9, and deselected 46 Docker tests. [Reviewed controller](freeze.json) · [Windows log](v5-windows.log)
+- The reviewed controller passed 503 tests in the full Linux Docker suite. The only skip was the Windows junction test. [Reviewed Docker log](v5-docker-reviewed.log)
 
 ## Coverage and limitations
 
