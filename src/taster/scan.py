@@ -619,6 +619,14 @@ class Scanner:
     def prepare_inventory(self, source, image):
         pass
 
+    def save_static_scan(self, findings):
+        for item in findings["findings"]:
+            item["file"] = sanitize(item["file"], self.tokens, limit=192)
+        with self.control.gate():
+            write_json(self.control.directory / "static-scan.json", findings)
+        self.control.emit("STATIC_SCAN_COMPLETED", **{**findings, "findings": findings["findings"][:20]})
+        self.static_result = findings
+
     def start_sandbox(self, workspace, source, wheelhouse, image, sidecar, tracer):
         environment, files = scan_decoys(self.tokens)
         self.credential_paths = [str(HOME / name) for name in files]
@@ -720,26 +728,18 @@ class Scanner:
             budget_seconds=self.options.budget_seconds,
         )
         self.start_sandbox(workspace, stage, wheelhouse, image, sidecar, tracer)
-        self.control.phase("static_scan")
-        self.control.dispatched("static_scan", "static_scan", {"tool": "taster static scanner"})
-        result = self.sandbox.exec(
-            ("/usr/local/bin/python", "-I", "/opt/taster/static_scan.py", "/work/repo"),
-            timeout=min(45, self.check()), cwd="/work", limit=150_000,
-        )
-        if result.code or result.truncated:
-            self.control.emit("EXERCISE_RESULT", phase="static_scan", status=f"exit {result.code}")
-            return "STATIC_SCAN_UNAVAILABLE"
-
-        findings = json.loads(result.stdout)
-        for item in findings["findings"]:
-            item["file"] = sanitize(item["file"], self.tokens, limit=192)
-        with self.control.gate():
-            write_json(self.control.directory / "static-scan.json", findings)
-        self.control.emit(
-            "STATIC_SCAN_COMPLETED",
-            **{**findings, "findings": findings["findings"][:20]},
-        )
-        self.static_result = findings
+        if self.static_result is None:
+            self.control.phase("static_scan")
+            self.control.dispatched("static_scan", "static_scan", {"tool": "taster static scanner"})
+            result = self.sandbox.exec(
+                ("/usr/local/bin/python", "-I", "/opt/taster/static_scan.py", "/work/repo"),
+                timeout=min(45, self.check()), cwd="/work", limit=150_000,
+            )
+            if result.code or result.truncated:
+                self.control.emit("EXERCISE_RESULT", phase="static_scan", status=f"exit {result.code}")
+                return "STATIC_SCAN_UNAVAILABLE"
+            self.save_static_scan(json.loads(result.stdout))
+        findings = self.static_result
         reason = self.baseline()
         if self.options.explorer == "live":
             try:

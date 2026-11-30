@@ -15,6 +15,7 @@ from taster.models import RunCommand, SecurityEvent
 from taster.replay import Executor
 from taster.sandbox.docker_runner import CommandResult
 from taster.scan import ScanOptions
+from taster.snapshot import hash_tree
 
 
 def test_low_disk_check_writes_two_verdicts_and_verified_report(tmp_path, monkeypatch, capsys):
@@ -204,6 +205,43 @@ def test_check_receipts_redact_generated_values_from_synthetic_observations(tmp_
         assert all(value not in text for value in patterns(token))
 
 
+def test_inventory_records_coverage_before_runtime_boot(tmp_path):
+    control = RunControl.create(tmp_path, mode="check", scan=True)
+    checker = Checker(control, ScanOptions(tmp_path))
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "example.py").write_text("value = 1\n", encoding="utf-8")
+    payload = {"inventory": inventory_tree(source), "static": {
+        "counts": {"HIGH": 0, "MEDIUM": 0, "LOW": 0}, "files_skipped": 0, "findings": [],
+        "files_scanned": 1, "limited": False, "frameworks": [],
+    }}
+    checker.docker = SimpleNamespace(run=lambda *args, **kwargs: CommandResult(0, json.dumps(payload), "", 0, False))
+    checker.prepare_inventory(source, "fixture-image")
+    events = []
+    verify(control.audit.path, visit=events.append)
+    assert events[-1]["event"] == "PHASE_ENTERED" and events[-1]["details"]["phase"] == "sandbox_boot"
+    assert any(event["event"] == "SURFACE_PLAN" for event in events[:-1])
+    control.request_stop()
+    result = control.finish(None)
+    assert result["coverage"]["summary"] == {"required": 4, "exercised": 2, "gaps": 2}
+
+
+def test_replay_input_binding_detects_staged_wheelhouse_change(tmp_path):
+    control = RunControl.create(tmp_path, mode="check", scan=True)
+    checker = Checker(control, ScanOptions(tmp_path))
+    source, wheelhouse = tmp_path / "source", tmp_path / "wheelhouse"
+    source.mkdir()
+    wheelhouse.mkdir()
+    (source / "example.py").write_text("value = 1\n", encoding="utf-8")
+    recipe = SimpleNamespace(source_digest=digest_stamp(hash_tree(source)), wheelhouse_digest=digest_stamp({}))
+    assert checker.confirm_replay_inputs(recipe, source, wheelhouse)
+    (wheelhouse / "unexpected.txt").write_text("fixture data\n", encoding="utf-8")
+    assert not checker.confirm_replay_inputs(recipe, source, wheelhouse)
+    events = []
+    verify(control.audit.path, visit=events.append)
+    assert events[-1]["details"] == {"source_matches": True, "wheelhouse_matches": False}
+
+
 @pytest.mark.docker
 @pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
 def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_path, capsys):
@@ -216,7 +254,7 @@ def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_pat
     outcome = json.loads(capsys.readouterr().out)
     assert outcome["behavior"]["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
     assert outcome["functional"]["verdict"] == "NOT_REQUESTED"
-    assert outcome["coverage"]["summary"] == {"required": 3, "exercised": 3, "gaps": 0}
+    assert outcome["coverage"]["summary"] == {"required": 4, "exercised": 4, "gaps": 0}
     assert outcome["cleanup"]["staging_cleaned"]
     assert set(outcome["cleanup"]["docker_residue"].values()) == {0}
     assert outcome["audit_verified"]

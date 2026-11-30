@@ -20,6 +20,7 @@ from .replay import Executor, RepoFacts, render_shell, trusted_level
 from .sandbox.docker_runner import SANDBOX_PROFILES, _labels, _mount, hardening
 from .sandbox.pypi_proxy import Denied, target_host
 from .scan import Scanner, ScanIncomplete, _run_scanner
+from .snapshot import hash_tree
 
 PYTEST_PLUGINS = {"pytest-asyncio": "pytest_asyncio.plugin", "pytest-cov": "pytest_cov.plugin"}
 MISSING_MODULE = re.compile(r"""No module named ['"]([A-Za-z_][A-Za-z0-9_.]{0,127})['"]""")
@@ -63,6 +64,7 @@ class Checker(Scanner):
         self.task = task
         self.operator = operator
         self.functional = initial_functional(task is not None)
+        self.metadata = None
         self.surfaces = {}
         self.preparation = []
         self.replay_verified = False
@@ -104,21 +106,33 @@ class Checker(Scanner):
     def prepare_inventory(self, source, image):
         self.control.phase("inventory")
         self.control.dispatched("inventory", "inventory", {"tool": "taster inventory"})
+        inspect = (
+            "import json, sys\n"
+            "sys.path.insert(0, '/opt/taster')\n"
+            "from inventory import inventory_tree\n"
+            "from static_scan import scan_tree\n"
+            "print(json.dumps({'inventory': inventory_tree('/src'), 'static': scan_tree('/src')}))"
+        )
         result = self.docker.run(
             "run", "--rm", "--pull", "never", "--network", "none",
             *_labels(self.control.run_id), *hardening(SANDBOX_PROFILES["small"]),
             "--mount", _mount(source, "/src"),
             "--entrypoint", "/usr/local/bin/python", image,
-            "-IBS", "/opt/taster/inventory.py", "/src",
-            timeout=min(25, self.check()), limit=200_000,
+            "-IBS", "-c", inspect,
+            timeout=min(45, self.check()), limit=350_000,
             tick=self.check, launch=self.control.gate,
         )
         if result.code or result.truncated or result.timed_out:
             raise ScanIncomplete("INVENTORY_UNAVAILABLE")
-        self.inventory = json.loads(result.stdout)
+        inventory = json.loads(result.stdout)
+        self.inventory = inventory["inventory"]
+        self.save_static_scan(inventory["static"])
+        self.discover()
         self.control.phase("sandbox_boot")
 
     def discover(self):
+        if self.metadata is not None:
+            return self.metadata, self.modules, self.metadata.inventory_truncated
         inventory = self.inventory
         self.modules = inventory["modules"]
         entrypoints = frozenset(inventory["entrypoints"])
@@ -163,6 +177,11 @@ class Checker(Scanner):
 
         add("inventory", status="limited" if limited else "exercised",
             note=", ".join(issues))
+        static_limited = any(
+            self.static_result.get(key) for key in ("limited", "files_skipped", "findings_limited")
+        )
+        add("static", status="limited" if static_limited else "exercised",
+            note="Static inspection limits left some content unreviewed." if static_limited else "")
         add("install", required=bool(dependencies or inventory["has_package"]))
         for module in self.modules:
             add("import", module)
@@ -419,6 +438,9 @@ class Checker(Scanner):
             self.functional.update(verdict="FAILS", reason="CORRUPTED_MANIFEST")
             return
         recipe = Recipe.model_validate_json(saved)
+        if not self.confirm_replay_inputs(recipe, previous.source, previous.wheelhouse):
+            self.functional.update(verdict="FAILS", reason="REPLAY_INPUTS_CHANGED")
+            raise ScanIncomplete("REPLAY_INPUTS_CHANGED")
         place = self.control.directory / "replay"
         with self.control.gate():
             place.mkdir()
@@ -447,6 +469,12 @@ class Checker(Scanner):
             write_text(self.control.directory / "recipe.sh", render_shell(recipe))
         self.replay_verified = True
         self.functional.update(verdict=f"RUNS@L{level}", reason="REPLAY_VERIFIED", level=level, recipe=path.name)
+
+    def confirm_replay_inputs(self, recipe, source, wheelhouse):
+        source_matches = digest_stamp(hash_tree(source)) == recipe.source_digest
+        wheels_match = digest_stamp(hash_tree(wheelhouse)) == recipe.wheelhouse_digest
+        self.control.emit("REPLAY_INPUTS_VERIFIED", source_matches=source_matches, wheelhouse_matches=wheels_match)
+        return source_matches and wheels_match
 
     def result(self, reason, detail=""):
         outcome = super().result(reason, detail)
