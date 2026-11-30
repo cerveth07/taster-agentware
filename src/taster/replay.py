@@ -1,6 +1,5 @@
 """Policy-checked action execution and deterministic acceptance in either sandbox."""
 
-import ast
 import json
 import re
 import shlex
@@ -11,6 +10,7 @@ from dataclasses import dataclass
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
+from .inventory import setup_keywords
 from .models import (
     Command,
     CopyExampleConfig,
@@ -68,40 +68,6 @@ class RepoFacts:
     inventory_truncated: bool = False
 
 
-def _setup_keywords(source):
-    try:
-        tree = ast.parse(source)
-    except (SyntaxError, RecursionError):
-        return {}
-    result = {}
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
-        if name != "setup":
-            continue
-        for keyword in node.keywords:
-            if keyword.arg not in {"entry_points", "install_requires", "name"}:
-                continue
-            try:
-                value = keyword.value
-                if (
-                    isinstance(value, ast.Call)
-                    and isinstance(value.func, ast.Name)
-                    and value.func.id == "dict"
-                    and not value.args
-                    and all(item.arg is not None for item in value.keywords)
-                ):
-                    result[keyword.arg] = {
-                        item.arg: ast.literal_eval(item.value) for item in value.keywords
-                    }
-                else:
-                    result[keyword.arg] = ast.literal_eval(value)
-            except (ValueError, TypeError, RecursionError):
-                continue
-    return result
-
-
 def _setup_cfg_metadata(source):
     config = ConfigParser(interpolation=None)
     try:
@@ -135,7 +101,10 @@ def facts(sandbox: Sandbox) -> RepoFacts:
     requirements = list(deps) if isinstance(deps, list) else []
     scripts = project.get("scripts", {})
     entrypoints = set(scripts) if isinstance(scripts, dict) else set()
-    setup = _setup_keywords(text("setup.py"))
+    try:
+        setup = setup_keywords(text("setup.py"))
+    except (SyntaxError, RecursionError):
+        setup = {}
     if isinstance(setup.get("install_requires"), (list, tuple)):
         requirements.extend(setup["install_requires"])
     setup_entries = setup.get("entry_points")

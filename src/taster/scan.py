@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 import shutil
 import time
 import tomllib
@@ -15,6 +14,7 @@ from packaging.requirements import InvalidRequirement, Requirement
 
 from .audit import file_lock
 from .honeytoken import classify, generate_tokens, patterns, scan_decoys
+from .inventory import MODULE_NAME, module_names
 from .kill_switch import RunControl, Stopped, digest_stamp, write_json
 from .llm.client import BudgetExceeded, PlannerError, PlannerFormatError
 from .llm.explorer import LiveScanExplorer
@@ -108,8 +108,6 @@ class ScanOptions:
     probe_mcp_echo: bool = False
 
 
-MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,79}\Z")
-NON_PACKAGE_MODULES = frozenset({"__init__", "__main__", "setup", "conftest"})
 CODE_SUFFIXES = frozenset({".py", ".pyc", ".pth", ".so", ".pyd"})
 
 
@@ -120,15 +118,10 @@ def _module_candidates(sandbox, metadata):
         prefix = "" if root == "." else root + "/"
         listing = sandbox.guest("list", root)
         truncated |= listing["truncated"]
-        for entry in listing["entries"]:
-            name = entry.removesuffix("/") if entry.endswith("/") else entry.removesuffix(".py")
-            if not MODULE.fullmatch(name) or name in NON_PACKAGE_MODULES or name == "tests" or name.startswith("test_"):
-                continue
-            if entry.endswith(".py") or (
-                entry.endswith("/") and sandbox.guest("exists", f"{prefix}{name}/__init__.py")
-            ):
-                modules.add(name)
-    if metadata.import_root and MODULE.fullmatch(metadata.import_root):
+        modules.update(module_names(
+            listing["entries"], lambda name: sandbox.guest("exists", f"{prefix}{name}/__init__.py"),
+        ))
+    if metadata.import_root and MODULE_NAME.fullmatch(metadata.import_root):
         modules.add(metadata.import_root)
     return sorted(modules)[:200], truncated or len(modules) > 200
 
