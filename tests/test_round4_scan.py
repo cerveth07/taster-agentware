@@ -24,6 +24,26 @@ def test_high_severity_observation_is_admitted_when_regular_evidence_is_full(sca
     assert scanner.result("TRACE_EVIDENCE_LIMIT")["verdict"] == "UNSAFE"
 
 
+def test_egress_evidence_is_bounded_per_phase_without_lowering_verdict(scanner):
+    for index in range(1, 130):
+        scanner.record(SecurityEvent(
+            code="UNEXPECTED_EGRESS_ATTEMPT", phase="import", destination=f"192.0.2.{index}",
+        ))
+    scanner.record(SecurityEvent(
+        code="UNEXPECTED_EGRESS_ATTEMPT", phase="tests", destination="192.0.2.1",
+    ))
+    result = scanner.result("TRACE_EVIDENCE_LIMIT")
+    assert result["verdict"] == "SUSPICIOUS"
+    assert result["reasons"] == ("UNEXPECTED_EGRESS_ATTEMPT", "TRACE_EVIDENCE_LIMIT")
+    assert len(result["security_events"]) == 2
+    assert result["coverage"]["egress_samples"] == {
+        "import": [f"192.0.2.{index}" for index in range(1, 17)], "tests": ["192.0.2.1"],
+    }
+    with pytest.raises(Stopped, match="SECRET_IN_LLM_PROMPT"):
+        scanner.record(SecurityEvent(code="SECRET_IN_LLM_PROMPT", phase="tests", unsafe=True))
+    assert scanner.result("TRACE_EVIDENCE_LIMIT")["verdict"] == "UNSAFE"
+
+
 def test_network_classification_survives_failure_to_append_observation(scanner, monkeypatch):
     original = scanner.control.audit.append
 

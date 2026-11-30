@@ -82,7 +82,7 @@ def decide_scan(
 
     if unsafe:
         verdict, reason = ScanVerdict.UNSAFE, unsafe[0]
-    elif stopped or incomplete == "TRACE_EVIDENCE_LIMIT":
+    elif stopped:
         verdict, reason = ScanVerdict.INCONCLUSIVE, coverage[0]
     elif suspicious:
         verdict, reason = ScanVerdict.SUSPICIOUS, suspicious[0]
@@ -196,6 +196,7 @@ class Scanner:
         self.static_result = None
         self.events = []
         self.evidence = []
+        self.egress_samples = {}
         self.trace_observations = 0
         self.trace_events_saved = 0
         self.credential_paths = []
@@ -248,11 +249,18 @@ class Scanner:
             if observations is not None:
                 observations(self.control.emit_after_stop)
             raise Stopped(event.code)
+        if event.code == "UNEXPECTED_EGRESS_ATTEMPT" and event.phase in self.egress_samples:
+            samples = self.egress_samples[event.phase]
+            if event.destination and len(samples) < 16 and event.destination not in samples:
+                samples.append(event.destination)
+            return
         if event in self.events:
             return
         if len(self.events) >= 128:
             raise ScanIncomplete("TRACE_EVIDENCE_LIMIT")
         self.events.append(event)
+        if event.code == "UNEXPECTED_EGRESS_ATTEMPT":
+            self.egress_samples[event.phase] = [event.destination] if event.destination else []
         head = self.control.emit("SECURITY_EVENT", **details)
         self.evidence.append({"code": event.code, "phase": event.phase, "audit_hash": head})
 
@@ -762,6 +770,7 @@ class Scanner:
             "coverage": {
                 "static_files_scanned": self.static_result["files_scanned"] if self.static_result else 0,
                 "static_limited": bool(self.static_result and self.static_result["limited"]),
+                "egress_samples": self.egress_samples,
                 **self.coverage,
             },
             "evidence": self.evidence,

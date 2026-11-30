@@ -14,8 +14,8 @@ from taster.scan import ScanVerdict, decide_scan
         ({"static_high": True, "stopped": True}, ScanVerdict.INCONCLUSIVE, "OPERATOR_STOP"),
         (
             {"static_high": True, "incomplete": "TRACE_EVIDENCE_LIMIT"},
-            ScanVerdict.INCONCLUSIVE,
-            "TRACE_EVIDENCE_LIMIT",
+            ScanVerdict.SUSPICIOUS,
+            "STATIC_HIGH_RISK",
         ),
         ({"stopped": True, "host_changed": True}, ScanVerdict.UNSAFE, "HOST_INTEGRITY_CHANGED"),
     ],
@@ -25,6 +25,8 @@ def test_scan_decision_uses_trusted_coverage_and_stop(settings, verdict, reason)
     assert decision.verdict is verdict
     assert decision.reason == reason
     assert decision.reasons[0] == reason
+    if settings.get("incomplete"):
+        assert settings["incomplete"] in decision.reasons
 
 
 def test_scan_deduplicates_and_preserves_defensive_indicators():
