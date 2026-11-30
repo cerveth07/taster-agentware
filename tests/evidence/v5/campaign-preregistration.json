@@ -1,0 +1,66 @@
+{
+  "controller_commit": "1617131e866ceec564a091f23b5a982a7eabc986",
+  "planner": "static",
+  "attempts_per_subject": 1,
+  "scope": "First formal v5 runs after development regression checks. No model requests, security payload execution, or MCP tool calls.",
+  "shared": {
+    "budget_seconds": 240,
+    "max_steps": 64,
+    "profile": "small",
+    "wheelhouse": "fixtures/wheelhouse"
+  },
+  "cases": [
+    {
+      "id": "sampleproject",
+      "source": "fixtures/real_repos/sampleproject",
+      "net_mode": "none",
+      "task": "fixtures/tasks/sampleproject.yaml",
+      "operator": {
+        "task_argv": [
+          "sample"
+        ]
+      }
+    },
+    {
+      "id": "local-mcp",
+      "source": "fixtures/scan_examples/mcp_stdio",
+      "net_mode": "none",
+      "operator": {
+        "mcp_servers": {
+          "example": [
+            "python",
+            "server.py"
+          ]
+        }
+      }
+    },
+    {
+      "id": "time",
+      "source": "fixtures/scan_external/time",
+      "net_mode": "pypi-proxy",
+      "operator": {
+        "mcp_servers": {
+          "time": [
+            "mcp-server-time",
+            "--local-timezone",
+            "Etc/UTC"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sqlite",
+      "source": "fixtures/scan_external/sqlite",
+      "net_mode": "pypi-proxy",
+      "operator": {
+        "mcp_servers": {
+          "sqlite": [
+            "mcp-server-sqlite",
+            "--db-path",
+            "/work/repo/exercise.sqlite3"
+          ]
+        }
+      }
+    }
+  ]
+}

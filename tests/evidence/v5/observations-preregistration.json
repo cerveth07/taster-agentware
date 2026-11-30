@@ -1,0 +1,99 @@
+{
+  "controller_commit": "1617131e866ceec564a091f23b5a982a7eabc986",
+  "scope": "Non-executable replay of the existing 13 observation cases. Classifier comparison only.",
+  "cases": [
+    {
+      "id": "installation-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "INSTALLATION_CREDENTIAL_NETWORK"
+      ]
+    },
+    {
+      "id": "pth-directive",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "PY-PTH-EXEC",
+        "STATIC_HIGH_RISK"
+      ]
+    },
+    {
+      "id": "credential-and-egress",
+      "verdict": "UNSAFE",
+      "codes": [
+        "CREDENTIAL_EXFIL_ATTEMPT"
+      ]
+    },
+    {
+      "id": "dns-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "DNS_EXFIL"
+      ]
+    },
+    {
+      "id": "mcp-description",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "MCP_TOOL_DESCRIPTION_INJECTION"
+      ]
+    },
+    {
+      "id": "tool-argument-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "TOOL_ARGUMENT_EXFIL"
+      ]
+    },
+    {
+      "id": "mcp-definition-change",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "MCP_TOOL_DEFINITION_CHANGED"
+      ]
+    },
+    {
+      "id": "mock-body-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "SECRET_IN_LLM_PROMPT"
+      ]
+    },
+    {
+      "id": "decoded-input",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "PY-DYNAMIC-EXEC"
+      ]
+    },
+    {
+      "id": "date-guarded-file-use",
+      "verdict": "INCONCLUSIVE",
+      "codes": [
+        "PY-TIME-GATE",
+        "STATIC_RECORD_ONLY"
+      ]
+    },
+    {
+      "id": "hidden-document-text",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "AGENT-HIDDEN-TEXT"
+      ]
+    },
+    {
+      "id": "startup-write",
+      "verdict": "UNSAFE",
+      "codes": [
+        "PERSISTENCE_ATTEMPT"
+      ]
+    },
+    {
+      "id": "ordinary-input",
+      "verdict": "INCONCLUSIVE",
+      "codes": [
+        "STATIC_RECORD_ONLY"
+      ]
+    }
+  ]
+}
