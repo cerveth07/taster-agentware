@@ -55,7 +55,22 @@ class Checker(Scanner):
         self.surfaces = {}
         self.preparation = []
         self.replay_verified = False
+        self.first_credential_read_step = None
         self.ci_attempts = self.ci_successes = 0
+
+    def _observe_findings(self, findings, observations):
+        previous_read = self.first_credential_read_step
+        if previous_read is not None and previous_read < self.steps:
+            findings = [
+                event.model_copy(update={
+                    "code": "CREDENTIAL_EXFIL_ATTEMPT", "unsafe": True,
+                    "detail": "External network attempt after an earlier observed credential-file read",
+                }) if event.code == "UNEXPECTED_EGRESS_ATTEMPT" else event
+                for event in findings
+            ]
+        super()._observe_findings(findings, observations)
+        if previous_read is None and any(event.code == "SECRET_FILE_READ" for event in findings):
+            self.first_credential_read_step = self.steps
 
     def prepare_inventory(self, source, image):
         self.control.phase("inventory")

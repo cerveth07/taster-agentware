@@ -9,7 +9,7 @@ from taster.audit import verify
 from taster.check import Checker
 from taster.cli import main
 from taster.inventory import inventory_tree
-from taster.kill_switch import RunControl, digest_stamp
+from taster.kill_switch import RunControl, Stopped, digest_stamp
 from taster.models import RunCommand, SecurityEvent
 from taster.replay import Executor
 from taster.sandbox.docker_runner import CommandResult
@@ -109,6 +109,21 @@ def test_check_installs_declared_test_packages_and_reports_missing_import(tmp_pa
     assert calls[-1][1]["env"]["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
     assert checker.surfaces["tests"]["status"] == "attempted_failed"
     assert "example_dependency" in checker.surfaces["tests"]["note"]
+
+
+def test_check_correlates_recorded_read_and_egress_across_steps(tmp_path):
+    checker = Checker(RunControl.create(tmp_path, scan=True, mode="check"), ScanOptions(tmp_path))
+    checker.steps = 1
+    checker._observe_findings([SecurityEvent(code="SECRET_FILE_READ", phase="import")], lambda emit: None)
+    assert checker.control.stop_marker() is None
+    checker.steps = 2
+    with pytest.raises(Stopped, match="CREDENTIAL_EXFIL_ATTEMPT"):
+        checker._observe_findings(
+            [SecurityEvent(code="UNEXPECTED_EGRESS_ATTEMPT", phase="task", destination="reserved.invalid")],
+            lambda emit: None,
+        )
+    stop = checker.control.stop_marker()
+    assert stop["unsafe"] and stop["reason"] == "CREDENTIAL_EXFIL_ATTEMPT"
 
 
 @pytest.mark.docker
