@@ -43,13 +43,14 @@ def _keys():
 ACTIVITY_EVENTS = {
     "ACTION_DISPATCHED", "ACTION_RESULT", "POLICY_REJECTED", "DRIFT", "KILL_REQUESTED",
     "PLANNER_RESPONSE", "STATIC_SCAN_COMPLETED", "DISCOVERY_COMPLETED", "EXERCISE_RESULT",
-    "REPLAY_VERIFIED", "SECURITY_EVENT", "RUN_FINISHED",
+    "REPLAY_VERIFIED", "SECURITY_EVENT", "RUN_FINISHED", "INVENTORY_COMPLETED", "SURFACE_STATUS",
 }
 
 
 def _audit_view(path):
     summary = {"source": {}, "phase": "starting", "drift": 0, "cost": {}, "finished_ns": None}
     latest = deque(maxlen=10)
+    required = {}
     with path.open("rb") as stream:
         for raw in stream:
             if not raw.endswith(b"\n"):
@@ -76,16 +77,24 @@ def _audit_view(path):
                 summary["cleanup_checked_ns"] = line.get("time_ns")
             elif event == "RUN_FINISHED":
                 summary["finished_ns"] = line.get("time_ns")
+            elif event in {"SURFACE_PLAN", "INVENTORY_COMPLETED"}:
+                for item in details.get("surfaces", ()):
+                    if item.get("required"):
+                        required[item["id"]] = item["status"]
+            elif event == "SURFACE_STATUS" and details.get("id") in required:
+                required[details["id"]] = details["status"]
             if event in ACTIVITY_EVENTS:
                 detail = " · ".join(
                     str(details[key])
                     for key in (
-                        "phase", "kind", "action", "status", "code", "verdict", "reason",
+                        "phase", "kind", "action", "id", "status", "code", "verdict", "reason",
                         "files_scanned", "finish_reason", "stdout", "stderr", "detail",
                     )
                     if details.get(key) not in ("", None)
                 )
                 latest.append((sequence, event, sanitize(detail, limit=280)))
+    if required:
+        summary["required_coverage"] = (sum(value == "exercised" for value in required.values()), len(required))
     return summary, latest
 
 
@@ -167,7 +176,10 @@ def watch(root, run_id, *, once=False):
         may_stop = not (once or settled or pending) and (not marker or bool(error))
 
         mode = source.get("planner") or result.get("planner")
-        if settled:
+        if settled and result.get("mode") == "check":
+            phase = result.get("phase", phase)
+            origin = f"Functional {result['functional']['verdict']}\nBehavior {result['behavior']['verdict']}"
+        elif settled:
             verdict = result.get("verdict", "Finished")
             phase = result.get("phase", phase)
             origin = (
@@ -195,7 +207,11 @@ def watch(root, run_id, *, once=False):
             origin += f"\nDRIFT  {audit['drift']} observation mismatch(es)"
         if warning := audit.get("audit_warning"):
             origin += f"\n{warning}"
-        if coverage := result.get("coverage"):
+        if coverage := result.get("coverage", {}).get("summary"):
+            origin += f"\nRequired coverage {coverage['exercised']}/{coverage['required']}"
+        elif coverage := audit.get("required_coverage"):
+            origin += f"\nRequired coverage {coverage[0]}/{coverage[1]}"
+        elif coverage := result.get("coverage"):
             origin += (
                 f"\nCoverage {coverage.get('static_files_scanned', 0)} files, "
                 f"{coverage.get('traced_commands', 0)} traced commands"

@@ -1,6 +1,7 @@
 """Project a check receipt from the controller's verdict and audited coverage."""
 
-from .audit import verify
+from .audit import AuditError, verify
+from .kill_switch import digest_stamp
 from .models import SecurityEvent
 
 
@@ -26,8 +27,8 @@ def seal_check_projection(outcome, audit_path):
         event = entry["event"]
         details = entry["details"]
         seq = entry["seq"]
-        if event == "INVENTORY_COMPLETED":
-            for surface in details["surfaces"]:
+        if event in {"SURFACE_PLAN", "INVENTORY_COMPLETED"}:
+            for surface in details.get("surfaces", ()):
                 surfaces[surface["id"]] = {**surface, "audit_seq": [seq]}
         elif event == "SURFACE_STATUS":
             surface = surfaces[details["id"]]
@@ -92,3 +93,15 @@ def invalidate_check_audit(outcome):
     behavior["reasons"] = list(dict.fromkeys([outcome["reason"], "AUDIT_UNAVAILABLE", *behavior["reasons"]]))
     outcome.setdefault("coverage", {"surfaces": [], "summary": {"required": 0, "exercised": 0, "gaps": 0}})
     outcome.setdefault("uncovered", [])
+
+
+def verify_check_receipt(result, audit_path):
+    terminal = {}
+    verify(audit_path, result["audit_head"], visit=terminal.update)
+    details = terminal.get("details", {})
+    if (
+        terminal.get("event") != "RUN_FINISHED"
+        or any(details.get(key) != result.get(key) for key in ("functional", "behavior", "cleanup_ok", "host_hashes"))
+        or details.get("coverage_sha256") != digest_stamp(result["coverage"])
+    ):
+        raise AuditError("Saved check result disagrees with the terminal audit record")

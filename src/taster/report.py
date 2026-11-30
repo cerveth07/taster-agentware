@@ -48,7 +48,7 @@ def render_summary(result):
         functional, behavior = result["functional"], result["behavior"]
         coverage = result["coverage"]["summary"]
         return (
-            f"**Functional {functional['verdict']}** · {functional['reason']}  \n"
+            f"**Functional {functional['verdict']}** · {functional['reason']} · "
             f"**Behavior {behavior['verdict']}** · {behavior['reason']}\n\n"
             f"- Required coverage {coverage['exercised']}/{coverage['required']}\n"
             f"- Audit head {result.get('audit_head') or 'unavailable'}\n"
@@ -176,22 +176,30 @@ def render_check_report(result):
         count[1] += int(item["status"] == "exercised")
     lines += ["", "## Required coverage", "", "| Kind | Required | Exercised | Gaps |", "| --- | ---: | ---: | ---: |"]
     lines.extend(f"| {kind} | {total} | {done} | {total - done} |" for kind, (total, done) in sorted(counts.items()))
-    if result["uncovered"]:
+    uncovered = [
+        item for item in result["coverage"]["surfaces"]
+        if item["required"] and item["status"] != "exercised"
+    ]
+    if uncovered:
         lines += ["", "## Coverage gaps", ""]
-        for item in result["uncovered"]:
+        for item in uncovered:
             note = _one_line(item["note"])
             lines.append(f"- {item['id']} · {item['status']}" + (f" · {note}" if note else ""))
     if findings := result["behavior"]["findings"]:
         lines += ["", "## Observed findings", ""]
         for item in findings:
-            lines.append(f"- {item['code']} · {item['phase']} · audit event {item['audit_seq']}")
+            attribution = _one_line(item.get("attribution") or "unverified")
+            reproduction = {True: "reproduced", False: "did not recur"}.get(item["reproduced"], "not attempted")
+            lines.append(f"- {item['code']} · {item['phase']} · audit event {item['audit_seq']}"
+                         f" · attribution {attribution} · reproduction {reproduction}")
     cleanup = result.get("cleanup", {})
+    planner = result.get("planner", {})
     lines += [
         "", "## Cleanup and model use", "",
         f"- Docker cleanup {'verified' if result.get('cleanup_ok') else 'unverified'}",
         f"- Staging residue {', '.join(cleanup.get('staging_residue', [])) or 'none'}",
         f"- Logical staging bytes removed {cleanup.get('staging_freed_bytes', 0):,}",
-        f"- Model requests {result.get('planner', {}).get('requests', 0)}",
+        f"- Model requests {planner.get('requests', 0)}, reserved USD {planner.get('reserved_usd', '0')}",
     ]
     if detail := result.get("detail"):
         lines += ["", _block(detail)]
@@ -256,6 +264,9 @@ TIMELINE_FIELDS = {
     "ACTION_RESULT": ("kind", "status", "stdout", "stderr"),
     "STATIC_SCAN_COMPLETED": ("files_scanned", "counts"),
     "DISCOVERY_COMPLETED": ("modules", "entrypoints"),
+    "INVENTORY_COMPLETED": ("targets",),
+    "SURFACE_STATUS": ("id", "status", "note"),
+    "OPERATOR_TASK_COMMAND": ("source", "argv"),
     "EXERCISE_STARTED": ("phase", "kind"),
     "EXERCISE_RESULT": ("phase", "kind", "status"),
     "SECURITY_EVENT": ("phase", "code", "detail"),

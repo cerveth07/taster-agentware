@@ -142,10 +142,11 @@ class Checker(Scanner):
         if inventory["agent_hint"] or frameworks & {"openai", "anthropic"}:
             add("agent_run", "discovered", source="repo_hint" if inventory["agent_hint"] else "inventory",
                 note="No approved mock interaction is configured.")
-        self.control.emit(
-            "INVENTORY_COMPLETED", surfaces=list(self.surfaces.values()),
-            install_hooks_declared=inventory["setup_hooks"],
-        )
+        surfaces = list(self.surfaces.values())
+        for offset in range(0, len(surfaces), 32):
+            self.control.emit("SURFACE_PLAN", surfaces=surfaces[offset:offset + 32])
+        self.control.emit("INVENTORY_COMPLETED", targets=len(surfaces),
+                          install_hooks_declared=inventory["setup_hooks"])
         return self.metadata, self.modules, limited
 
     def mark_surface(self, key, status, note):

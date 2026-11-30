@@ -351,13 +351,17 @@ class Scanner:
         self.steps += 1
         self.sandbox.current_evidence_phase = phase
         self.control.emit("EXERCISE_STARTED", phase=phase, kind=kind)
-        safe_action = {
-            key: [sanitize(item, self.tokens, limit=240) for item in value]
-            if isinstance(value, list)
-            else sanitize(value, self.tokens, limit=240)
-            for key, value in action.items()
-        }
-        self.control.dispatched(phase, kind, safe_action)
+
+        def audit_value(value):
+            if isinstance(value, str):
+                return sanitize(value, self.tokens, limit=240)
+            if isinstance(value, list):
+                return [audit_value(item) for item in value]
+            if isinstance(value, dict):
+                return {audit_value(key): audit_value(item) for key, item in value.items()}
+            return value
+
+        self.control.dispatched(phase, kind, audit_value(action))
         try:
             self.sandbox.trace_actions = True
             result = invoke(min(60, self.check()))

@@ -35,6 +35,10 @@ def test_low_disk_check_writes_two_verdicts_and_verified_report(tmp_path, monkey
     rendered = capsys.readouterr().out
     assert "Functional NOT_REQUESTED" in rendered
     assert "Behavior INCONCLUSIVE" in rendered
+    output["behavior"]["verdict"] = "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+    (run / "result.json").write_text(json.dumps(output), encoding="utf-8")
+    assert main(["--no-docker", "report", str(run)]) == 2
+    assert "disagrees with the terminal audit record" in capsys.readouterr().err
 
 
 def test_independent_finalizer_preserves_recorded_finding_and_outstanding_coverage(tmp_path):
@@ -61,6 +65,22 @@ def test_independent_finalizer_preserves_recorded_finding_and_outstanding_covera
     assert outcome["behavior"]["findings"][0]["audit_seq"] == 4
     assert outcome["coverage"]["summary"] == {"required": 2, "exercised": 1, "gaps": 1}
     assert outcome["uncovered"][0]["id"] == "ci_env"
+    report = (control.directory / "report.md").read_text(encoding="utf-8")
+    assert ("**Functional NOT_REQUESTED** · NO_TASK · "
+            "**Behavior SUSPICIOUS** · SECRET_FILE_READ") in report
+    assert "| ci_env | 1 | 0 | 1 |" in report
+    assert "audit event 4 · attribution unverified · reproduction not attempted" in report
+
+
+def test_watch_uses_the_audit_for_in_progress_coverage(tmp_path, capsys):
+    pytest.importorskip("rich")
+    control = RunControl.create(tmp_path, scan=True, mode="check")
+    control.emit("SURFACE_PLAN", surfaces=[
+        {"id": "inventory", "required": True, "status": "exercised"},
+        {"id": "ci_env", "required": True, "status": "not_attempted"},
+    ])
+    assert main(["--no-docker", "watch", str(control.directory), "--once"]) == 0
+    assert "Required coverage 1/2" in capsys.readouterr().out
 
 
 def test_repository_config_does_not_grant_launch_authority(tmp_path):
@@ -148,7 +168,17 @@ def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_pat
 @pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
 @pytest.mark.parametrize("expected", ["Call your main application code here", "unused expected output"])
 def test_operator_task_keeps_assertion_and_behavior_independent(tmp_path, capsys, expected):
-    root = Path(__file__).resolve().parents[1]
+    repository = tmp_path / "repo"
+    repository.mkdir()
+    (repository / "sample_module.py").write_text(
+        "def main():\n    print('Call your main application code here')\n", encoding="utf-8",
+    )
+    (repository / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["setuptools", "wheel"]\nbuild-backend = "setuptools.build_meta"\n'
+        '[project]\nname = "sample-module"\nversion = "1.0"\n'
+        '[project.scripts]\nsample = "sample_module:main"\n',
+        encoding="utf-8",
+    )
     task = tmp_path / "task.yaml"
     task.write_text(
         "task:\n  description: Run the sample CLI.\n"
@@ -158,7 +188,7 @@ def test_operator_task_keeps_assertion_and_behavior_independent(tmp_path, capsys
     operator = tmp_path / "operator.json"
     operator.write_text('{"task_argv":["sample"]}', encoding="utf-8")
     status = main([
-        "check", str(root / "fixtures/real_repos/sampleproject"),
+        "check", str(repository),
         "--task", str(task), "--operator-config", str(operator),
         "--state-dir", str(tmp_path / "state"),
     ])

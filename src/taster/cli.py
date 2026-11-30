@@ -423,6 +423,10 @@ def _report(args: argparse.Namespace) -> int:
     result = read_json(control.result_file)
     if not result.get("audit_verified") or not result.get("audit_head"):
         raise ValueError(f"saved result at {control.result_file} has no verified audit head")
+    if result.get("mode") == "check":
+        from .check_receipt import verify_check_receipt
+
+        verify_check_receipt(result, control.audit.path)
     timeline = render_timeline(control.audit.path, result["audit_head"])
     print(f"Saved result at {control.result_file}\nAudit reference head from local result.json\n")
     if "verdict" in result:
