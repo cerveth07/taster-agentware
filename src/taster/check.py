@@ -18,6 +18,7 @@ from .models import Arguments, FrozenModel, InstallDeps, Recipe, RunCommand, Sec
 from .policy import PolicyContext, PolicyViolation, evaluate
 from .replay import Executor, RepoFacts, render_shell, trusted_level
 from .sandbox.docker_runner import SANDBOX_PROFILES, _labels, _mount, hardening
+from .sandbox.pypi_proxy import Denied, target_host
 from .scan import Scanner, ScanIncomplete, _run_scanner
 
 PYTEST_PLUGINS = {"pytest-asyncio": "pytest_asyncio.plugin", "pytest-cov": "pytest_cov.plugin"}
@@ -68,9 +69,27 @@ class Checker(Scanner):
         self.first_credential_read_step = None
         self.ci_attempts = self.ci_successes = 0
 
+    def network(self, event, phase):
+        destination = event.get("destination")
+        if (
+            phase == "install" and event["service"] == "proxy" and event.get("allowed") is False
+            and not event["tokens"] and not event["sample_limited"]
+            and isinstance(destination, str) and destination.startswith("https://")
+        ):
+            try:
+                target_host(destination.removeprefix("https://"))
+            except Denied:
+                pass
+            else:
+                self.control.emit("NETWORK_OBSERVED", phase=phase, **event)
+                self.control.emit("PACKAGE_ROUTE_BLOCKED", phase=phase, destination=destination)
+                return
+        super().network(event, phase)
+
     def _observe_findings(self, findings, observations):
+        findings = tuple(findings)
         previous_read = self.first_credential_read_step
-        if previous_read is not None and previous_read < self.steps:
+        if previous_read is not None and previous_read < self.steps and not any(event.unsafe for event in findings):
             findings = [
                 event.model_copy(update={
                     "code": "CREDENTIAL_EXFIL_ATTEMPT", "unsafe": True,

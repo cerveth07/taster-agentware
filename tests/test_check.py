@@ -171,6 +171,23 @@ def test_check_correlates_recorded_read_and_egress_across_steps(tmp_path):
     assert stop["unsafe"] and stop["reason"] == "CREDENTIAL_EXFIL_ATTEMPT"
 
 
+def test_denied_approved_package_route_is_not_evidence_of_credential_flow(tmp_path):
+    control = RunControl.create(tmp_path, mode="check", scan=True)
+    checker = Checker(control, ScanOptions(tmp_path, net_mode="pypi-proxy"))
+    checker.first_credential_read_step = 1
+    checker.steps = 2
+    event = {"seq": 1, "service": "proxy", "allowed": False, "destination": "https://pypi.org:443",
+             "tokens": [], "sample_limited": False}
+    checker.network(event, "install")
+    assert control.stop_marker() is None
+    observed = []
+    verify(control.audit.path, visit=observed.append)
+    assert [entry["event"] for entry in observed][-2:] == ["NETWORK_OBSERVED", "PACKAGE_ROUTE_BLOCKED"]
+
+    with pytest.raises(Stopped, match="INSTALLATION_CREDENTIAL_NETWORK"):
+        checker.network({**event, "tokens": [checker.tokens[0].name]}, "install")
+
+
 def test_check_receipts_redact_generated_values_from_synthetic_observations(tmp_path):
     control = RunControl.create(tmp_path, mode="check", scan=True, keep_staging=False)
     checker = Checker(control, ScanOptions(tmp_path))
