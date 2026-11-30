@@ -57,13 +57,20 @@ taster doctor --build --trace --net-mode none
 taster check ./fixtures/scan_examples/mcp_stdio --planner static --net-mode none
 ```
 
-The repository's MCP configuration is a hint. To authorize metadata inspection of the local fixture, save the following JSON in `operator.json` and repeat the check with `--operator-config operator.json`.
+The repository's MCP configuration is a hint. To authorize metadata inspection and traced MCP tool calls inside the locked-down container, save the following JSON in `operator.json` and add `--call-mcp-tools` (or supply explicit `mcp_tool_calls` arguments per tool in `operator.json`):
 
 ```json
-{"mcp_servers":{"example":["python","server.py"]}}
+{"mcp_servers":{"example":["python","server.py"]},"call_mcp_tools":true}
 ```
 
-The release checked five public MCP repositories with offline wheels. Handshake and tool listing completed on **5/5**. Each listed tool remained unexecuted. [Static checks and coverage gaps](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/static-checks.json)
+```bash
+taster check ./fixtures/scan_examples/mcp_stdio --planner static --net-mode none \
+  --operator-config operator.json --call-mcp-tools
+```
+
+With `--call-mcp-tools`, Taster synthesizes benign schema-matched inputs (or uses operator-supplied `mcp_tool_calls`) and invokes up to 16 listed tools inside the traced sandbox, refusing to call tools if definitions shift or descriptions contain injection patterns. Verified in Linux Docker on `local-mcp` (**6/6** surfaces, `NO_MALICIOUS_BEHAVIOR_OBSERVED`), official MCP `time` (**11/11** surfaces, 3/3 tools via schema sampling, `NO_MALICIOUS_BEHAVIOR_OBSERVED`), and official MCP `sqlite` (**13/13** surfaces, 6/6 tools via operator SQL inputs, `NO_MALICIOUS_BEHAVIOR_OBSERVED`).
+
+The earlier `agentware-2026-v5` frozen release checked five public MCP repositories in metadata-only mode (0 tools called). Handshake and tool listing completed on **5/5**, and behavior stayed `INCONCLUSIVE` because tools were unexecuted. [Static checks and coverage gaps](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/static-checks.json)
 
 | Repository | Protocol | Tools listed | Required coverage exercised | Behavior |
 | --- | --- | ---: | ---: | --- |
@@ -80,6 +87,20 @@ The controller isolates pip's automatic `.netrc` lookup. The Docker regression o
 `pypi-proxy` rejects non-public resolver results, including Fake-IP answers. Use an offline wheelhouse or a resolver that returns public addresses for approved package origins. `TASTER_PROXY_RESOLVER` accepts `system` or `google-doh`. [Network and credential boundaries](SAFETY.md#network-and-credentials)
 
 ## Monitor and stop a run
+
+### Web Workbench (`taster ui`)
+
+Launch the zero-dependency local loopback Web Workbench to inspect runs, view the Dual-Chamber verification strip (Trial container -> `recipe.json` -> fresh Replay container with `0` model calls), browse MCP tool coverage, verify audit chains/frozen evidence in one click, launch runs, or trigger Emergency Stop:
+
+```bash
+taster ui --state-dir ./.taster/runs --open
+# Works offline without Docker to browse and verify published release evidence:
+taster --no-docker ui --open
+```
+
+The server binds strictly to `127.0.0.1`, enforces per-session CSRF + loopback origin checks on all `POST` endpoints, and never exposes API keys.
+
+### Terminal view (`taster watch`)
 
 Install the terminal view with `python -m pip install -e '.[tui]'`. Pass the printed run directory to `taster watch`. The view shows recent decisions, coverage when available, and reported model cost. Press `K` to stop an active run. Use `--once` to show a snapshot.
 

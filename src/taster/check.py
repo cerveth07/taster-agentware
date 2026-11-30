@@ -29,12 +29,24 @@ MISSING_MODULE = re.compile(r"""No module named ['"]([A-Za-z_][A-Za-z0-9_.]{0,12
 class OperatorConfig(FrozenModel):
     task_argv: Arguments | None = None
     mcp_servers: dict[str, Arguments] = Field(default_factory=dict, max_length=8)
+    call_mcp_tools: bool = False
+    mcp_tool_calls: dict[str, dict[str, dict[str, object]]] = Field(default_factory=dict, max_length=8)
 
     @field_validator("mcp_servers")
     @classmethod
     def server_ids(cls, value):
         if any(not ENTRYPOINT_NAME.fullmatch(name) for name in value):
             raise ValueError("server IDs must use letters, digits, dots, underscores, or hyphens")
+        return value
+
+    @field_validator("mcp_tool_calls")
+    @classmethod
+    def validate_tool_calls(cls, value):
+        for server, tools in value.items():
+            if not ENTRYPOINT_NAME.fullmatch(server):
+                raise ValueError("server IDs must use letters, digits, dots, underscores, or hyphens")
+            if len(tools) > 32:
+                raise ValueError("mcp_tool_calls allows at most 32 tools per server")
         return value
 
 
@@ -304,7 +316,13 @@ class Checker(Scanner):
                 continue
             status = "limited" if payload["limited"] else "exercised"
             self.mark_surface(key, status, f"Protocol {payload['version']}; {payload['tool_count']} tools listed.")
+            if argv:
+                self.mark_surface(
+                    f"entrypoint:{argv[0]}", "exercised",
+                    f"Launched as MCP server (protocol {payload['version']}).",
+                )
             tools = []
+            tool_ids = {}
             public_server = self.surfaces[key]["id"].split(":", 1)[1]
             for index, name in enumerate(payload["names"][:32], 1):
                 safe_name = sanitize(name, self.tokens, limit=80)
@@ -317,9 +335,24 @@ class Checker(Scanner):
                     "status": "not_attempted", "note": "The operator authorized metadata inspection.",
                 }
                 self.surfaces[identifier] = item
+                tool_ids[name] = identifier
                 tools.append(item)
             if tools:
                 self.control.emit("SURFACE_PLAN", surfaces=tools)
+            for call in payload.get("tool_results", ()):
+                identifier = tool_ids.get(call.get("name"))
+                if identifier is None:
+                    continue
+                call_status = call.get("status")
+                source = call.get("source", "schema_sample")
+                detail = call.get("detail", "")
+                if call_status == "ok" and not call.get("is_error"):
+                    self.mark_surface(identifier, "exercised", f"Tool call succeeded ({source}).")
+                elif call_status == "schema_unsupported":
+                    self.mark_surface(identifier, "limited", detail or "Unsupported tool input schema.")
+                else:
+                    note = f"{call_status}: {detail}".strip(": ")
+                    self.mark_surface(identifier, "attempted_failed", note or "MCP tool call failed.")
 
     def exercise_agent(self, executor):
         pass

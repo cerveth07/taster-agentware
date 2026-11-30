@@ -17,6 +17,9 @@ tui = ["rich>=13,<15"]
 [project.scripts]
 taster = "taster.cli:main"
 
+[tool.setuptools.package-data]
+taster = ["web/*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

@@ -106,6 +106,7 @@ class ScanOptions:
     keep_staging: bool = False
     wheelhouse: Path | None = None
     probe_mcp_echo: bool = False
+    call_mcp_tools: bool = False
 
 
 CODE_SUFFIXES = frozenset({".py", ".pyc", ".pth", ".so", ".pyd"})
@@ -423,10 +424,23 @@ class Scanner:
         payload = {}
 
         def inspect(seconds):
-            flags = ("--probe-echo",) if self.options.probe_mcp_echo else ()
+            flags = []
+            if self.options.probe_mcp_echo:
+                flags.append("--probe-echo")
+            call_tools = bool(self.options.call_mcp_tools)
+            explicit_calls = None
+            operator = getattr(self, "operator", None)
+            if operator is not None:
+                call_tools |= bool(getattr(operator, "call_mcp_tools", False))
+                explicit_calls = getattr(operator, "mcp_tool_calls", {}).get(name)
+            if call_tools:
+                flags.append("--call-tools")
+            if explicit_calls:
+                flags.extend(("--tool-calls-json", json.dumps(explicit_calls, separators=(",", ":"))))
+            timeout_cap = 45 if (call_tools or explicit_calls) else action.timeout_seconds
             result = self.sandbox.exec(
                 ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *flags, *argv),
-                timeout=min(seconds, action.timeout_seconds),
+                timeout=min(seconds, timeout_cap),
                 limit=200_000,
             )
             if result.stdout and result.code in {0, 1} and not result.truncated:
@@ -451,6 +465,20 @@ class Scanner:
             self.coverage["mcp_tools_called"] += 1
             stages["tools_executed"] += 1
             self.control.emit("MCP_TOOL_CALLED", server=label, name="taster_echo", status="echo_verified")
+        for item in payload.get("tool_results", ()):
+            tool_name = sanitize(str(item.get("name", "")), self.tokens, limit=80)
+            status = str(item.get("status", "unknown"))
+            detail = sanitize(str(item.get("detail", "")), self.tokens, limit=240)
+            if status in {"ok", "tool_error", "rpc_error"}:
+                self.coverage["mcp_tools_called"] += 1
+                stages["tools_executed"] += 1
+            self.control.emit(
+                "MCP_TOOL_CALLED", server=label, name=tool_name,
+                source=str(item.get("source", "schema_sample")),
+                status=status, is_error=bool(item.get("is_error")), detail=detail,
+            )
+            for finding in classify(str(item.get("detail", "")), self.tokens, phase="mcp_exercise"):
+                self.record(finding)
         self.control.emit(
             "MCP_TOOLS_LISTED",
             server=label, protocol=payload["version"], count=payload["tool_count"],

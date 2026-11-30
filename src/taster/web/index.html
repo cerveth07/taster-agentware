@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="taster-csrf" content="__TASTER_CSRF__">
+  <title>Taster — Containment & Verification Workbench</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="chamber-dot"></span>
+        <span class="chamber-dot replay"></span>
+      </div>
+      <div>
+        <div class="brand-title">TASTER</div>
+        <div class="brand-sub">Containment &amp; Zero-Model Replay Workbench</div>
+      </div>
+    </div>
+
+    <div class="topbar-status" id="evidenceStatus" aria-live="polite">
+      <span class="status-pill neutral" id="modeBadge">Loading…</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-secondary" id="verifyEvidenceBtn">
+        Verify frozen evidence
+      </button>
+      <button type="button" class="btn btn-primary" id="openLaunchBtn">
+        + Launch run
+      </button>
+    </div>
+  </header>
+
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+  <main class="workbench">
+    <aside class="sidebar" aria-label="Runs and published evidence">
+      <div class="sidebar-head">
+        <h2>Runs &amp; Receipts</h2>
+        <div class="filter-row" role="tablist" aria-label="Filter runs">
+          <button type="button" class="filter-chip active" data-filter="all">All</button>
+          <button type="button" class="filter-chip" data-filter="live">Live</button>
+          <button type="button" class="filter-chip" data-filter="evidence">Evidence</button>
+        </div>
+      </div>
+      <div class="run-list" id="runList">
+        <div class="empty-note">Loading runs…</div>
+      </div>
+      <div class="sidebar-foot" id="sidebarFoot"></div>
+    </aside>
+
+    <section class="inspector" id="inspector" aria-label="Selected run details">
+      <div class="empty-stage" id="emptyStage">
+        <h1>Select a run or launch a verification</h1>
+        <p>Taster executes untrusted Python repositories inside locked-down Docker chambers and requires a fresh container with zero model calls to verify success.</p>
+      </div>
+
+      <div class="run-view hidden" id="runView">
+        <!-- Run Header + Emergency Stop -->
+        <div class="run-header">
+          <div class="run-title-block">
+            <div class="run-eyebrow">
+              <span class="mono" id="runIdBadge"></span>
+              <span class="tag" id="runModeBadge"></span>
+              <span class="tag" id="runSourceBadge"></span>
+            </div>
+            <h1 id="runTitle">—</h1>
+            <p class="run-reason" id="runReason"></p>
+          </div>
+          <div class="run-controls">
+            <button type="button" class="btn btn-secondary" id="verifyAuditBtn">
+              Verify audit chain
+            </button>
+            <button type="button" class="btn btn-kill hidden" id="killBtn">
+              <span class="kill-dot" aria-hidden="true"></span>
+              Stop run now
+            </button>
+          </div>
+        </div>
+
+        <!-- Signature Element: Dual-Chamber Verification Strip -->
+        <section class="chamber-strip" id="chamberStrip" aria-label="Verification pipeline"></section>
+
+        <!-- Kill Switch Receipt Banner (when stopped / killed) -->
+        <section class="kill-receipt hidden" id="killReceipt" aria-label="Emergency stop receipt"></section>
+
+        <!-- Three Calibrated Instrument Cards -->
+        <section class="metrics-grid" id="metricsGrid"></section>
+
+        <!-- Detail Tabs -->
+        <div class="detail-tabs" role="tablist" aria-label="Inspection views">
+          <button type="button" class="tab-btn active" data-tab="timeline" role="tab" aria-selected="true">
+            Event timeline <span class="tab-count" id="countTimeline">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="surfaces" role="tab" aria-selected="false">
+            Coverage &amp; MCP tools <span class="tab-count" id="countSurfaces">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="audit" role="tab" aria-selected="false">
+            Audit &amp; integrity
+          </button>
+        </div>
+
+        <div class="tab-panel" id="tabTimeline"></div>
+        <div class="tab-panel hidden" id="tabSurfaces"></div>
+        <div class="tab-panel hidden" id="tabAudit"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Launch Modal -->
+  <div class="modal-backdrop hidden" id="launchModal" role="dialog" aria-modal="true" aria-labelledby="launchTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="launchTitle">Launch a Taster run</h2>
+        <button type="button" class="icon-close" id="closeLaunchBtn" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">Choose a verified preset or run a deterministic static check with traced MCP tool calls.</p>
+        <div class="preset-grid" id="presetGrid"></div>
+
+        <details class="custom-drawer">
+          <summary>Custom repository check (static + optional MCP tool calls)</summary>
+          <form id="customCheckForm" class="custom-form">
+            <label>
+              <span>Repository path or HTTPS Git URL</span>
+              <input type="text" name="repository" placeholder="./fixtures/scan_examples/mcp_stdio" required>
+            </label>
+            <div class="form-row">
+              <label>
+                <span>Network mode</span>
+                <select name="net_mode">
+                  <option value="none" selected>none (loopback only)</option>
+                  <option value="canary-only">canary-only (mock + sinkhole)</option>
+                  <option value="pypi-proxy">pypi-proxy (restricted PyPI)</option>
+                </select>
+              </label>
+              <label class="checkbox-field">
+                <input type="checkbox" name="call_mcp_tools" checked>
+                <span>Invoke listed MCP tools under syscall tracing</span>
+              </label>
+            </div>
+            <label>
+              <span>Operator config JSON (optional)</span>
+              <textarea name="operator_config_json" rows="3" placeholder='{"mcp_servers":{"example":["python","server.py"]}}'></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary">Start check</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

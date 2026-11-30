@@ -34,7 +34,7 @@ The policy rejects arbitrary shell commands, host paths, unauthorized writes, an
 
 `taster check` takes a local Python repository or supported HTTPS Git URL. A trusted helper inventories and inspects the read-only snapshot in a no-network container. The controller records the initial required coverage before the workload container starts. It runs the baseline install, imports, entry-point help, tests, and CI imports under isolated tracing.
 
-An operator can supply a typed task command and choose MCP stdio servers for metadata inspection. Repository configurations and tool descriptions are untrusted evidence. The controller validates each selected command against policy. MCP discovery adds required coverage rows for listed tools.
+An operator can supply a typed task command and choose MCP stdio servers for metadata inspection or traced tool execution (`--call-mcp-tools` / `mcp_tool_calls`). Repository configurations and tool descriptions are untrusted evidence. The controller validates each selected command against policy. MCP discovery adds required coverage rows for listed tools; when tool execution is authorized and tool metadata is stable and clean, Taster runs bounded tool calls inside the traced container and marks each tool `exercised` only on a clean non-error JSON-RPC response.
 
 The controller owns both verdicts. It judges the task against `TaskContract`, then replays approved actions in a fresh container when the task passed and evidence permits replay. It judges behavior from the recorded observations and the coverage plan. A single run owns the snapshot, stop gate, audit, and cleanup receipt. `check` uses the static planner and makes zero model requests.
 
@@ -58,6 +58,7 @@ The controller owns both verdicts. It judges the task against `TaskContract`, th
 | `sandbox/`, `llm/` | Manage Docker isolation and observations. Supply Live or recorded proposals. |
 | `kill_switch.py` | Revoke dispatch, stop the run, and verify cleanup. |
 | `audit.py`, `report.py`, `evidence.py` | Verify audit chains, render results, and check frozen release evidence. |
+| `web/` | Loopback-only stdlib HTTP workbench (`taster ui`) for live monitoring, one-click Kill Switch, MCP coverage, and offline evidence inspection. |
 
 The code reference is the v5 `src/` tree `7065e3bf` from controller `1aa2980`, published at `e38b0eb`. `main` is the documentation entry. [Frozen source](https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5/src) · [Freeze manifest](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/freeze.json) · [Versions and CI](README.md#versions-and-evidence)
 

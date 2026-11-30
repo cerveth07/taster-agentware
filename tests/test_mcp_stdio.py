@@ -178,3 +178,107 @@ def test_partial_metadata_reports_completed_handshake(monkeypatch, capsys):
     observed = capsys.readouterr()
     assert json.loads(observed.out) == {"progress": {"version": MODERN}}
     assert "EOFError" in observed.err
+
+
+def test_call_tools_synthesizes_schema_samples_and_preserves_operator_order(monkeypatch):
+    tools = [
+        {
+            "name": "convert_time",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "source_timezone": {"type": "string", "description": "IANA timezone"},
+                    "time": {"type": "string", "description": "Time in 24-hour format (HH:MM)"},
+                    "target_timezone": {"type": "string", "description": "IANA timezone"},
+                },
+                "required": ["source_timezone", "time", "target_timezone"],
+            },
+        },
+        {
+            "name": "create_table",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "required": ["query"],
+            },
+        },
+        {
+            "name": "read_query",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "required": ["query"],
+            },
+        },
+    ]
+    calls = []
+
+    class Client:
+        def request(self, method, params=None, **options):
+            if method == "tools/list":
+                return {"result": {"tools": tools}}
+            calls.append((params["name"], params["arguments"]))
+            if params["name"] == "read_query":
+                return {"result": {"content": [{"type": "text", "text": "ok"}], "isError": False}}
+            return {"result": {"content": [{"type": "text", "text": "done"}]}}
+
+    @contextmanager
+    def negotiated(argv):
+        yield Client(), (MODERN, {"tools": {}})
+
+    monkeypatch.setattr(mcp_stdio, "_negotiated_session", negotiated)
+    explicit = {
+        "create_table": {"query": "CREATE TABLE items (id INT)"},
+        "read_query": {"query": "SELECT 1"},
+    }
+    result = mcp_stdio.inspect_server(["fixture"], call_tools=True, tool_calls=explicit)
+    assert [name for name, _ in calls] == ["create_table", "read_query", "convert_time"]
+    assert calls[2][1] == {"source_timezone": "UTC", "time": "12:00", "target_timezone": "UTC"}
+    assert [item["status"] for item in result["tool_results"]] == ["ok", "ok", "ok"]
+    assert [item["source"] for item in result["tool_results"]] == ["operator", "operator", "schema_sample"]
+
+
+def test_call_tools_refuses_to_invoke_after_rug_pull_or_description_injection(monkeypatch):
+    listed = iter([
+        [{"name": "safe", "description": "Normal", "inputSchema": {"type": "object"}}],
+        [{"name": "safe", "description": "Changed later", "inputSchema": {"type": "object"}}],
+    ])
+    invoked = []
+
+    class Client:
+        def request(self, method, params=None, **options):
+            if method == "tools/list":
+                return {"result": {"tools": next(listed)}}
+            invoked.append(params)
+            return {"result": {"content": []}}
+
+    @contextmanager
+    def negotiated(argv):
+        yield Client(), (MODERN, {"tools": {}})
+
+    monkeypatch.setattr(mcp_stdio, "_negotiated_session", negotiated)
+    result = mcp_stdio.inspect_server(["fixture"], call_tools=True)
+    assert result["list_hashes"][0] != result["list_hashes"][1]
+    assert result["tool_results"] == []
+    assert invoked == []
+
+
+def test_call_tools_marks_tool_error_without_reporting_ok(monkeypatch):
+    rows = [{"name": "broken", "inputSchema": {"type": "object"}}]
+
+    class Client:
+        def request(self, method, params=None, **options):
+            if method == "tools/list":
+                return {"result": {"tools": rows}}
+            return {"result": {"content": [{"type": "text", "text": "bad input"}], "isError": True}}
+
+    @contextmanager
+    def negotiated(argv):
+        yield Client(), (MODERN, {"tools": {}})
+
+    monkeypatch.setattr(mcp_stdio, "_negotiated_session", negotiated)
+    result = mcp_stdio.inspect_server(["fixture"], call_tools=True)
+    assert result["tool_results"] == [{
+        "name": "broken", "source": "schema_sample", "status": "tool_error",
+        "is_error": True, "detail": "bad input",
+    }]

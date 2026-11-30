@@ -382,6 +382,7 @@ def _check(args: argparse.Namespace) -> int:
             state_dir=args.state_dir, profile=args.profile, net_mode=args.net_mode,
             max_steps=args.max_steps, budget_seconds=args.budget_seconds,
             keep_staging=args.keep_staging, wheelhouse=args.wheelhouse,
+            call_mcp_tools=args.call_mcp_tools,
         ),
         task=load_contract(args.task) if args.task else None,
         operator=load_operator_config(args.operator_config) if args.operator_config else None,
@@ -433,6 +434,19 @@ def _report(args: argparse.Namespace) -> int:
         print(render_summary(result))
     print(timeline, end="")
     return 0
+
+
+def _ui(args: argparse.Namespace) -> int:
+    from .web.server import serve
+
+    return serve(
+        args.state_dir,
+        evidence_dir=args.evidence_dir,
+        host=args.host,
+        port=args.port,
+        no_docker=args.no_docker,
+        open_browser=args.open,
+    )
 
 
 def _bounded(maximum):
@@ -534,6 +548,11 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("repository")
     check.add_argument("--task", type=Path)
     check.add_argument("--operator-config", type=Path, help="JSON with operator task argv and MCP metadata targets")
+    check.add_argument(
+        "--call-mcp-tools",
+        action="store_true",
+        help="Invoke listed MCP tools inside the traced sandbox using operator or schema-sampled arguments",
+    )
     check.add_argument("--planner", choices=("static",), default="static")
     check.add_argument("--profile", choices=("small", "agent"), default="small")
     check.add_argument("--net-mode", choices=NETWORK_MODES, default="none")
@@ -610,6 +629,13 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--state-dir", type=Path, default=state_directory())
     watch.add_argument("--once", action="store_true", help="Print the current view")
     watch.set_defaults(handler=_watch)
+    ui = commands.add_parser("ui", help="Launch the local loopback Web Workbench")
+    ui.add_argument("--state-dir", type=Path, default=state_directory())
+    ui.add_argument("--evidence-dir", type=Path, help="Frozen evidence directory to browse offline")
+    ui.add_argument("--host", default="127.0.0.1")
+    ui.add_argument("--port", type=int, default=8765)
+    ui.add_argument("--open", action="store_true", help="Open the workbench URL in the default browser")
+    ui.set_defaults(handler=_ui)
     commands.metavar = "{" + ",".join(verb for verb in commands.choices if not verb.startswith("_")) + "}"
     return parser
 
@@ -618,11 +644,11 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.no_docker and not (
-            args.verb in {"verify-audit", "verify-evidence", "report", "bench-poison"}
+            args.verb in {"verify-audit", "verify-evidence", "report", "bench-poison", "ui"}
             or (args.verb == "watch" and args.once)
         ):
             raise ValueError(
-                "--no-docker supports verify-audit, verify-evidence, report, bench-poison and watch --once"
+                "--no-docker supports verify-audit, verify-evidence, report, bench-poison, ui and watch --once"
             )
         return args.handler(args)
     except (DockerError, OSError, ValueError) as exc:

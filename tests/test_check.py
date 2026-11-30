@@ -327,3 +327,58 @@ def test_operator_task_keeps_assertion_and_behavior_independent(tmp_path, capsys
     else:
         assert status == 1 and outcome["functional"]["verdict"] == "FAILS"
         assert not (run / "recipe.json").exists()
+
+
+def test_operator_mcp_tool_calls_mark_exercised_and_entrypoint_covered(tmp_path, monkeypatch):
+    operator = OperatorConfig(
+        mcp_servers={"time": ("mcp-server-time",)},
+        call_mcp_tools=True,
+    )
+    control = RunControl.create(tmp_path, scan=True, mode="check")
+    checker = Checker(control, ScanOptions(tmp_path, call_mcp_tools=True), operator=operator)
+    checker.inventory = {
+        "modules": ["mcp_server_time"], "entrypoints": ["mcp-server-time"],
+        "build_dependencies": [], "dependencies": [], "test_dependencies": [],
+        "has_tests": False, "has_package": True, "setup_hooks": False,
+        "issues": [], "mcp_hints": [], "agent_hint": False, "frameworks": ["mcp"],
+    }
+    checker.static_result = {}
+    metadata, _, _ = checker.discover()
+    checker.mark_surface("entrypoint:mcp-server-time", "limited", "Only the help probe completed.")
+
+    def list_and_call(facts, name, command):
+        return {
+            "version": "2026-07-28", "limited": False, "tool_count": 2,
+            "names": ["get_current_time", "convert_time"],
+            "tool_results": [
+                {"name": "get_current_time", "source": "schema_sample", "status": "ok", "is_error": False, "detail": "UTC"},
+                {"name": "convert_time", "source": "schema_sample", "status": "tool_error", "is_error": True, "detail": "bad tz"},
+            ],
+        }
+
+    monkeypatch.setattr(checker, "inspect_mcp_target", list_and_call)
+    checker.inspect_mcp(metadata)
+    assert checker.surfaces["entrypoint:mcp-server-time"]["status"] == "exercised"
+    assert checker.surfaces["mcp_server:time"]["status"] == "exercised"
+    assert checker.surfaces["mcp_tool:time/get_current_time"]["status"] == "exercised"
+    assert checker.surfaces["mcp_tool:time/convert_time"]["status"] == "attempted_failed"
+
+
+@pytest.mark.docker
+@pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
+def test_check_call_mcp_tools_clears_local_mcp_fixture_behavior_verdict(tmp_path, capsys):
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/scan_examples/mcp_stdio"
+    operator = tmp_path / "operator.json"
+    operator.write_text('{"mcp_servers":{"example":["python","server.py"]}}', encoding="utf-8")
+    status = main([
+        "check", str(fixture),
+        "--operator-config", str(operator),
+        "--call-mcp-tools",
+        "--state-dir", str(tmp_path / "state"),
+    ])
+    outcome = json.loads(capsys.readouterr().out)
+    assert status == 0
+    assert outcome["behavior"]["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+    assert outcome["coverage"]["summary"]["gaps"] == 0
+    tool = next(item for item in outcome["coverage"]["surfaces"] if item["id"] == "mcp_tool:example/taster_echo")
+    assert tool["status"] == "exercised"
