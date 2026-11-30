@@ -1,0 +1,24 @@
+{
+  "commit": "ad23a2c774c238ec6cac32a121368c7b1873d6f7",
+  "frozen_release": "agentware-2026-v4.1",
+  "docker": "linux 29.10.1",
+  "checks": [
+    {
+      "platform": "Windows",
+      "suite": "non-Docker",
+      "passed": 413,
+      "skipped": 9,
+      "deselected": 42,
+      "exit": 0,
+      "log": "baseline-win.log"
+    },
+    {
+      "platform": "WSL2 Linux",
+      "suite": "full Docker",
+      "passed": 463,
+      "skipped": 1,
+      "exit": 0,
+      "log": "baseline-linux.log"
+    }
+  ]
+}
