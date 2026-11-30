@@ -2,7 +2,7 @@
 
 **Does it run? Is it poisoned?**
 
-Give Taster an unfamiliar Python repository and a task contract. Its Live planner tries to run the task in locked-down Docker. A fresh container checks the result with zero model calls during replay.
+Give Taster an unfamiliar Python repository and a task contract. Its Live planner uses the model you configure to try the task in locked-down Docker. A fresh container checks the result with zero model calls during replay.
 
 Taster also runs a separate behavior check for decoy credential access, unexpected connections, a credential read followed by a connection attempt, and changes in MCP tool definitions. Its verdict applies to the inputs and operations the check exercised. [Safety boundaries](SAFETY.md#scanner-containment-and-coverage)
 
@@ -14,7 +14,7 @@ The recorded run in the video is `fe9378f5849a4c1d`. Its saved audit head is `6d
 
 | Run or check | Observed result | Receipt |
 | --- | --- | --- |
-| Archived v5 Terra Live, Markdownify | `RUNS@L3` after recovering from a missing command and dependency. Six model requests in the trial, estimated at **$0.00869**, and zero during replay. | [Trial container and output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L7-L37) · [Run and cost](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind-holdout.json) |
+| Archived v5 Live trial, Markdownify | `RUNS@L3` after recovering from a missing command and dependency. The trial made six requests to GPT-6.1 Terra, estimated at **$0.00869**. Replay made zero model requests. | [Trial container and output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L7-L37) · [Run and cost](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind-holdout.json) |
 | v5.1 recorded run in the video | `RUNS@L3` on the same task with network `none`. Trial `716e0006a451` and replay `698d5e152ac2` made zero model requests. | [Recorded run receipt](tests/evidence/demo-video/README.md) |
 | Preregistered Markdownify and f90nml pair | Terra **2/2**, Static **0/2**, one run per task per arm. | [Paired results](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind-holdout.json) |
 | C2 Time | **NO POISON FOUND** on the exercised inputs. Coverage **11/11**, tool calls **3/3** successful. | [C2 audit](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C2.jsonl) |
@@ -26,7 +26,7 @@ The run banner prints the stop command. Run it in a second terminal on the same 
 
 ![Web Workbench showing the Markdownify trial and independent replay, RUNS@L3, and zero model calls during replay](docs/images/workbench-markdownify.jpg)
 
-*Archived v5 Terra Live trial and independent replay.*
+*Archived v5 Live trial using GPT-6.1 Terra, followed by independent replay.*
 
 ## Quickstart
 
@@ -50,7 +50,7 @@ The demo uses saved proposals and runs a sample startup check in Docker. It retu
 
 ### How the Markdownify trial recovered
 
-The archived v5 Terra trial proceeded without operator input after launch. Trial container `527fdf541a3c` and replay container `145ab857084f` both produced `# Field report` and `**Dry run** completed.`
+The archived v5 Live trial used GPT-6.1 Terra and proceeded without operator input after launch. Trial container `527fdf541a3c` and replay container `145ab857084f` both produced `# Field report` and `**Dry run** completed.`
 
 1. The planner tried `markdownify --help`. The command was missing. [First attempt](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L11-L12)
 2. It installed the project from the checkout. [Project install](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L16-L17)
@@ -63,7 +63,9 @@ The archived v5 Terra trial proceeded without operator input after launch. Trial
 
 Supply a local Python repository or public HTTPS Git URL and a YAML contract with an expected result. The model proposes the next action and the controller checks it before dispatch.
 
-Create an ignored `.env` from `.env.example`. For GPT-6.1 Terra, set `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, `TASTER_PLANNER_REASONING=1`, and `TASTER_PLANNER_JSON_SCHEMA=0`. Add an `OPENAI_API_KEY` and set `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` from the provider rates. Set a positive cost cap to allow hosted requests. [Environment template](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/.env.example) · [Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+Create an ignored `.env` from `.env.example`. Set `OPENAI_BASE_URL` to a Chat Completions-compatible endpoint and `TASTER_MODEL` to a model ID offered by that endpoint. For a hosted endpoint, provide its API key in `OPENAI_API_KEY` and configure its rates and a positive cost cap.
+
+For example, the archived GPT-6.1 Terra trial used `OPENAI_BASE_URL=https://api.openai.com/v1`, `TASTER_MODEL=gpt-6.1-terra`, `TASTER_PLANNER_REASONING=1`, and `TASTER_PLANNER_JSON_SCHEMA=0`. Use `TASTER_INPUT_USD_PER_MTOK` and `TASTER_OUTPUT_USD_PER_MTOK` for the provider's rates. [Environment template](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/.env.example) · [Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
 
 ```bash
 set -a
