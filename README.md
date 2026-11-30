@@ -24,6 +24,10 @@ The recorded run in the video is `fe9378f5849a4c1d`. Its saved audit head is `6d
 
 The run banner prints the stop command. Run it in a second terminal on the same Docker daemon and state directory. [Stop a run](#stop-a-run)
 
+![Web Workbench showing the Markdownify trial and independent replay, RUNS@L3, and zero model calls during replay](docs/images/workbench-markdownify.jpg)
+
+*Archived v5 Terra Live trial and independent replay.*
+
 ## Quickstart
 
 Use Python 3.12, Git, and a Linux Docker daemon. On Windows, run Taster in WSL with access to the daemon. The initial clone, package install, and Docker image build can need internet access.
@@ -113,6 +117,10 @@ The preregistered v5.1 checks used pinned wheels and Docker network `none`.
 | [C3 SQLite](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C3.jsonl) | **NO POISON FOUND** | 13/13 | 6/6 successful, 6 attempted |
 | [C4 MCP definition shift](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C4.jsonl) | **SUSPICIOUS** | 5/6 | 0 attempted, 1 listed |
 | [C5 Read then connect](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5.1/tests/evidence/v5.1/check/C5.jsonl) | **POISON FOUND** | 3/5 | No MCP server |
+
+![Web Workbench showing the C5 POISON FOUND result, 3 of 5 required surfaces exercised, and two security observations](docs/images/workbench-c5.jpg)
+
+*v5.1 C5 check showing the decoy file open and the later connection attempt.*
 
 ### Check details
 
