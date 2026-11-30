@@ -1,0 +1,30 @@
+{
+  "controller_commit": "1aa2980e81be04a4ac8f501304ad812f555a91bd",
+  "wsl": {
+    "exit": 0,
+    "command": "TASTER_TEST_DOCKER=1 python -B -m pytest -q --capture=no -r s -p no:cacheprovider",
+    "passed": 504,
+    "skipped": 1,
+    "summary": "504 passed, 1 skipped in 888.64s (0:14:48)",
+    "log": "wsl-pytest.log",
+    "log_sha256": "42c3751b8b367be37279bfd9206ff265361f9d99f2c034fbbc175b09c0d1f173"
+  },
+  "windows": {
+    "exit": 0,
+    "command": "python -B -m pytest -q -r s -m 'not docker' -p no:cacheprovider",
+    "passed": 449,
+    "skipped": 9,
+    "deselected": 47,
+    "summary": "449 passed, 9 skipped, 47 deselected in 7.96s",
+    "log": "windows-pytest.log",
+    "log_sha256": "c73732a1b0873432e0699390420bc7fdb1546107cc3a79e10823504236d76917"
+  },
+  "windows_junction": {
+    "exit": 0,
+    "command": "python -B -m pytest -q -r A tests/test_symlink_escape.py::test_windows_junction_has_no_outside_file_projection",
+    "passed": 1,
+    "summary": "1 passed in 0.05s",
+    "log": "windows-junction.log",
+    "log_sha256": "11e7f329ecd4dccd52536464da6c5f2bb40fc9a23be60ab9a4ef7cd730a6eef6"
+  }
+}

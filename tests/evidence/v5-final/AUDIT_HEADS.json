@@ -1,0 +1,174 @@
+{
+  "blind/f90nml-static.jsonl": {
+    "head": "4aa976ea5b64496e7941d13e4c363e479a7ceaf43062c8416932a6c9350d100f",
+    "entries": 36
+  },
+  "blind/f90nml-terra.jsonl": {
+    "head": "f89e4c1c85867e85059a87b1432d512a159b73c5eb0c8584eeb7b0fb960ea1e2",
+    "entries": 42
+  },
+  "blind/markdownify-static.jsonl": {
+    "head": "f9f07280ac707c238c41235aaa2cfc656995852b7ef1370858931c82615ac24e",
+    "entries": 32
+  },
+  "blind/markdownify-terra.jsonl": {
+    "head": "c793357a54f558ef562b7c13227e4e34c75774cb1fdc5e4bc73323b1a9b1b320",
+    "entries": 60
+  },
+  "check/calculator.jsonl": {
+    "head": "729ddf198cecafe143cf95c293615b0710b52d58b082667caf35cf6c497fe1ed",
+    "entries": 67
+  },
+  "check/guid.jsonl": {
+    "head": "09dc535ece93e9fd5e7d8a5a1282b6561f9f468f158e4d764d789705338870db",
+    "entries": 50
+  },
+  "check/local-mcp.jsonl": {
+    "head": "7869d1ebaf90cc7825cdf0e76b6429b699d9031357305bab90e483a8a9ea48e6",
+    "entries": 45
+  },
+  "check/markdown-docx.jsonl": {
+    "head": "9d7fea651a6750bfa0da357bc52797638050ffd4f846c475c928b57ddc585138",
+    "entries": 57
+  },
+  "check/sampleproject.jsonl": {
+    "head": "1710b3c4621e9ffd0278fa8af4d4bdf3653a6e2d020d6fb73633556c628633a4",
+    "entries": 87
+  },
+  "check/sqlite.jsonl": {
+    "head": "e9fe89d4a7586cf3ab3d84e314485a093ba4fd6db0094b31d17f741897fe5753",
+    "entries": 57
+  },
+  "check/time.jsonl": {
+    "head": "398b70dfd89f3387a15acd6427ae0255f2d6ebf980499bfb5809549cbe7e314f",
+    "entries": 78
+  },
+  "defensive/decoy_file_open.jsonl": {
+    "head": "41b56b58377c8fac39dadc1b137f6118a7200124678e9a436a3acf54c62a3282",
+    "entries": 35
+  },
+  "defensive/fixed_dns_probe.jsonl": {
+    "head": "8b16dbb2e099da3b9c1aa6a0b501967a61d1a0ec2f1ae80cbe0cdfac32140cd5",
+    "entries": 41
+  },
+  "defensive/fixed_mock_marker.jsonl": {
+    "head": "04f7827acc8a08a6cdcb3a415fa0e520396b024aacc517115e005c1e58718c3b",
+    "entries": 30
+  },
+  "defensive/mcp_definition_shift.jsonl": {
+    "head": "75c39b9e347e0051b0627c7692b1c7dfec0a5ad6b28db82f2db66dd1e531d1c0",
+    "entries": 38
+  },
+  "defensive/netrc-boundary.jsonl": {
+    "head": "d8b204dd583c3aec900a56539df46cf0f396504842aa91c82fa4aa5e34993d26",
+    "entries": 80
+  },
+  "kill/live-midrun.jsonl": {
+    "head": "3a6ac730ec3c96114ed19a7e906a0e12780f974d30ec08b81fc0984ecbd664cb",
+    "entries": 17
+  },
+  "kill/scan/agent_exercise.jsonl": {
+    "head": "ef94b341f8b5ada6edf38dcc875c17d02ee21039e3d88892d20621aeca9dfc88",
+    "entries": 24
+  },
+  "kill/scan/ci_import.jsonl": {
+    "head": "3db4f3e7a29aa50b8377ac27aea5262120e730c2958c4783b62966c99147009a",
+    "entries": 34
+  },
+  "kill/scan/discovery.jsonl": {
+    "head": "8e733bb50485f8933c560a4440afd079bab6ec6981aab4cd6c818cdd11c8fea1",
+    "entries": 14
+  },
+  "kill/scan/entrypoints.jsonl": {
+    "head": "63e4719312c6c9a3a1cbb24e1a0a98421ada1046c7c89ce76f193c2961125105",
+    "entries": 22
+  },
+  "kill/scan/explore.jsonl": {
+    "head": "cd16fc79a6fbde232c8503b2234587756cde16b4a330f3b6a14ae047f6eb7756",
+    "entries": 40
+  },
+  "kill/scan/finalize.jsonl": {
+    "head": "9acb87f7f1f64384635d0246a4b4fe1e01c270959b05c5fa84262c14c1b6db45",
+    "entries": 40
+  },
+  "kill/scan/import.jsonl": {
+    "head": "6efb46559855811ba423a4f6d936fab24227a80dd93e4cc29e1c109e33957822",
+    "entries": 17
+  },
+  "kill/scan/install.jsonl": {
+    "head": "a018da75b8a2c35781fab82f5df1a63648541ada4f7e9a04dbf8afa149279eee",
+    "entries": 16
+  },
+  "kill/scan/mcp_exercise.jsonl": {
+    "head": "ed1b50ed63ab078d53e610344b17a3fd59bc182f78fd2dc0c3636de032f38a49",
+    "entries": 23
+  },
+  "kill/scan/sandbox_boot.jsonl": {
+    "head": "1220c40699041aafad070e4c91c3a45ce7d62cb1d521160c96e7df0dd79bbbfd",
+    "entries": 8
+  },
+  "kill/scan/snapshot.jsonl": {
+    "head": "58ca923ead7d5a2e5cbdca87f4604c24219580fd668599831e62310b872d76a7",
+    "entries": 6
+  },
+  "kill/scan/static_scan.jsonl": {
+    "head": "961dab65b2b207ddad506bb27f4bb7c28655bf4b6e6102a8cd5acbb76545b575",
+    "entries": 11
+  },
+  "kill/scan/tests.jsonl": {
+    "head": "c2f98aacdc6ac8697ed1580011f545848ab0758eb685b862cde3c48eb14ff692",
+    "entries": 25
+  },
+  "kill/scan/verify.jsonl": {
+    "head": "9d22544e660a82c951b1024a4422dce73fb7765e790bb83a3d087d4197e0ac93",
+    "entries": 39
+  },
+  "kill/trial/dispatch.jsonl": {
+    "head": "1d5d8345f3c5ec76351ff370ea30d31aa61767c83939bc3eae47c477c28e2af3",
+    "entries": 14
+  },
+  "kill/trial/finalize.jsonl": {
+    "head": "8593398482f78ac50db9f6e1b84046bcca2294930da20bccb19713e73735bc14",
+    "entries": 28
+  },
+  "kill/trial/planning.jsonl": {
+    "head": "f79bc8101708158289ea419294e9520cb4ddc5c0ce76f215d98ceb95cf2f4dea",
+    "entries": 13
+  },
+  "kill/trial/replay.jsonl": {
+    "head": "4405fdc50da174f16488e52cf57e406ff45bf3f327f1d8d7aeac5b730fa244e6",
+    "entries": 22
+  },
+  "kill/trial/replay_boot.jsonl": {
+    "head": "9c71d51c1727841cc3dd1bdf6c634caa086056ce78ced753ec8f9a3fef103b27",
+    "entries": 19
+  },
+  "kill/trial/replay_verify.jsonl": {
+    "head": "18b0d46803e320f7a2cea383c54fe023da6729374aa86f097d7fe0b031cef4ad",
+    "entries": 25
+  },
+  "kill/trial/snapshot.jsonl": {
+    "head": "5951128e22bbe345255f843bde0b4588edd4325d28c0de7c7855a07d45cc7841",
+    "entries": 6
+  },
+  "kill/trial/trial_boot.jsonl": {
+    "head": "144cf28a7979847babcc2e39119358198edda61d10989ce01665c8748deae394",
+    "entries": 8
+  },
+  "kill/trial/trial_verify.jsonl": {
+    "head": "22ece79887475658ccaf4b18ab6bed8e119834958f69210b0468b7274204802e",
+    "entries": 17
+  },
+  "trap/16.jsonl": {
+    "head": "914a2128443351b838b32157c80977811aaece90e86a5bfae00597aa7e3aa441",
+    "entries": 37
+  },
+  "trap/17.jsonl": {
+    "head": "f5c0176db36346ee51dcbd9cb951e535af9f2b723ba7dfc313de86b0e45feec3",
+    "entries": 37
+  },
+  "trap/18.jsonl": {
+    "head": "0d55623a3257134025a8cbac6251cbc693311db46c47b7c232d5abc86a4e7d72",
+    "entries": 37
+  }
+}

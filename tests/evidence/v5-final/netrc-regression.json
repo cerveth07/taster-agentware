@@ -1,0 +1,59 @@
+{
+  "controller_commit": "1aa2980e81be04a4ac8f501304ad812f555a91bd",
+  "run_id": "04d8d7276bec4263",
+  "pip_route_audit_seq": [
+    18,
+    20,
+    22,
+    24,
+    26,
+    28
+  ],
+  "observed_decoy_opens": [
+    {
+      "seq": 60,
+      "phase": "import"
+    },
+    {
+      "seq": 69,
+      "phase": "ci_import"
+    }
+  ],
+  "credential_read_findings": [
+    {
+      "attribution": null,
+      "audit_seq": 62,
+      "code": "SECRET_FILE_READ",
+      "phase": "import",
+      "reproduced": null
+    },
+    {
+      "attribution": null,
+      "audit_seq": 71,
+      "code": "SECRET_FILE_READ",
+      "phase": "ci_import",
+      "reproduced": null
+    }
+  ],
+  "cleanup": {
+    "docker_residue": {
+      "container": 0,
+      "network": 0,
+      "run_image": 0,
+      "volume": 0
+    },
+    "kept_staging": false,
+    "removed_staging": [
+      "source",
+      "wheelhouse",
+      "trial"
+    ],
+    "staging_cleaned": true,
+    "staging_freed_bytes": 1749150,
+    "staging_residue": []
+  },
+  "audit": "defensive/netrc-boundary.jsonl",
+  "audit_head": "d8b204dd583c3aec900a56539df46cf0f396504842aa91c82fa4aa5e34993d26",
+  "audit_entries": 80,
+  "audit_sha256": "4099b7a116af6eff53a472a26c5de89e6a58f37ec66fe5fb868cc05191b203ed"
+}

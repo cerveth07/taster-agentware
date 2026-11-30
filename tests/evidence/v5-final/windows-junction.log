@@ -1,0 +1,5 @@
+.                                                                        [100%]
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/test_symlink_escape.py::test_windows_junction_has_no_outside_file_projection
+1 passed in 0.05s

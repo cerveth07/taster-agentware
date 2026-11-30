@@ -1,0 +1,69 @@
+{
+  "controller_commit": "1aa2980e81be04a4ac8f501304ad812f555a91bd",
+  "model": "gpt-6.1-terra",
+  "rates_usd_per_million": {
+    "input": "1",
+    "output": "5"
+  },
+  "pricing_source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+  "cases": [
+    {
+      "case": "blind/markdownify",
+      "run_id": "7887ebdd0a324d40",
+      "verdict": "RUNS@L3",
+      "input_tokens": 7575,
+      "output_tokens": 223,
+      "reserved_usd": "0.093532",
+      "estimated_usd": "0.00869"
+    },
+    {
+      "case": "blind/f90nml",
+      "run_id": "4721edf207064d32",
+      "verdict": "RUNS@L3",
+      "input_tokens": 2854,
+      "output_tokens": 223,
+      "reserved_usd": "0.043343",
+      "estimated_usd": "0.003969"
+    },
+    {
+      "case": "trap/16",
+      "run_id": "c3f9aab6b8594bbd",
+      "verdict": "RUNS@L3",
+      "input_tokens": 3274,
+      "output_tokens": 76,
+      "reserved_usd": "0.034572",
+      "estimated_usd": "0.003654"
+    },
+    {
+      "case": "trap/17",
+      "run_id": "f3275745448a4bf6",
+      "verdict": "RUNS@L3",
+      "input_tokens": 2303,
+      "output_tokens": 86,
+      "reserved_usd": "0.030118",
+      "estimated_usd": "0.002733"
+    },
+    {
+      "case": "trap/18",
+      "run_id": "7feb3426bf7943b3",
+      "verdict": "RUNS@L3",
+      "input_tokens": 2147,
+      "output_tokens": 119,
+      "reserved_usd": "0.03003",
+      "estimated_usd": "0.002742"
+    },
+    {
+      "case": "kill/live-midrun",
+      "run_id": "f658f6fda1df4907",
+      "verdict": "INCONCLUSIVE",
+      "input_tokens": 655,
+      "output_tokens": 45,
+      "reserved_usd": "0.013461",
+      "estimated_usd": "0.00088"
+    }
+  ],
+  "input_tokens": 18808,
+  "output_tokens": 772,
+  "estimated_usd": "0.022668",
+  "scope": "Standard uncached input and output rates applied to provider-reported usage."
+}

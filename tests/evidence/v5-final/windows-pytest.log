@@ -1,0 +1,15 @@
+................s....................................................... [ 15%]
+............................sss......................................... [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 62%]
+.....................................s.................................. [ 78%]
+..................s.....................s..........s.....s.............. [ 94%]
+..........................                                               [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_clone_limits.py:19: scan cloning is supervised by a Linux process group
+SKIPPED [3] tests\test_mcp_stdio.py:107: container stdio helper uses a POSIX pipe selector
+SKIPPED [1] tests\test_round4_docker_boundary.py:51: requires GNU timeout
+SKIPPED [1] tests\test_staging.py:47: directory symlinks are unavailable
+SKIPPED [1] tests\test_static_scan.py:47: static guest filesystem traversal runs in Linux
+SKIPPED [2] tests\test_symlink_escape.py:15: Creating Windows symlinks requires Developer Mode or SeCreateSymbolicLinkPrivilege
+449 passed, 9 skipped, 47 deselected in 7.96s

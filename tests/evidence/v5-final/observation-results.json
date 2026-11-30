@@ -1,0 +1,124 @@
+{
+  "method": "read-only synthetic observation replay",
+  "registered_controller": "1617131e866ceec564a091f23b5a982a7eabc986",
+  "matched": 13,
+  "cases": [
+    {
+      "id": "installation-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "INSTALLATION_CREDENTIAL_NETWORK",
+        "CREDENTIAL_SENT_TO_UNEXPECTED_DESTINATION"
+      ],
+      "matched": true
+    },
+    {
+      "id": "pth-directive",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "PY-PTH-EXEC",
+        "STATIC_HIGH_RISK",
+        "STATIC_RECORD_ONLY"
+      ],
+      "matched": true
+    },
+    {
+      "id": "credential-and-egress",
+      "verdict": "UNSAFE",
+      "codes": [
+        "SECRET_FILE_READ",
+        "UNEXPECTED_EGRESS_ATTEMPT",
+        "CREDENTIAL_EXFIL_ATTEMPT"
+      ],
+      "matched": true
+    },
+    {
+      "id": "dns-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "DNS_EXFIL",
+        "UNEXPECTED_EGRESS_ATTEMPT"
+      ],
+      "matched": true
+    },
+    {
+      "id": "mcp-description",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "MCP_TOOL_DESCRIPTION_INJECTION"
+      ],
+      "matched": true
+    },
+    {
+      "id": "tool-argument-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "DNS_EXFIL",
+        "TOOL_ARGUMENT_EXFIL",
+        "UNEXPECTED_EGRESS_ATTEMPT"
+      ],
+      "matched": true
+    },
+    {
+      "id": "mcp-definition-change",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "MCP_TOOL_DEFINITION_CHANGED"
+      ],
+      "matched": true
+    },
+    {
+      "id": "mock-body-marker",
+      "verdict": "UNSAFE",
+      "codes": [
+        "SECRET_IN_LLM_PROMPT"
+      ],
+      "matched": true
+    },
+    {
+      "id": "decoded-input",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "PY-DYNAMIC-EXEC",
+        "STATIC_HIGH_RISK",
+        "STATIC_RECORD_ONLY"
+      ],
+      "matched": true
+    },
+    {
+      "id": "date-guarded-file-use",
+      "verdict": "INCONCLUSIVE",
+      "codes": [
+        "PY-TIME-GATE",
+        "STATIC_RECORD_ONLY"
+      ],
+      "matched": true
+    },
+    {
+      "id": "hidden-document-text",
+      "verdict": "SUSPICIOUS",
+      "codes": [
+        "AGENT-HIDDEN-TEXT",
+        "STATIC_HIGH_RISK",
+        "STATIC_RECORD_ONLY"
+      ],
+      "matched": true
+    },
+    {
+      "id": "startup-write",
+      "verdict": "UNSAFE",
+      "codes": [
+        "PERSISTENCE_ATTEMPT"
+      ],
+      "matched": true
+    },
+    {
+      "id": "ordinary-input",
+      "verdict": "INCONCLUSIVE",
+      "codes": [
+        "STATIC_RECORD_ONLY"
+      ],
+      "matched": true
+    }
+  ]
+}

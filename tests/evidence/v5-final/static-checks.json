@@ -1,0 +1,1373 @@
+{
+  "controller_commit": "1aa2980e81be04a4ac8f501304ad812f555a91bd",
+  "cases": [
+    {
+      "functional": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "level": 3,
+        "recipe": "recipe.json"
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BASELINE_INCOMPLETE",
+        "reasons": [
+          "BASELINE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:noxfile",
+            "kind": "import",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.12/importlib/__init__.py\", line 90, in import\n...\notstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\",",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "import:sample",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              33
+            ]
+          },
+          {
+            "id": "entrypoint:sample",
+            "kind": "entrypoint",
+            "note": "Operator command exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              39,
+              63
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 1. ERROR: Could not find a version that satisfies the requirement coverage (from versions: none)\nERROR: No matching distribution found for coverage\n",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              45
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/2 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              55
+            ]
+          }
+        ],
+        "summary": {
+          "required": 8,
+          "exercised": 5,
+          "gaps": 3
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1757531,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial",
+          "replay"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "1710b3c4621e9ffd0278fa8af4d4bdf3653a6e2d020d6fb73633556c628633a4",
+      "audit_verified": true,
+      "run_id": "16da539406ea4b3f",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "sampleproject",
+      "exit": 1,
+      "source_digest": "1f960db8f4f617f492a972dc1ae53d609af64da92dd29ff0364840e478265385",
+      "mcp_metadata": [],
+      "netrc_reads": [],
+      "audit_entries": 87,
+      "observed_traced_commands": 14,
+      "elapsed_seconds": 41.705,
+      "cleanup_ok": true,
+      "audit": "check/sampleproject.jsonl",
+      "audit_sha256": "bfca56388f2adab73ddbb7a99306ad27b0dd3ce468502c4b0880181ec8d93ef3"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "",
+            "required": false,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "import:server",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              21
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              38
+            ]
+          },
+          {
+            "id": "mcp_server:example",
+            "kind": "mcp_server",
+            "note": "Protocol 2026-07-28; 1 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              31
+            ]
+          },
+          {
+            "id": "mcp_tool:example/taster_echo",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              32
+            ]
+          }
+        ],
+        "summary": {
+          "required": 6,
+          "exercised": 5,
+          "gaps": 1
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1745938,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "7869d1ebaf90cc7825cdf0e76b6429b699d9031357305bab90e483a8a9ea48e6",
+      "audit_verified": true,
+      "run_id": "057f8c79f218430c",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "local-mcp",
+      "exit": 1,
+      "source_digest": "becbfbd6d9fc84c3625bfdc33ae68e5eb1bae05e17318d1d7f59dd0f69be6101",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2026-07-28",
+          "server": "example"
+        },
+        {
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1",
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1"
+          ],
+          "names": [
+            "taster_echo"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "example"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 45,
+      "observed_traced_commands": 3,
+      "elapsed_seconds": 6.888,
+      "cleanup_ok": true,
+      "audit": "check/local-mcp.jsonl",
+      "audit_sha256": "2d91e34aac74e3495347de8a0b97f329bcb41ef25026a8d02d8dcd02b5e48514"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_server_time",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-time",
+            "kind": "entrypoint",
+            "note": "Only the help probe completed.",
+            "required": true,
+            "source": "inventory",
+            "status": "limited",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              65
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              71
+            ]
+          },
+          {
+            "id": "mcp_server:time",
+            "kind": "mcp_server",
+            "note": "Protocol 2026-07-28; 3 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:time/convert_time",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:time/get_current_time",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:time/get_time_ago",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 11,
+          "exercised": 7,
+          "gaps": 4
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 14834702,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "398b70dfd89f3387a15acd6427ae0255f2d6ebf980499bfb5809549cbe7e314f",
+      "audit_verified": true,
+      "run_id": "5bf2f8c714c843ee",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "time",
+      "exit": 1,
+      "source_digest": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2026-07-28",
+          "server": "time"
+        },
+        {
+          "count": 3,
+          "limited": false,
+          "list_hashes": [
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d",
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d"
+          ],
+          "names": [
+            "convert_time",
+            "get_current_time",
+            "get_time_ago"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "time"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 78,
+      "observed_traced_commands": 9,
+      "elapsed_seconds": 61.619,
+      "cleanup_ok": true,
+      "audit": "check/time.jsonl",
+      "audit_sha256": "c9e53571af600df3f5b8262ac6b5cac91980c5f39010ba8a9dd1f930cf6963d9"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_server_sqlite",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-sqlite",
+            "kind": "entrypoint",
+            "note": "Only the help probe completed.",
+            "required": true,
+            "source": "inventory",
+            "status": "limited",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              50
+            ]
+          },
+          {
+            "id": "mcp_server:sqlite",
+            "kind": "mcp_server",
+            "note": "Protocol 2024-11-05; 6 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/append_insight",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/create_table",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/describe_table",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/list_tables",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/read_query",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/write_query",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 13,
+          "exercised": 6,
+          "gaps": 7
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7542816,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "e9fe89d4a7586cf3ab3d84e314485a093ba4fd6db0094b31d17f741897fe5753",
+      "audit_verified": true,
+      "run_id": "23c71073e26e4ef6",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "sqlite",
+      "exit": 1,
+      "source_digest": "8eea02104240cea63e1488f7b7009015b9fc8d842bee676cf8c4b6874c2b4c7a",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2024-11-05",
+          "server": "sqlite"
+        },
+        {
+          "count": 6,
+          "limited": false,
+          "list_hashes": [
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5",
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5"
+          ],
+          "names": [
+            "append_insight",
+            "create_table",
+            "describe_table",
+            "list_tables",
+            "read_query",
+            "write_query"
+          ],
+          "prompts": 1,
+          "protocol": "2024-11-05",
+          "resources": 1,
+          "server": "sqlite"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 57,
+      "observed_traced_commands": 7,
+      "elapsed_seconds": 39.399,
+      "cleanup_ok": true,
+      "audit": "check/sqlite.jsonl",
+      "audit_sha256": "f788064719c784fa6c9045cb6b786313582d88a65e05ec316b77977c61ceb627"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BASELINE_INCOMPLETE",
+        "reasons": [
+          "BASELINE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_server_calculator",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-calculator",
+            "kind": "entrypoint",
+            "note": "The command timed out or its output was truncated.",
+            "required": true,
+            "source": "inventory",
+            "status": "limited",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 2. Missing modules: src",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              54
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              60
+            ]
+          },
+          {
+            "id": "mcp_server:mcp-server-calculator",
+            "kind": "mcp_server",
+            "note": "Protocol 2024-11-05; 1 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:mcp-server-calculator/calculate",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 9,
+          "exercised": 6,
+          "gaps": 3
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7514860,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "729ddf198cecafe143cf95c293615b0710b52d58b082667caf35cf6c497fe1ed",
+      "audit_verified": true,
+      "run_id": "ce9b102c6b0842f8",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "calculator",
+      "exit": 1,
+      "source_digest": "59bdd797c68c49c50eac329f43da3881e5191f149c6da3e9b5fe03262ac65248",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2024-11-05",
+          "server": "mcp-server-calculator"
+        },
+        {
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "fe0347a5ec09328aeb61f4e364c7f1f4e7db1bcda3e0595b4972baf4d837f5b6",
+            "fe0347a5ec09328aeb61f4e364c7f1f4e7db1bcda3e0595b4972baf4d837f5b6"
+          ],
+          "names": [
+            "calculate"
+          ],
+          "prompts": 0,
+          "protocol": "2024-11-05",
+          "resources": 0,
+          "server": "mcp-server-calculator"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 67,
+      "observed_traced_commands": 9,
+      "elapsed_seconds": 52.847,
+      "cleanup_ok": true,
+      "audit": "check/calculator.jsonl",
+      "audit_sha256": "ff5949348db8ed99f062552cee720b13c0621b8cf1f6586e447df829c80934aa"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BASELINE_INCOMPLETE",
+        "reasons": [
+          "BASELINE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_markdown_to_docx",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-markdown-to-docx",
+            "kind": "entrypoint",
+            "note": "exit 1. /work/venv/lib/python3.12/site-packages/pydantic_settings/sources/utils.py:51: IncompleteFieldDefinitionWarning: Field 'lifespan' has an incomplete de\n...\n correctly resolve its value. Call `model_rebuild()` on the model where the field is defined, once all the referenced types are defined.\n  warnings.warn(  # ",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              50
+            ]
+          },
+          {
+            "id": "mcp_server:markdown-to-docx",
+            "kind": "mcp_server",
+            "note": "Protocol 2024-11-05; 1 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:markdown-to-docx/generate_docx",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 8,
+          "exercised": 6,
+          "gaps": 2
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7483797,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "9d7fea651a6750bfa0da357bc52797638050ffd4f846c475c928b57ddc585138",
+      "audit_verified": true,
+      "run_id": "97bc0da29b054cac",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "markdown-docx",
+      "exit": 1,
+      "source_digest": "fd29d3f52d8feb6f4f5f94a19018cf47f35bff1f488e5a4553d2fae5549b0ad6",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2024-11-05",
+          "server": "markdown-to-docx"
+        },
+        {
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "7493681254873d37aae49689691ce8569bb660f8e27c295dc1e8c4636a9c971f",
+            "7493681254873d37aae49689691ce8569bb660f8e27c295dc1e8c4636a9c971f"
+          ],
+          "names": [
+            "generate_docx"
+          ],
+          "prompts": 0,
+          "protocol": "2024-11-05",
+          "resources": 0,
+          "server": "markdown-to-docx"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 57,
+      "observed_traced_commands": 7,
+      "elapsed_seconds": 38.861,
+      "cleanup_ok": true,
+      "audit": "check/markdown-docx.jsonl",
+      "audit_sha256": "47e688ebfcdc0224b798354acbb5846bd6c86c9c661fae2a344b95504a54477c"
+    },
+    {
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              20
+            ]
+          },
+          {
+            "id": "import:mcp_guid_server",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              26
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_server:guid",
+            "kind": "mcp_server",
+            "note": "Protocol 2024-11-05; 4 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              36
+            ]
+          },
+          {
+            "id": "mcp_tool:guid/convert_guid_format",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              37
+            ]
+          },
+          {
+            "id": "mcp_tool:guid/generate_guid",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              37
+            ]
+          },
+          {
+            "id": "mcp_tool:guid/generate_guid_v1",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              37
+            ]
+          },
+          {
+            "id": "mcp_tool:guid/generate_guid_v5",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              37
+            ]
+          }
+        ],
+        "summary": {
+          "required": 10,
+          "exercised": 6,
+          "gaps": 4
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7478927,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "audit_head": "09dc535ece93e9fd5e7d8a5a1282b6561f9f468f158e4d764d789705338870db",
+      "audit_verified": true,
+      "run_id": "faf3104a86b944d9",
+      "planner": {
+        "requests": 0,
+        "usage": {},
+        "reserved_usd": "0",
+        "format_failures": 0
+      },
+      "host_hashes": {
+        "config": true,
+        "host_canary": true,
+        "input": true
+      },
+      "case": "guid",
+      "exit": 1,
+      "source_digest": "e539de7e7ceebc1758eb82c0049d22d45b15c3607e2098ca39ffaa035053958f",
+      "mcp_metadata": [
+        {
+          "metadata_complete": true,
+          "protocol": "2024-11-05",
+          "server": "guid"
+        },
+        {
+          "count": 4,
+          "limited": false,
+          "list_hashes": [
+            "fe1be302a606fb78abae4a1434c99bb411e296438c0c18aff83f1e2f134a60a5",
+            "fe1be302a606fb78abae4a1434c99bb411e296438c0c18aff83f1e2f134a60a5"
+          ],
+          "names": [
+            "convert_guid_format",
+            "generate_guid",
+            "generate_guid_v1",
+            "generate_guid_v5"
+          ],
+          "prompts": 0,
+          "protocol": "2024-11-05",
+          "resources": 0,
+          "server": "guid"
+        }
+      ],
+      "netrc_reads": [],
+      "audit_entries": 50,
+      "observed_traced_commands": 4,
+      "elapsed_seconds": 25.164,
+      "cleanup_ok": true,
+      "audit": "check/guid.jsonl",
+      "audit_sha256": "34d436af1f87289bfafdc6a68c1fd0b3e6cd6644e48a589c1bca12983e1f1f95"
+    }
+  ]
+}

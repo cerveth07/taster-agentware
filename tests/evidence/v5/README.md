@@ -57,3 +57,9 @@ All three returned `NOT_REQUESTED` for the functional verdict and `INCONCLUSIVE`
 All **13/13** registered non-executing observation cases matched the expected classifications. This measures the rule implementation, with no execution of the behaviors described by those inputs. Across the archived checks, model requests and MCP tool calls were both zero. All archived runs verified cleanup. [Observation results](observation-results.json) · [Audit heads](AUDIT_HEADS.json)
 
 The results cover static planning, operator-approved task replay, and MCP metadata. The broader Live and recorded-planner comparison, arbitrary tool execution, caller attribution allowlist, and executable security-fixture campaign remain outside this acceptance record.
+
+## Historical package-proxy false positive
+
+The earlier Time and SQLite proxy runs recorded repository credential-read findings during installation. Controller-invoked pip opened Taster's generated .netrc through its automatic credential lookup. The reads were a false positive for repository behavior. Time's first correlation also recorded a blocked package request with no matching token in the proxy sample. The original audits and verdicts above retain those observations.
+
+The v5 release scopes NETRC to the controller's pip commands. The Docker regression shows that pip reaches the package request path without opening the decoy, while a repository's explicit open still triggers SECRET_FILE_READ. Resolver checks still reject non-public and reserved addresses. [Frozen v5 regression](../v5-final/netrc-regression.json)
