@@ -103,7 +103,8 @@ class Checker(Scanner):
         inventory = self.inventory
         self.modules = inventory["modules"]
         entrypoints = frozenset(inventory["entrypoints"])
-        dependencies = named_requirements((*inventory["build_dependencies"], *inventory["dependencies"]))
+        declared = set(inventory["build_dependencies"]) | set(inventory["dependencies"])
+        dependencies = named_requirements(sorted(declared))
         has_tests = inventory["has_tests"]
         test_requirements = named_requirements(inventory["test_dependencies"])
         self.test_requirements = test_requirements or ("pytest",)
@@ -112,7 +113,12 @@ class Checker(Scanner):
         ):
             self.test_requirements += ("pytest",)
         package_limit = 31 if inventory["has_package"] else 32
-        limited = bool(inventory["issues"] or len(dependencies) > package_limit)
+        issues = list(inventory["issues"])
+        if len(dependencies) != len(declared) or len(test_requirements) != len(inventory["test_dependencies"]):
+            issues.append("UNSUPPORTED_DEPENDENCY_DECLARATION")
+        if len(dependencies) > package_limit:
+            issues.append("INSTALL_TARGET_LIMIT")
+        limited = bool(issues)
         self.metadata = RepoFacts(
             policy=PolicyContext(
                 declared_dependencies=frozenset((*dependencies, *self.test_requirements) if has_tests else dependencies),
@@ -137,7 +143,7 @@ class Checker(Scanner):
             }
 
         add("inventory", status="limited" if limited else "exercised",
-            note=", ".join(inventory["issues"]) or ("package count exceeds one install step" if limited else ""))
+            note=", ".join(issues))
         add("install", required=bool(dependencies or inventory["has_package"]))
         for module in self.modules:
             add("import", module)

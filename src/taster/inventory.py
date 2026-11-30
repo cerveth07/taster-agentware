@@ -199,6 +199,8 @@ def inventory_tree(root):
 
     pyproject = read_toml(entries["pyproject.toml"]) if "pyproject.toml" in entries else {}
     project = _table(pyproject.get("project"))
+    if set(_strings(project.get("dynamic"))) & {"dependencies", "optional-dependencies", "scripts", "entry-points"}:
+        issues.add("DYNAMIC_PROJECT_METADATA")
     tool = _table(pyproject.get("tool"))
     uv = _table(tool.get("uv"))
     entrypoints = [

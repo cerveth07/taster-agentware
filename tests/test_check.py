@@ -8,6 +8,7 @@ import pytest
 from taster.audit import verify
 from taster.check import Checker, OperatorConfig
 from taster.cli import main
+from taster.honeytoken import patterns
 from taster.inventory import inventory_tree
 from taster.kill_switch import RunControl, Stopped, digest_stamp
 from taster.models import RunCommand, SecurityEvent
@@ -168,6 +169,22 @@ def test_check_correlates_recorded_read_and_egress_across_steps(tmp_path):
         )
     stop = checker.control.stop_marker()
     assert stop["unsafe"] and stop["reason"] == "CREDENTIAL_EXFIL_ATTEMPT"
+
+
+def test_check_receipts_redact_generated_values_from_synthetic_observations(tmp_path):
+    control = RunControl.create(tmp_path, mode="check", scan=True, keep_staging=False)
+    checker = Checker(control, ScanOptions(tmp_path))
+    token = checker.tokens[0]
+    checker.sandbox = SimpleNamespace(trace_actions=False)
+    checker.exercise(
+        "task", "run_command", {"argv": ["example"], "env_overrides": {"LABEL": token.value}},
+        lambda seconds: CommandResult(0, "", token.value, 0, False),
+    )
+    outcome = control.finish(None, checker.result("BASELINE_INCOMPLETE"))
+    assert outcome["behavior"]["findings"][0]["code"] == "SECRET_TOUCHED"
+    for name in ("audit.jsonl", "report.md", "result.json"):
+        text = (control.directory / name).read_text(encoding="utf-8")
+        assert all(value not in text for value in patterns(token))
 
 
 @pytest.mark.docker
