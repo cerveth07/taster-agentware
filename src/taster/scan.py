@@ -636,13 +636,7 @@ class Scanner:
 
     def run(self, repository: str):
         self.control.phase("snapshot")
-        minimum = int(os.environ.get("TASTER_SCAN_MIN_FREE_BYTES", str(5 * 1024**3)))
-        if minimum < 0:
-            raise ValueError("scan minimum free space must be nonnegative")
-        free = shutil.disk_usage(self.control.directory).free
-        if free < minimum:
-            self.control.emit("LOW_DISK_SPACE", free_bytes=free, minimum_bytes=minimum)
-            return "LOW_DISK_SPACE"
+        self.check_disk_space()
 
         with file_lock(self.control.staging_lock):
             timeout = min(120, self.check())
@@ -754,6 +748,25 @@ class Scanner:
             return reason or "BASELINE_PROTOCOL_COVERAGE_INCOMPLETE"
         return reason
 
+    def check_disk_space(self):
+        minimum = int(os.environ.get("TASTER_SCAN_MIN_FREE_BYTES", str(5 * 1024**3)))
+        if minimum < 0:
+            raise ValueError("scan minimum free space must be nonnegative")
+        extra_paths = os.environ.get("TASTER_HOST_DISK_PATHS", "").split(os.pathsep)
+        for target in dict.fromkeys((str(self.control.directory), *extra_paths)):
+            if not target:
+                continue
+            path = Path(target).expanduser()
+            label = sanitize(str(path), self.tokens, limit=500)
+            try:
+                free = shutil.disk_usage(path).free
+            except OSError as error:
+                self.control.emit("DISK_CHECK_UNAVAILABLE", path=label)
+                raise ScanIncomplete("DISK_CHECK_UNAVAILABLE", f"Cannot check free space at {label}.") from error
+            if free < minimum:
+                self.control.emit("LOW_DISK_SPACE", path=label, free_bytes=free, minimum_bytes=minimum)
+                raise ScanIncomplete("LOW_DISK_SPACE", f"{label} has {free:,} free bytes. Need {minimum:,}.")
+
     def result(self, reason: str | None, detail: str = ""):
         counts = self.static_result["counts"] if self.static_result else {}
         decision = decide_scan(
@@ -789,7 +802,9 @@ class Scanner:
 
 
 class ScanIncomplete(RuntimeError):
-    pass
+    def __init__(self, reason, detail=""):
+        super().__init__(reason)
+        self.detail = detail
 
 
 def run_scan(repository: str, options: ScanOptions, *, announce=None):
@@ -811,7 +826,7 @@ def run_scan(repository: str, options: ScanOptions, *, announce=None):
     except Stopped as error:
         reason, detail = "OPERATOR_STOP", str(error)
     except ScanIncomplete as error:
-        reason = str(error)
+        reason, detail = str(error), error.detail
     except RepositoryTooLarge as error:
         reason, detail = "REPOSITORY_TOO_LARGE", str(error)
     except (BudgetExceeded, TimeoutError) as error:

@@ -75,6 +75,44 @@ def test_low_disk_scan_keeps_a_verifiable_result(tmp_path, monkeypatch, capsys):
     assert verify(run / "audit.jsonl", output["audit_head"]).entries > 0
 
 
+@pytest.mark.parametrize(("free", "reason"), [(7, "LOW_DISK_SPACE"), (None, "DISK_CHECK_UNAVAILABLE")])
+def test_additional_host_disk_blocks_scan_before_docker(tmp_path, monkeypatch, capsys, free, reason):
+    import json
+    import os
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    import taster.scan as scanning
+    from taster.cli import main
+
+    healthy, constrained = tmp_path / "healthy-disk", tmp_path / "constrained-disk"
+    checked = []
+
+    def disk_usage(path):
+        checked.append(Path(path))
+        if path == constrained and free is None:
+            raise OSError("unavailable")
+        return SimpleNamespace(free=free if path == constrained else 20)
+
+    def unexpected_docker():
+        pytest.fail("disk preflight must finish before contacting Docker")
+
+    monkeypatch.setattr(scanning.shutil, "disk_usage", disk_usage)
+    monkeypatch.setattr(scanning, "Docker", unexpected_docker)
+    monkeypatch.setenv("TASTER_SCAN_MIN_FREE_BYTES", "10")
+    monkeypatch.setenv("TASTER_HOST_DISK_PATHS", os.pathsep.join(map(str, (healthy, constrained))))
+    state = tmp_path / "state"
+
+    assert main(["scan", str(tmp_path / "repo"), "--state-dir", str(state)]) == 1
+    result = json.loads(capsys.readouterr().out)
+    run, = state.iterdir()
+    assert checked[:3] == [run, healthy, constrained]
+    assert checked.count(constrained) == 1
+    assert result["reason"] == reason and str(constrained) in result["detail"]
+    assert str(constrained) in (run / "report.md").read_text(encoding="utf-8")
+    assert result["audit_verified"] and result["cleanup"]["staging_cleaned"]
+
+
 
 def test_discovery_uses_strict_guest_relative_paths():
     from types import SimpleNamespace
