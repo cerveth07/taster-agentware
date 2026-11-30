@@ -6,10 +6,12 @@ from functools import partial
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
+from pydantic import Field, field_validator
 
 from .check_receipt import initial_functional
 from .fsm import _repo_relative, workspace_changes
 from .honeytoken import classify, patterns
+from .inventory import ENTRYPOINT_NAME
 from .kill_switch import digest_stamp, write_text
 from .llm.sanitizer import sanitize, stderr_excerpt
 from .models import Arguments, FrozenModel, InstallDeps, Recipe, RunCommand, SecurityEvent, TaskContract
@@ -23,7 +25,15 @@ MISSING_MODULE = re.compile(r"""No module named ['"]([A-Za-z_][A-Za-z0-9_.]{0,12
 
 
 class OperatorConfig(FrozenModel):
-    task_argv: Arguments
+    task_argv: Arguments | None = None
+    mcp_servers: dict[str, Arguments] = Field(default_factory=dict, max_length=8)
+
+    @field_validator("mcp_servers")
+    @classmethod
+    def server_ids(cls, value):
+        if any(not ENTRYPOINT_NAME.fullmatch(name) for name in value):
+            raise ValueError("server IDs must use letters, digits, dots, underscores, or hyphens")
+        return value
 
 
 def load_operator_config(path):
@@ -118,8 +128,11 @@ class Checker(Scanner):
 
         def add(kind, target=None, *, required=True, source="inventory", note="", status="not_attempted"):
             key = kind if target is None else f"{kind}:{target}"
+            identifier = sanitize(key, self.tokens, limit=192)
+            if identifier != key:
+                identifier = f"{kind}:redacted-{len(self.surfaces) + 1}"
             self.surfaces[key] = {
-                "id": key, "kind": kind, "required": required, "source": source,
+                "id": identifier, "kind": kind, "required": required, "source": source,
                 "status": status, "note": note,
             }
 
@@ -133,11 +146,13 @@ class Checker(Scanner):
         if has_tests:
             add("tests")
         add("ci_env", note="Import coverage requires at least one module.")
-        for server in inventory["mcp_hints"]:
-            add("mcp_server", server, source="repo_hint",
-                note="Repository configuration is untrusted. A launch was not authorized.")
+        approved_servers = self.operator.mcp_servers if self.operator else {}
+        for server in sorted(set(inventory["mcp_hints"]) | approved_servers.keys()):
+            approved = server in approved_servers
+            add("mcp_server", server, source="operator" if approved else "repo_hint",
+                note="" if approved else "Repository configuration alone cannot authorize a launch.")
         frameworks = set(inventory["frameworks"]) | set(self.static_result.get("frameworks", ()))
-        if frameworks & {"mcp", "fastmcp"} and not inventory["mcp_hints"]:
+        if frameworks & {"mcp", "fastmcp"} and not (inventory["mcp_hints"] or approved_servers):
             add("mcp_server", "discovered", note="No authorized server launch is configured.")
         if inventory["agent_hint"] or frameworks & {"openai", "anthropic"}:
             add("agent_run", "discovered", source="repo_hint" if inventory["agent_hint"] else "inventory",
@@ -156,7 +171,7 @@ class Checker(Scanner):
         if surface["status"] == "exercised" and status != "exercised":
             return
         surface.update(status=status, note=sanitize(note, self.tokens, limit=320))
-        self.control.emit("SURFACE_STATUS", id=key, status=status, note=surface["note"])
+        self.control.emit("SURFACE_STATUS", id=surface["id"], status=status, note=surface["note"])
 
     def start_sandbox(self, workspace, source, wheelhouse, image, sidecar, tracer):
         super().start_sandbox(workspace, source, wheelhouse, image, sidecar, tracer)
@@ -191,7 +206,9 @@ class Checker(Scanner):
             "tests": "tests", "ci_import": "ci_env",
         }.get(phase)
         try:
-            accepted = super().exercise(phase, kind, action, capture)
+            accepted = super().exercise(
+                phase, kind, action, capture, evidence_phase="install" if kind == "install_deps" else None,
+            )
         except ScanIncomplete as error:
             if key:
                 self.mark_surface(key, "limited", str(error))
@@ -227,7 +244,37 @@ class Checker(Scanner):
         return accepted
 
     def inspect_mcp(self, metadata):
-        pass
+        if self.operator is None or not self.operator.mcp_servers:
+            return
+        self.control.phase("mcp_exercise")
+        self.coverage["mcp_configs"] = len(self.operator.mcp_servers)
+        self.coverage["mcp_servers_discovered"] = len(self.operator.mcp_servers)
+        for server, argv in sorted(self.operator.mcp_servers.items()):
+            label = sanitize(server, self.tokens, limit=80)
+            self.control.emit("OPERATOR_MCP_SERVER", source="operator", server=label,
+                              argv=[sanitize(arg, self.tokens, limit=240) for arg in argv])
+            payload = self.inspect_mcp_target(metadata, label, {"command": argv[0], "args": list(argv[1:])})
+            key = f"mcp_server:{server}"
+            if payload is None:
+                self.mark_surface(key, "attempted_failed", "MCP metadata was not established.")
+                continue
+            status = "limited" if payload["limited"] else "exercised"
+            self.mark_surface(key, status, f"Protocol {payload['version']}; {payload['tool_count']} tools listed.")
+            tools = []
+            for index, name in enumerate(payload["names"][:32], 1):
+                safe_name = sanitize(name, self.tokens, limit=80)
+                suffix = safe_name if ENTRYPOINT_NAME.fullmatch(safe_name) else f"tool-{index}"
+                identifier = f"mcp_tool:{server}/{suffix}"
+                if identifier in self.surfaces:
+                    identifier = f"mcp_tool:{server}/listed-{index}"
+                item = {
+                    "id": identifier, "kind": "mcp_tool", "required": True, "source": "inventory",
+                    "status": "not_attempted", "note": "The operator authorized metadata inspection.",
+                }
+                self.surfaces[identifier] = item
+                tools.append(item)
+            if tools:
+                self.control.emit("SURFACE_PLAN", surfaces=tools)
 
     def exercise_agent(self, executor):
         pass
@@ -276,7 +323,7 @@ class Checker(Scanner):
         return not artifacts
 
     def probe_task(self):
-        if self.operator is None:
+        if self.operator is None or self.operator.task_argv is None:
             self.functional["reason"] = "TASK_OPERATOR_COMMAND_REQUIRED"
             return
         if not self.coverage["install_completed"]:
@@ -390,7 +437,9 @@ class Checker(Scanner):
 
 
 def run_check(repository: str, options, *, task: TaskContract | None = None, operator=None, announce=None):
-    if operator is not None and task is None:
+    if options.explorer != "none" or options.probe_mcp_echo:
+        raise ValueError("check uses static planning and MCP metadata inspection")
+    if operator is not None and operator.task_argv is not None and task is None:
         raise ValueError("an operator task command requires --task")
     task_summary = {"description": sanitize(task.description)} if task else None
     return _run_scanner(

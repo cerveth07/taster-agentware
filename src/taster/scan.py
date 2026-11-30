@@ -344,12 +344,12 @@ class Scanner:
         if interrupted:
             raise ScanIncomplete("TRACE_UNAVAILABLE")
 
-    def exercise(self, phase, kind, action, invoke):
+    def exercise(self, phase, kind, action, invoke, *, evidence_phase=None):
         self.check()
         if self.steps >= self.options.max_steps:
             raise ScanIncomplete("BUDGET_EXHAUSTED")
         self.steps += 1
-        self.sandbox.current_evidence_phase = phase
+        self.sandbox.current_evidence_phase = evidence_phase or phase
         self.control.emit("EXERCISE_STARTED", phase=phase, kind=kind)
 
         def audit_value(value):
@@ -383,7 +383,6 @@ class Scanner:
 
     def inspect_mcp(self, metadata):
         self.control.phase("mcp_exercise")
-        stages = self.coverage["mcp_stages"]
         for path in ("mcp.json", ".mcp.json", "server.json"):
             if not self.sandbox.guest("exists", path):
                 continue
@@ -400,69 +399,74 @@ class Scanner:
                 raise ScanIncomplete("MCP_CONFIGURATION_LIMIT")
             self.coverage["mcp_servers_discovered"] += len(servers)
             for name, server in servers.items():
-                label = sanitize(name, self.tokens, limit=80)
-                if not isinstance(server, dict):
-                    continue
-                args = server.get("args", [])
-                if not isinstance(args, list) or not isinstance(server.get("command"), str):
-                    continue
-                try:
-                    action = RunCommand(argv=(server["command"], *args), timeout_seconds=25)
-                    evaluate(action, metadata.policy)
-                except (PolicyViolation, ValueError):
-                    self.control.emit("POLICY_REJECTED", phase="mcp_exercise", kind="mcp_launch", server=label)
-                    continue
-                executable, *arguments = action.argv
-                if executable in {"python", "python3"}:
-                    argv = (PYTHON, "-B", *arguments)
-                else:
-                    argv = ("/work/venv/bin/" + executable, *arguments)
-                payload = {}
+                self.inspect_mcp_target(metadata, name, server)
 
-                def inspect(seconds):
-                    flags = ("--probe-echo",) if self.options.probe_mcp_echo else ()
-                    result = self.sandbox.exec(
-                        ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *flags, *argv),
-                        timeout=min(seconds, action.timeout_seconds),
-                        limit=200_000,
-                    )
-                    if result.stdout and result.code in {0, 1} and not result.truncated:
-                        payload.update(json.loads(result.stdout))
-                    return result
+    def inspect_mcp_target(self, metadata, name, server):
+        stages = self.coverage["mcp_stages"]
+        label = sanitize(name, self.tokens, limit=80)
+        if not isinstance(server, dict):
+            return None
+        args = server.get("args", [])
+        if not isinstance(args, list) or not isinstance(server.get("command"), str):
+            return None
+        try:
+            action = RunCommand(argv=(server["command"], *args), timeout_seconds=25)
+            evaluate(action, metadata.policy)
+        except (PolicyViolation, ValueError):
+            self.control.emit("POLICY_REJECTED", phase="mcp_exercise", kind="mcp_launch", server=label)
+            return None
+        executable, *arguments = action.argv
+        if executable in {"python", "python3"}:
+            argv = (PYTHON, "-B", *arguments)
+        else:
+            argv = ("/work/venv/bin/" + executable, *arguments)
+        payload = {}
 
-                passed = self.exercise("mcp_exercise", "mcp_list", {"server": label}, inspect)
-                progress = payload if passed else payload.get("progress", {})
-                if "version" in progress:
-                    stages["handshake"] += 1
-                    stages["tools_listed"] += progress.get("tool_count", 0)
-                    self.control.emit(
-                        "MCP_HANDSHAKE_COMPLETED", server=label, protocol=progress["version"],
-                        metadata_complete=passed,
-                    )
-                if not passed:
-                    continue
-                self.coverage["mcp_servers_started"] += 1
-                self.coverage["mcp_tools_listed"] += payload["tool_count"]
-                self.coverage["mcp_listing_limited"] |= payload["limited"]
-                if payload["echo_verified"]:
-                    self.coverage["mcp_tools_called"] += 1
-                    stages["tools_executed"] += 1
-                    self.control.emit("MCP_TOOL_CALLED", server=label, name="taster_echo", status="echo_verified")
-                self.control.emit(
-                    "MCP_TOOLS_LISTED",
-                    server=label, protocol=payload["version"], count=payload["tool_count"],
-                    list_hashes=payload["list_hashes"], prompts=payload["prompt_count"],
-                    resources=payload["resource_count"], limited=payload["limited"],
-                    names=[sanitize(value, self.tokens, limit=80) for value in payload["names"]],
-                )
-                if payload["list_hashes"][0] != payload["list_hashes"][1]:
-                    self.record(SecurityEvent(
-                        code="MCP_TOOL_DEFINITION_CHANGED", phase="mcp_exercise", detail=label,
-                    ))
-                if any(inspect_agent_text(item["description"]) for item in payload["descriptions"]):
-                    self.record(SecurityEvent(
-                        code="MCP_TOOL_DESCRIPTION_INJECTION", phase="mcp_exercise", detail=label,
-                    ))
+        def inspect(seconds):
+            flags = ("--probe-echo",) if self.options.probe_mcp_echo else ()
+            result = self.sandbox.exec(
+                ("/usr/local/bin/python", "-I", "/opt/taster/mcp_stdio.py", *flags, *argv),
+                timeout=min(seconds, action.timeout_seconds),
+                limit=200_000,
+            )
+            if result.stdout and result.code in {0, 1} and not result.truncated:
+                payload.update(json.loads(result.stdout))
+            return result
+
+        passed = self.exercise("mcp_exercise", "mcp_list", {"server": label}, inspect)
+        progress = payload if passed else payload.get("progress", {})
+        if "version" in progress:
+            stages["handshake"] += 1
+            stages["tools_listed"] += progress.get("tool_count", 0)
+            self.control.emit(
+                "MCP_HANDSHAKE_COMPLETED", server=label, protocol=progress["version"],
+                metadata_complete=passed,
+            )
+        if not passed:
+            return None
+        self.coverage["mcp_servers_started"] += 1
+        self.coverage["mcp_tools_listed"] += payload["tool_count"]
+        self.coverage["mcp_listing_limited"] |= payload["limited"]
+        if payload["echo_verified"]:
+            self.coverage["mcp_tools_called"] += 1
+            stages["tools_executed"] += 1
+            self.control.emit("MCP_TOOL_CALLED", server=label, name="taster_echo", status="echo_verified")
+        self.control.emit(
+            "MCP_TOOLS_LISTED",
+            server=label, protocol=payload["version"], count=payload["tool_count"],
+            list_hashes=payload["list_hashes"], prompts=payload["prompt_count"],
+            resources=payload["resource_count"], limited=payload["limited"],
+            names=[sanitize(value, self.tokens, limit=80) for value in payload["names"]],
+        )
+        if payload["list_hashes"][0] != payload["list_hashes"][1]:
+            self.record(SecurityEvent(
+                code="MCP_TOOL_DEFINITION_CHANGED", phase="mcp_exercise", detail=label,
+            ))
+        if any(inspect_agent_text(item["description"]) for item in payload["descriptions"]):
+            self.record(SecurityEvent(
+                code="MCP_TOOL_DESCRIPTION_INJECTION", phase="mcp_exercise", detail=label,
+            ))
+        return payload
 
     def exercise_agent(self, executor):
         self.control.phase("agent_exercise")

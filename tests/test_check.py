@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from taster.audit import verify
-from taster.check import Checker
+from taster.check import Checker, OperatorConfig
 from taster.cli import main
 from taster.inventory import inventory_tree
 from taster.kill_switch import RunControl, Stopped, digest_stamp
@@ -102,6 +102,30 @@ def test_repository_config_does_not_grant_launch_authority(tmp_path):
         assert checker.surfaces[key]["required"]
 
 
+def test_operator_mcp_metadata_leaves_tools_unexercised(tmp_path, monkeypatch):
+    operator = OperatorConfig(mcp_servers={"example": ("python", "server.py")})
+    control = RunControl.create(tmp_path, scan=True, mode="check")
+    checker = Checker(control, ScanOptions(tmp_path), operator=operator)
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/scan_examples/mcp_stdio"
+    checker.inventory = inventory_tree(fixture)
+    checker.static_result = {}
+    metadata, _, _ = checker.discover()
+    calls = []
+
+    def list_metadata(facts, name, command):
+        calls.append((name, command))
+        return {"version": "2026-07-28", "limited": False, "tool_count": 1, "names": ["taster_echo"]}
+
+    monkeypatch.setattr(checker, "inspect_mcp_target", list_metadata)
+    checker.inspect_mcp(metadata)
+    assert calls == [("example", {"command": "python", "args": ["server.py"]})]
+    assert checker.surfaces["mcp_server:example"]["status"] == "exercised"
+    assert checker.surfaces["mcp_server:example"]["source"] == "operator"
+    tool = checker.surfaces["mcp_tool:example/taster_echo"]
+    assert tool["required"] and tool["status"] == "not_attempted"
+    assert checker.coverage["mcp_tools_called"] == 0
+
+
 def test_check_installs_declared_test_packages_and_reports_missing_import(tmp_path):
     checker = Checker(RunControl.create(tmp_path, scan=True, mode="check"), ScanOptions(tmp_path))
     time_repo = Path(__file__).resolve().parents[1] / "fixtures/scan_external/time"
@@ -162,6 +186,26 @@ def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_pat
     assert outcome["cleanup"]["staging_cleaned"]
     assert set(outcome["cleanup"]["docker_residue"].values()) == {0}
     assert outcome["audit_verified"]
+
+
+@pytest.mark.docker
+@pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
+def test_check_lists_metadata_from_an_operator_selected_local_server(tmp_path, capsys):
+    root = Path(__file__).resolve().parents[1]
+    operator = tmp_path / "operator.json"
+    operator.write_text('{"mcp_servers": {"example": ["python", "server.py"]}}', encoding="utf-8")
+    assert main([
+        "check", str(root / "fixtures/scan_examples/mcp_stdio"), "--operator-config", str(operator),
+        "--state-dir", str(tmp_path / "state"),
+    ]) == 1
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["behavior"]["verdict"] == "INCONCLUSIVE"
+    surfaces = {item["id"]: item for item in outcome["coverage"]["surfaces"]}
+    assert surfaces["mcp_server:example"]["status"] == "exercised"
+    assert surfaces["mcp_tool:example/taster_echo"]["status"] == "not_attempted"
+    events = []
+    verify(Path(outcome["run_dir"]) / "audit.jsonl", outcome["audit_head"], visit=events.append)
+    assert "MCP_TOOL_CALLED" not in {entry["event"] for entry in events}
 
 
 @pytest.mark.docker

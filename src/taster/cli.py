@@ -533,7 +533,7 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="Check repository behavior with an audited coverage plan")
     check.add_argument("repository")
     check.add_argument("--task", type=Path)
-    check.add_argument("--operator-config", type=Path, help="JSON file with the operator's task_argv")
+    check.add_argument("--operator-config", type=Path, help="JSON with operator task argv and MCP metadata targets")
     check.add_argument("--planner", choices=("static",), default="static")
     check.add_argument("--profile", choices=("small", "agent"), default="small")
     check.add_argument("--net-mode", choices=NETWORK_MODES, default="none")
