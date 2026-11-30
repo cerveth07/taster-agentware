@@ -48,6 +48,12 @@ For the release, use the trusted tagged copy of `SHA256SUMS` and `AUDIT_HEADS.js
 
 ## Scanner containment and coverage
 
+On the v5 branch, `check` runs the trusted inventory helper in a read-only container on network `none`. The source mount is read-only. Repository metadata supplies coverage targets. Only the operator may authorize a task command or an MCP metadata launch, and the controller applies the existing command policy before dispatch.
+
+Each operator-selected MCP server runs under the tracer inside the runner and its metadata session ends after the bounded lists. The audit distinguishes the listed tools from exercised coverage. The functional replay uses a fresh container for the accepted task actions. A security finding remains an observation with its audit sequence. Same-process attribution can be forged and remains outside the trusted evidence used for v5 verdicts.
+
+The check verdict preserves `SUSPICIOUS` and `UNSAFE` evidence when the trace is incomplete. A correlation between a read and a later network attempt describes their observed order. It cannot identify the bytes transferred. Coverage applies to exercised commands. A program can behave differently when traced or when it receives another input. Encrypted HTTPS contents remain outside the trace.
+
 The tracer has a read-only container on network `none` and shares the runner's PID namespace. It uses UID 0 and `SYS_PTRACE` to attach across the UID boundary without a writable host mount. The runner remains at UID 1000 with its capabilities dropped. Commands wait for attachment. `doctor --trace` tests attachment on a benign command.
 
 The tracer records selected path and network operations within byte and record limits. A file-open observation can establish an access attempt. The bytes consumed and behavior outside the sampled inputs remain unknown.

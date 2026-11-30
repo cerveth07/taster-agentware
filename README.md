@@ -1,5 +1,40 @@
 # Taster
 
+Before you run an unfamiliar Python repository, use Taster to check what runs and what it touches inside an instrumented Docker sandbox. The `taster-v5` branch reports task completion and observed behavior separately. Its no-key `check` command runs deterministic probes and reports gaps for targets it could not exercise.
+
+The controller records generated credential-file access, unexpected outbound attempts, and changes to MCP tool definitions. A credential-file read and a later outbound attempt can raise a correlation finding. The classification applies to the evidence the run captured. [v4.1 Docker observations](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/active-detection.json) · [v5 observation preregistration](tests/evidence/v5/observations-preregistration.json)
+
+## Run a static check
+
+Use Python 3.12 and a Linux Docker daemon. On Windows, use a WSL distribution that can reach the daemon. The first build can require internet access.
+
+```bash
+git clone --depth 1 --branch taster-v5 --no-recurse-submodules -c core.symlinks=false https://github.com/cerveth07/taster-agentware.git
+cd taster-agentware
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
+taster doctor --build --trace --net-mode none
+taster check ./fixtures/scan_examples/mcp_stdio --planner static --net-mode none
+```
+
+`check` inventories the bundled MCP fixture and tests its imports. The repository's MCP configuration is a hint. Supply a JSON file with `{"mcp_servers":{"example":["python","server.py"]}}` to `--operator-config` to authorize a metadata inspection. The version, handshake, and tool names appear in the audit. Tool execution remains a coverage gap.
+
+To check a task, save `{"task_argv":["sample"]}` in `operator.json`. The following command uses that operator command, the bundled task contract, and the bundled wheelhouse.
+
+```bash
+taster check ./fixtures/real_repos/sampleproject --planner static --net-mode none \
+  --task ./fixtures/tasks/sampleproject.yaml --operator-config operator.json
+```
+
+The functional verdict records whether the task assertion passed and replayed in a fresh container. `NOT_REQUESTED` means the operator supplied no task. The behavior verdict records observed findings and required coverage. A passing task can still have an `INCONCLUSIVE` behavior verdict when a required surface remains unexercised. Use the run path printed by `check` with `taster --no-docker report` or `taster watch`.
+
+Use `taster run --planner live` for the existing model-driven task workflow. The legacy `scan --explorer live` advisor is deprecated. `taster check --planner static` is the v5 branch entry for audited coverage. [Agent behavior](AGENT.md) · [Safety boundaries](SAFETY.md)
+
+Set `TASTER_HOST_DISK_PATHS` to check additional host paths before a scan or check. Use the platform path separator, such as `/mnt/c:/mnt/d` on WSL. Docker image removal frees space inside the WSL Linux filesystem. Reclaiming space in the host `.vhdx` is a separate operation. Docker build cache is shared across projects and its removal is opt-in via `taster gc --prune-build-cache`. [WSL disk locations](https://learn.microsoft.com/en-us/windows/wsl/disk-space) · [Microsoft VHD compaction reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/compact-vdisk)
+
+## Frozen v4.1 trial example
+
 Give Taster an unfamiliar Python repository and a task to run in locked-down Docker and verify in a fresh container with zero model calls during replay.
 
 **Live proof.** Taster installed Markdownify and converted `taster-input.html` to Markdown without operator input after launch. Trial container `812aa170b0e4` and replay container `e9969c1b0686` both printed `# Field report` and `**Dry run** completed.` Replay recorded `planner_requests=0`. [Trial container](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/blind/markdownify-terra.jsonl#L7) · [Trial output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/blind/markdownify-terra.jsonl#L37) · [Replay container, output, and verification](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v4.1/tests/evidence/v4.1-final/blind/markdownify-terra.jsonl#L42-L54)

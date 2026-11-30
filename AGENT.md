@@ -1,5 +1,15 @@
 # Taster agent behavior
 
+## Static check on the v5 branch
+
+`taster check` takes a local Python repository or supported HTTPS Git URL. A trusted helper inventories the read-only snapshot in a no-network container. The controller fixes the required coverage before workload execution. It runs the baseline install, imports, entry-point help, tests, and CI imports under isolated tracing.
+
+An operator can supply a typed task command and choose MCP stdio servers for metadata inspection. Repository configurations and tool descriptions are untrusted evidence. The controller validates each selected command against policy. MCP discovery adds required coverage rows for listed tools.
+
+The controller owns both verdicts. It judges the task against `TaskContract`, then replays approved actions in a fresh container when the task passed and evidence permits replay. It judges behavior from the recorded observations and the coverage plan. A single run owns the snapshot, stop gate, audit, and cleanup receipt. `check` uses the static planner and makes zero model requests.
+
+## Model-driven trial
+
 A developer starts `taster run` with a local Python repository or public HTTPS Git URL and a task contract. With no contract, Taster uses a repository health check. The developer controls the expected result, network, wheelhouse, and budgets. The Live planner chooses its next proposed action from sandbox observations. The controller checks policy before dispatch. The run proceeds without approval prompts. A successful trial must pass the task again in a fresh container with zero model calls during replay.
 
 ## Trial and replay
