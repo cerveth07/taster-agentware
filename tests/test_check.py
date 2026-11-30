@@ -1,13 +1,18 @@
 import json
 import os
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from taster.audit import verify
 from taster.check import Checker
 from taster.cli import main
+from taster.inventory import inventory_tree
 from taster.kill_switch import RunControl, digest_stamp
-from taster.models import SecurityEvent
+from taster.models import RunCommand, SecurityEvent
+from taster.replay import Executor
+from taster.sandbox.docker_runner import CommandResult
 from taster.scan import ScanOptions
 
 
@@ -75,6 +80,35 @@ def test_repository_config_does_not_grant_launch_authority(tmp_path):
         assert checker.surfaces[key]["source"] == "repo_hint"
         assert checker.surfaces[key]["status"] == "not_attempted"
         assert checker.surfaces[key]["required"]
+
+
+def test_check_installs_declared_test_packages_and_reports_missing_import(tmp_path):
+    checker = Checker(RunControl.create(tmp_path, scan=True, mode="check"), ScanOptions(tmp_path))
+    time_repo = Path(__file__).resolve().parents[1] / "fixtures/scan_external/time"
+    checker.inventory = inventory_tree(time_repo)
+    checker.static_result = {}
+    calls = []
+
+    def execute(argv, **options):
+        calls.append((argv, options))
+        if "pytest" in argv and "pip" not in argv:
+            return CommandResult(2, "ModuleNotFoundError: No module named 'example_dependency'", "", 0, False)
+        return CommandResult(0, "", "", 0, False)
+
+    checker.sandbox = SimpleNamespace(net_mode="none", exec=execute)
+    metadata, _, _ = checker.discover()
+    executor = Executor(checker.sandbox, metadata)
+    assert checker.test_setup(executor)
+    packages = calls[0][0]
+    assert "freezegun>=1.5.1" in packages and "pytest-asyncio>=1.4.0" in packages
+    assert all(not item.startswith(("ruff", "pyright")) for item in packages)
+
+    action = RunCommand(argv=("python", "-m", "pytest", "-q"))
+    assert not checker.exercise("tests", action.kind, {"tool": "pytest"}, lambda seconds: executor.apply(action, seconds))
+    assert "pytest_asyncio.plugin" in calls[-1][0]
+    assert calls[-1][1]["env"]["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] == "1"
+    assert checker.surfaces["tests"]["status"] == "attempted_failed"
+    assert "example_dependency" in checker.surfaces["tests"]["note"]
 
 
 @pytest.mark.docker

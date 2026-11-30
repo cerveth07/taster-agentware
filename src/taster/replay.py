@@ -215,6 +215,7 @@ class Executor:
     def __init__(self, sandbox: Sandbox, repo: RepoFacts):
         self.sandbox = sandbox
         self.repo = repo
+        self.pytest_plugins = ()
 
     def bootstrap(self):
         result = self.sandbox.exec(
@@ -281,7 +282,8 @@ print(json.dumps(sorted(names)))
         env = {"PATH": PATH, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", **action.env_overrides}
         if executable in {"python", "python3"}:
             if args[:2] == ["-m", "pytest"]:
-                argv = (PYTHON, "-IB", *args[:2], "-p", "no:cacheprovider", *args[2:])
+                plugins = tuple(part for name in self.pytest_plugins for part in ("-p", name))
+                argv = (PYTHON, "-IB", *args[:2], "-p", "no:cacheprovider", *plugins, *args[2:])
             elif args[:1] == ["-m"]:
                 argv = (PYTHON, "-IB", *args)
             else:

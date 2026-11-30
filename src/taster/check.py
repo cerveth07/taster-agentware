@@ -1,17 +1,22 @@
 """Run a deterministic repository check with an audit-backed coverage plan."""
 
 import json
+import re
 from functools import partial
 
 from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 
 from .check_receipt import initial_functional
 from .llm.sanitizer import sanitize, stderr_excerpt
-from .models import TaskContract
+from .models import InstallDeps, TaskContract
 from .policy import PolicyContext
 from .replay import RepoFacts
 from .sandbox.docker_runner import SANDBOX_PROFILES, _labels, _mount, hardening
 from .scan import Scanner, ScanIncomplete, _run_scanner
+
+PYTEST_PLUGINS = {"pytest-asyncio": "pytest_asyncio.plugin", "pytest-cov": "pytest_cov.plugin"}
+MISSING_MODULE = re.compile(r"""No module named ['"]([A-Za-z_][A-Za-z0-9_.]{0,127})['"]""")
 
 
 def named_requirements(items):
@@ -57,11 +62,17 @@ class Checker(Scanner):
         entrypoints = frozenset(inventory["entrypoints"])
         dependencies = named_requirements((*inventory["build_dependencies"], *inventory["dependencies"]))
         has_tests = inventory["has_tests"]
+        test_requirements = named_requirements(inventory["test_dependencies"])
+        self.test_requirements = test_requirements or ("pytest",)
+        if test_requirements and not any(
+            canonicalize_name(Requirement(value).name) == "pytest" for value in test_requirements
+        ):
+            self.test_requirements += ("pytest",)
         package_limit = 31 if inventory["has_package"] else 32
         limited = bool(inventory["issues"] or len(dependencies) > package_limit)
         self.metadata = RepoFacts(
             policy=PolicyContext(
-                declared_dependencies=frozenset(dependencies) | ({"pytest"} if has_tests else set()),
+                declared_dependencies=frozenset((*dependencies, *self.test_requirements) if has_tests else dependencies),
                 entrypoints=entrypoints,
             ),
             declared=dependencies,
@@ -113,6 +124,20 @@ class Checker(Scanner):
         surface.update(status=status, note=sanitize(note, self.tokens, limit=320))
         self.control.emit("SURFACE_STATUS", id=key, status=status, note=surface["note"])
 
+    def test_setup(self, executor):
+        if len(self.test_requirements) > 32:
+            self.mark_surface("tests", "limited", "Declared test dependencies exceed the install limit.")
+            return False
+        action = InstallDeps(packages=self.test_requirements)
+        ready = self.exercise(
+            "tests", action.kind, action.model_dump(mode="json"),
+            lambda seconds: executor.apply(action, seconds),
+        )
+        if ready:
+            names = {canonicalize_name(Requirement(item).name) for item in self.test_requirements}
+            executor.pytest_plugins = tuple(value for name, value in PYTEST_PLUGINS.items() if name in names)
+        return ready
+
     def exercise(self, phase, kind, action, invoke):
         result = None
 
@@ -152,6 +177,11 @@ class Checker(Scanner):
             self.mark_surface(key, "exercised", f"exit {result.code}")
         else:
             excerpt = stderr_excerpt(result.stderr, self.tokens)
+            if phase == "tests" and kind != "install_deps" and result.code in {2, 4, 5}:
+                observed = sanitize(result.stderr + "\n" + result.stdout, self.tokens, limit=12_000)
+                missing = sorted(set(MISSING_MODULE.findall(observed)))
+                if missing:
+                    excerpt = f"Missing modules: {', '.join(missing[:8])}"
             self.mark_surface(key, "attempted_failed", f"exit {result.code}. {excerpt}")
         return accepted
 
