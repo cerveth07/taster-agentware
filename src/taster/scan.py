@@ -486,10 +486,21 @@ class Scanner:
         )
         self.coverage["agent_exercised"] = passed and self.coverage["mock_requests"] > previous
 
+    def discover(self):
+        metadata = _repository_facts(self.sandbox)
+        modules, limited = _module_candidates(self.sandbox, metadata)
+        return metadata, modules, limited
+
+    def test_setup(self, executor):
+        action = InstallDeps(packages=("pytest",))
+        return self.exercise(
+            "tests", action.kind, action.model_dump(mode="json"),
+            lambda seconds: executor.apply(action, seconds),
+        )
+
     def baseline(self):
         self.control.phase("discovery")
-        metadata = _repository_facts(self.sandbox)
-        modules, inventory_truncated = _module_candidates(self.sandbox, metadata)
+        metadata, modules, inventory_truncated = self.discover()
         entrypoints = sorted(metadata.policy.entrypoints)
         self.coverage.update(
             modules_discovered=len(modules), entrypoints_discovered=len(entrypoints),
@@ -545,12 +556,7 @@ class Scanner:
         self.exercise_agent(executor)
         if metadata.has_tests:
             self.control.phase("tests")
-            pytest_install = InstallDeps(packages=("pytest",))
-            prepared = self.exercise(
-                "tests", pytest_install.kind, pytest_install.model_dump(mode="json"),
-                lambda seconds: executor.apply(pytest_install, seconds),
-            )
-            if prepared:
+            if self.test_setup(executor):
                 command = RunCommand(argv=("python", "-m", "pytest", "-q"), timeout_seconds=45)
 
                 def run_pytest(seconds):
@@ -601,6 +607,28 @@ class Scanner:
             return "BASELINE_INCOMPLETE"
         return None
 
+
+    def prepare_inventory(self, source, image):
+        pass
+
+    def start_sandbox(self, workspace, source, wheelhouse, image, sidecar, tracer):
+        environment, files = scan_decoys(self.tokens)
+        self.credential_paths = [str(HOME / name) for name in files]
+        self.sandbox = Sandbox(
+            self.docker, self.control.run_id, workspace, source, wheelhouse,
+            net_mode=self.options.net_mode, image=image, sidecar_image=sidecar,
+            tracer_image=tracer, on_trace=self.observe_trace,
+            environment=environment, decoy_files=files,
+            token_patterns={item.name: patterns(item) for item in self.tokens},
+            profile=self.options.profile, resource_guard=self.control.gate, on_tick=self.check,
+            on_network=self.network,
+        )
+        self.sandbox.start()
+        if self.options.net_mode != "none":
+            networks = self.docker.checked(
+                "network", "inspect", "--format", "{{json .IPAM.Config}}", self.sandbox.network,
+            )
+            self.internal_networks = [item["Subnet"] for item in json.loads(networks) if "Subnet" in item]
 
     def explore(self):
         self.control.phase("explore")
@@ -653,8 +681,9 @@ class Scanner:
             wheelhouse = self.control.directory / "wheelhouse"
             if self.options.wheelhouse is None:
                 wheelhouse.mkdir()
+                wheels = {}
             else:
-                snapshot_repo(self.options.wheelhouse, wheelhouse)
+                wheels = snapshot_repo(self.options.wheelhouse, wheelhouse)
             workspace = self.control.directory / "trial"
             workspace.mkdir()
 
@@ -673,29 +702,16 @@ class Scanner:
                 if not self.docker.run("image", "inspect", TRACER_IMAGE).code
                 else None
             )
-        environment, files = scan_decoys(self.tokens)
-        self.credential_paths = [str(HOME / name) for name in files]
-        self.sandbox = Sandbox(
-            self.docker, self.control.run_id, workspace, stage, wheelhouse,
-            net_mode=self.options.net_mode, image=image, sidecar_image=sidecar,
-            tracer_image=tracer, on_trace=self.observe_trace,
-            environment=environment, decoy_files=files,
-            token_patterns={item.name: patterns(item) for item in self.tokens},
-            profile=self.options.profile, resource_guard=self.control.gate, on_tick=self.check,
-            on_network=self.network,
-        )
+        self.prepare_inventory(stage, image)
+        self.source_digest = digest_stamp(source_stamp)
+        self.wheelhouse_digest = digest_stamp(wheels)
         self.control.emit(
-            "TRIAL_INPUTS", source_sha256=digest_stamp(source_stamp),
+            "TRIAL_INPUTS", source_sha256=self.source_digest,
             sandbox_image=image, sidecar_image=sidecar, tracer_image=tracer, profile=self.options.profile,
             net_mode=self.options.net_mode, max_steps=self.options.max_steps,
             budget_seconds=self.options.budget_seconds,
         )
-        self.sandbox.start()
-        if self.options.net_mode != "none":
-            networks = self.docker.checked("network", "inspect", "--format", "{{json .IPAM.Config}}", self.sandbox.network)
-            self.internal_networks = [
-                item["Subnet"] for item in json.loads(networks) if "Subnet" in item
-            ]
+        self.start_sandbox(workspace, stage, wheelhouse, image, sidecar, tracer)
         self.control.phase("static_scan")
         self.control.dispatched("static_scan", "static_scan", {"tool": "taster static scanner"})
         result = self.sandbox.exec(
@@ -801,15 +817,21 @@ class ScanIncomplete(RuntimeError):
 
 
 def run_scan(repository: str, options: ScanOptions, *, announce=None):
+    return _run_scanner(repository, options, Scanner, announce=announce)
+
+
+def _run_scanner(repository, options, make_scanner, *, announce=None, mode="scan", task=None):
     if not repository.startswith("https://") and options.state_dir.resolve().is_relative_to(
         Path(repository).resolve()
     ):
         raise ValueError("run state must be outside the input repository")
 
-    control = RunControl.create(options.state_dir, keep_staging=options.keep_staging, scan=True)
+    control = RunControl.create(
+        options.state_dir, keep_staging=options.keep_staging, scan=True, mode=mode, task=task,
+    )
     if announce is not None:
         announce(control)
-    scanner = Scanner(control, options)
+    scanner = make_scanner(control, options)
     reason, detail = None, ""
     try:
         reason = scanner.run(repository)

@@ -110,13 +110,14 @@ class RunControl:
 
     @classmethod
     def create(
-        cls, root: Path, *, keep_staging: bool | None = None, scan: bool = False, task=None
+        cls, root: Path, *, keep_staging: bool | None = None, scan: bool = False, task=None,
+        mode: str = "scan",
     ):
         control = cls(root, uuid4().hex[:16])
         root.mkdir(parents=True, exist_ok=True)
         control.directory.mkdir(mode=0o700)
         if scan:
-            write_json(control.scan_config, {})
+            write_json(control.scan_config, {"mode": "check"} if mode == "check" else {})
         if keep_staging is not None or task is not None:
             settings = {"keep_staging": bool(keep_staging)}
             if task is not None:
@@ -392,12 +393,21 @@ class RunControl:
             outcome["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
         ):
             outcome.update(verdict="INCONCLUSIVE", reason="AUDIT_UNAVAILABLE", level=None)
+        if outcome.get("mode") == "check":
+            from .check_receipt import invalidate_check_audit
+
+            invalidate_check_audit(outcome)
         outcome.update(audit_head=None, audit_verified=False, audit_error=str(error)[:500])
 
     def _seal_receipt(self, outcome, *, resume=False):
         terminal = {
             name: outcome[name] for name in ("verdict", "reason", "host_hashes", "cleanup_ok")
         }
+        if outcome.get("mode") == "check":
+            terminal.update(
+                functional=outcome["functional"], behavior=outcome["behavior"],
+                coverage_sha256=digest_stamp(outcome["coverage"]),
+            )
         try:
             previous = {}
             if resume:
@@ -455,7 +465,7 @@ class RunControl:
                     self._note_stop(cleanup_started_ns=time.time_ns())
                 docker_residue, cleanup_error = self._clean_docker(docker)
             if scan:
-                outcome["mode"] = "scan"
+                outcome["mode"] = read_json(self.scan_config).get("mode", "scan")
             cleaned_staging = False
             if config is None:
                 checks = self.host_checks()
@@ -561,6 +571,10 @@ class RunControl:
                             requests=outcome["planner_requests"],
                             **outcome["planner_usage"],
                         )
+                    if outcome.get("mode") == "check":
+                        from .check_receipt import seal_check_projection
+
+                        seal_check_projection(outcome, self.audit.path)
                     write_json(self.finalize_checkpoint, {"outcome": outcome})
                 except (AuditError, OSError) as exc:
                     self._audit_unavailable(outcome, exc)

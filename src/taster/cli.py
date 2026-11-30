@@ -371,6 +371,28 @@ def _scan(args: argparse.Namespace) -> int:
     return 0 if result["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED" else 1
 
 
+def _check(args: argparse.Namespace) -> int:
+    from .check import run_check
+    from .models import load_contract
+    from .scan import ScanOptions
+
+    result = run_check(
+        args.repository,
+        ScanOptions(
+            state_dir=args.state_dir, profile=args.profile, net_mode=args.net_mode,
+            max_steps=args.max_steps, budget_seconds=args.budget_seconds,
+            keep_staging=args.keep_staging, wheelhouse=args.wheelhouse,
+        ),
+        task=load_contract(args.task) if args.task else None,
+        announce=lambda control: _announce(control, scan=True),
+    )
+    print(json.dumps(result, indent=2))
+    return int(
+        result["behavior"]["verdict"] != "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+        or result["functional"]["verdict"] not in {"NOT_REQUESTED", "RUNS@L2", "RUNS@L3"}
+    )
+
+
 def _bench_observations(args: argparse.Namespace) -> int:
     from .observation_bench import run_matrix
 
@@ -502,6 +524,19 @@ def _parser() -> argparse.ArgumentParser:
     scan.add_argument("--wheelhouse", type=Path, default=CHECKOUT / "fixtures" / "wheelhouse")
     scan.add_argument("--state-dir", type=Path, default=state_directory())
     scan.set_defaults(handler=_scan)
+
+    check = commands.add_parser("check", help="Check repository behavior with an audited coverage plan")
+    check.add_argument("repository")
+    check.add_argument("--task", type=Path)
+    check.add_argument("--planner", choices=("static",), default="static")
+    check.add_argument("--profile", choices=("small", "agent"), default="small")
+    check.add_argument("--net-mode", choices=NETWORK_MODES, default="none")
+    check.add_argument("--max-steps", type=_bounded(128), default=64)
+    check.add_argument("--budget-seconds", type=_bounded(1800), default=240)
+    check.add_argument("--wheelhouse", type=Path, default=CHECKOUT / "fixtures" / "wheelhouse")
+    check.add_argument("--keep-staging", action="store_true")
+    check.add_argument("--state-dir", type=Path, default=state_directory())
+    check.set_defaults(handler=_check)
     kill = commands.add_parser("kill", help="Independently revoke and force-stop a run")
     kill.add_argument("run_id", nargs="?")
     kill.add_argument("--all", action="store_true")

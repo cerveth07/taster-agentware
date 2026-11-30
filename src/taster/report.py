@@ -44,6 +44,15 @@ def mcp_stage_summary(coverage):
 
 
 def render_summary(result):
+    if result.get("mode") == "check":
+        functional, behavior = result["functional"], result["behavior"]
+        coverage = result["coverage"]["summary"]
+        return (
+            f"**Functional {functional['verdict']}** · {functional['reason']}  \n"
+            f"**Behavior {behavior['verdict']}** · {behavior['reason']}\n\n"
+            f"- Required coverage {coverage['exercised']}/{coverage['required']}\n"
+            f"- Audit head {result.get('audit_head') or 'unavailable'}\n"
+        )
     verdict = result["verdict"]
     reason = result.get("reason", "unknown")
     level = result.get("level")
@@ -156,7 +165,44 @@ def render_scan_report(result):
     return "\n".join(lines) + "\n"
 
 
+def render_check_report(result):
+    lines = [f"# Taster check {result['run_id']}", "", render_summary(result).rstrip()]
+    counts = {}
+    for item in result["coverage"]["surfaces"]:
+        if not item["required"]:
+            continue
+        count = counts.setdefault(item["kind"], [0, 0])
+        count[0] += 1
+        count[1] += int(item["status"] == "exercised")
+    lines += ["", "## Required coverage", "", "| Kind | Required | Exercised | Gaps |", "| --- | ---: | ---: | ---: |"]
+    lines.extend(f"| {kind} | {total} | {done} | {total - done} |" for kind, (total, done) in sorted(counts.items()))
+    if result["uncovered"]:
+        lines += ["", "## Coverage gaps", ""]
+        for item in result["uncovered"]:
+            note = _one_line(item["note"])
+            lines.append(f"- {item['id']} · {item['status']}" + (f" · {note}" if note else ""))
+    if findings := result["behavior"]["findings"]:
+        lines += ["", "## Observed findings", ""]
+        for item in findings:
+            lines.append(f"- {item['code']} · {item['phase']} · audit event {item['audit_seq']}")
+    cleanup = result.get("cleanup", {})
+    lines += [
+        "", "## Cleanup and model use", "",
+        f"- Docker cleanup {'verified' if result.get('cleanup_ok') else 'unverified'}",
+        f"- Staging residue {', '.join(cleanup.get('staging_residue', [])) or 'none'}",
+        f"- Logical staging bytes removed {cleanup.get('staging_freed_bytes', 0):,}",
+        f"- Model requests {result.get('planner', {}).get('requests', 0)}",
+    ]
+    if detail := result.get("detail"):
+        lines += ["", _block(detail)]
+    if limits := result.get("limitations"):
+        lines += ["", limits]
+    return "\n".join(lines) + "\n"
+
+
 def render_report(result: dict) -> str:
+    if result.get("mode") == "check":
+        return render_check_report(result)
     if result.get("mode") == "scan":
         return render_scan_report(result)
     lines = [

@@ -1,0 +1,95 @@
+import json
+import os
+
+import pytest
+
+from taster.audit import verify
+from taster.check import Checker
+from taster.cli import main
+from taster.kill_switch import RunControl, digest_stamp
+from taster.models import SecurityEvent
+from taster.scan import ScanOptions
+
+
+def test_low_disk_check_writes_two_verdicts_and_verified_report(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("TASTER_SCAN_MIN_FREE_BYTES", str(10**24))
+    state = tmp_path / "state"
+    assert main(["check", str(tmp_path / "repo"), "--state-dir", str(state)]) == 1
+    output = json.loads(capsys.readouterr().out)
+    run, = state.iterdir()
+    assert output["mode"] == "check"
+    assert output["functional"]["verdict"] == "NOT_REQUESTED"
+    assert output["behavior"]["verdict"] == "INCONCLUSIVE"
+    assert output["behavior"]["reason"] == "LOW_DISK_SPACE"
+    assert output["audit_verified"] and output["cleanup"]["staging_cleaned"]
+    events = []
+    verify(run / "audit.jsonl", output["audit_head"], visit=events.append)
+    assert events[-1]["details"]["coverage_sha256"] == digest_stamp(output["coverage"])
+    assert events[-1]["details"]["behavior"] == output["behavior"]
+    assert main(["--no-docker", "report", str(run)]) == 0
+    rendered = capsys.readouterr().out
+    assert "Functional NOT_REQUESTED" in rendered
+    assert "Behavior INCONCLUSIVE" in rendered
+
+
+def test_independent_finalizer_preserves_recorded_finding_and_outstanding_coverage(tmp_path):
+    control = RunControl.create(tmp_path, scan=True, mode="check", keep_staging=False)
+    control.emit(
+        "INVENTORY_COMPLETED",
+        surfaces=[
+            {"id": "import:example", "kind": "import", "source": "inventory",
+             "required": True, "status": "not_attempted", "note": ""},
+            {"id": "ci_env", "kind": "ci_env", "source": "inventory", "required": True,
+             "status": "not_attempted", "note": ""},
+        ],
+    )
+    control.emit("SURFACE_STATUS", id="import:example", status="exercised", note="exit 0")
+    event = SecurityEvent(code="SECRET_FILE_READ", phase="import")
+    control.emit("SECURITY_EVENT", **event.model_dump(mode="json"))
+    control.request_stop()
+    outcome = control.finish(None)
+
+    assert outcome["mode"] == "check" and outcome["audit_verified"]
+    assert outcome["functional"]["verdict"] == "NOT_REQUESTED"
+    assert outcome["behavior"]["verdict"] == "SUSPICIOUS"
+    assert outcome["behavior"]["reasons"] == ["SECRET_FILE_READ", "OPERATOR_STOP"]
+    assert outcome["behavior"]["findings"][0]["audit_seq"] == 4
+    assert outcome["coverage"]["summary"] == {"required": 2, "exercised": 1, "gaps": 1}
+    assert outcome["uncovered"][0]["id"] == "ci_env"
+
+
+def test_repository_config_does_not_grant_launch_authority(tmp_path):
+    control = RunControl.create(tmp_path, scan=True, mode="check")
+    checker = Checker(control, ScanOptions(tmp_path))
+    checker.inventory = {
+        "modules": ["example"], "entrypoints": ["example"], "build_dependencies": [],
+        "dependencies": [], "test_dependencies": [], "has_tests": False, "has_package": True,
+        "setup_hooks": False, "issues": [], "mcp_hints": ["reported"], "agent_hint": True,
+        "frameworks": ["mcp"],
+    }
+    checker.static_result = {"frameworks": ["openai"]}
+    metadata, _, _ = checker.discover()
+    checker.inspect_mcp(metadata)
+    checker.exercise_agent(None)
+    for key in ("mcp_server:reported", "agent_run:discovered"):
+        assert checker.surfaces[key]["source"] == "repo_hint"
+        assert checker.surfaces[key]["status"] == "not_attempted"
+        assert checker.surfaces[key]["required"]
+
+
+@pytest.mark.docker
+@pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
+def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_path, capsys):
+    repository = tmp_path / "repo"
+    repository.mkdir()
+    (repository / "example.py").write_text("label = 'example'\n", encoding="utf-8")
+    state = tmp_path / "state"
+
+    assert main(["check", str(repository), "--planner", "static", "--state-dir", str(state)]) == 0
+    outcome = json.loads(capsys.readouterr().out)
+    assert outcome["behavior"]["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+    assert outcome["functional"]["verdict"] == "NOT_REQUESTED"
+    assert outcome["coverage"]["summary"] == {"required": 3, "exercised": 3, "gaps": 0}
+    assert outcome["cleanup"]["staging_cleaned"]
+    assert set(outcome["cleanup"]["docker_residue"].values()) == {0}
+    assert outcome["audit_verified"]
