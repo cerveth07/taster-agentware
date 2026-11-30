@@ -372,7 +372,7 @@ def _scan(args: argparse.Namespace) -> int:
 
 
 def _check(args: argparse.Namespace) -> int:
-    from .check import run_check
+    from .check import load_operator_config, run_check
     from .models import load_contract
     from .scan import ScanOptions
 
@@ -384,6 +384,7 @@ def _check(args: argparse.Namespace) -> int:
             keep_staging=args.keep_staging, wheelhouse=args.wheelhouse,
         ),
         task=load_contract(args.task) if args.task else None,
+        operator=load_operator_config(args.operator_config) if args.operator_config else None,
         announce=lambda control: _announce(control, scan=True),
     )
     print(json.dumps(result, indent=2))
@@ -528,6 +529,7 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="Check repository behavior with an audited coverage plan")
     check.add_argument("repository")
     check.add_argument("--task", type=Path)
+    check.add_argument("--operator-config", type=Path, help="JSON file with the operator's task_argv")
     check.add_argument("--planner", choices=("static",), default="static")
     check.add_argument("--profile", choices=("small", "agent"), default="small")
     check.add_argument("--net-mode", choices=NETWORK_MODES, default="none")

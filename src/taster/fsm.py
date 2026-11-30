@@ -120,6 +120,20 @@ def _code_or_build_file(path: PurePosixPath) -> bool:
     )
 
 
+def workspace_changes(initial, actual, allowed):
+    source_changes = []
+    artifacts = []
+    for path in sorted(initial.keys() | actual.keys()):
+        if initial.get(path) == actual.get(path):
+            continue
+        relative = PurePosixPath(path)
+        if path in initial or not actual[path].startswith("file:") or _code_or_build_file(relative):
+            source_changes.append(path)
+        elif path not in allowed and not _generated_cache(relative):
+            artifacts.append(path)
+    return source_changes, artifacts
+
+
 def _failure(stderr: str):
     value = stderr.casefold()
     for snippets, reason in (
@@ -407,19 +421,7 @@ class Trial:
             matched_names=fingerprint["tokens"],
         ):
             self._security(event)
-        source_changes = []
-        artifacts = []
-        for path in sorted(initial.keys() | actual.keys()):
-            if initial.get(path) == actual.get(path):
-                continue
-            if path in initial or not actual[path].startswith("file:"):
-                source_changes.append(path)
-                continue
-            relative = PurePosixPath(path)
-            if _code_or_build_file(relative):
-                source_changes.append(path)
-            elif path not in allowed and not _generated_cache(relative):
-                artifacts.append(path)
+        source_changes, artifacts = workspace_changes(initial, actual, allowed)
         self.source_unchanged = not source_changes
         observed = {
             "phase": self.phase.value,

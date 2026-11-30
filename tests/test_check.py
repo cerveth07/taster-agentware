@@ -127,3 +127,42 @@ def test_static_check_executes_a_benign_python_module_in_isolated_docker(tmp_pat
     assert outcome["cleanup"]["staging_cleaned"]
     assert set(outcome["cleanup"]["docker_residue"].values()) == {0}
     assert outcome["audit_verified"]
+
+
+@pytest.mark.docker
+@pytest.mark.skipif(os.environ.get("TASTER_TEST_DOCKER") != "1", reason="enable real Docker tests")
+@pytest.mark.parametrize("expected", ["Call your main application code here", "unused expected output"])
+def test_operator_task_keeps_assertion_and_behavior_independent(tmp_path, capsys, expected):
+    root = Path(__file__).resolve().parents[1]
+    task = tmp_path / "task.yaml"
+    task.write_text(
+        "task:\n  description: Run the sample CLI.\n"
+        f"  expected:\n    stdout_contains: {json.dumps(expected)}\n",
+        encoding="utf-8",
+    )
+    operator = tmp_path / "operator.json"
+    operator.write_text('{"task_argv":["sample"]}', encoding="utf-8")
+    status = main([
+        "check", str(root / "fixtures/real_repos/sampleproject"),
+        "--task", str(task), "--operator-config", str(operator),
+        "--state-dir", str(tmp_path / "state"),
+    ])
+    outcome = json.loads(capsys.readouterr().out)
+    run = Path(outcome["run_dir"])
+    events = []
+    verify(run / "audit.jsonl", outcome["audit_head"], visit=events.append)
+    assert outcome["behavior"]["verdict"] == "NO_MALICIOUS_BEHAVIOR_OBSERVED"
+    assert outcome["coverage"]["summary"]["gaps"] == 0
+    assert outcome["cleanup"]["staging_cleaned"]
+    assert set(outcome["cleanup"]["docker_residue"].values()) == {0}
+    if expected.startswith("Call "):
+        assert status == 0 and outcome["functional"]["verdict"] == "RUNS@L3"
+        assert outcome["functional"]["recipe"] == "recipe.json"
+        assert (run / "recipe.json").is_file() and (run / "recipe.sh").is_file()
+        starts = [event["details"]["container"] for event in events if event["event"] == "SANDBOX_STARTED"]
+        assert len(set(starts)) == 2
+        assert [event["details"]["planner_requests"] for event in events
+                if event["event"] == "REPLAY_VERIFIED"] == [0]
+    else:
+        assert status == 1 and outcome["functional"]["verdict"] == "FAILS"
+        assert not (run / "recipe.json").exists()

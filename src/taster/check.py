@@ -8,15 +8,30 @@ from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
 from .check_receipt import initial_functional
+from .fsm import _repo_relative, workspace_changes
+from .honeytoken import classify, patterns
+from .kill_switch import digest_stamp, write_text
 from .llm.sanitizer import sanitize, stderr_excerpt
-from .models import InstallDeps, TaskContract
-from .policy import PolicyContext
-from .replay import RepoFacts
+from .models import Arguments, FrozenModel, InstallDeps, Recipe, RunCommand, SecurityEvent, TaskContract
+from .policy import PolicyContext, PolicyViolation, evaluate
+from .replay import Executor, RepoFacts, render_shell, trusted_level
 from .sandbox.docker_runner import SANDBOX_PROFILES, _labels, _mount, hardening
 from .scan import Scanner, ScanIncomplete, _run_scanner
 
 PYTEST_PLUGINS = {"pytest-asyncio": "pytest_asyncio.plugin", "pytest-cov": "pytest_cov.plugin"}
 MISSING_MODULE = re.compile(r"""No module named ['"]([A-Za-z_][A-Za-z0-9_.]{0,127})['"]""")
+
+
+class OperatorConfig(FrozenModel):
+    task_argv: Arguments
+
+
+def load_operator_config(path):
+    with path.open("rb") as stream:
+        raw = stream.read(65_537)
+    if len(raw) > 65_536:
+        raise ValueError("operator config exceeds 64 KiB")
+    return OperatorConfig.model_validate_json(raw)
 
 
 def named_requirements(items):
@@ -32,11 +47,14 @@ def named_requirements(items):
 
 
 class Checker(Scanner):
-    def __init__(self, control, options, *, task=None):
+    def __init__(self, control, options, *, task=None, operator=None):
         super().__init__(control, options)
         self.task = task
+        self.operator = operator
         self.functional = initial_functional(task is not None)
         self.surfaces = {}
+        self.preparation = []
+        self.replay_verified = False
         self.ci_attempts = self.ci_successes = 0
 
     def prepare_inventory(self, source, image):
@@ -124,6 +142,11 @@ class Checker(Scanner):
         surface.update(status=status, note=sanitize(note, self.tokens, limit=320))
         self.control.emit("SURFACE_STATUS", id=key, status=status, note=surface["note"])
 
+    def start_sandbox(self, workspace, source, wheelhouse, image, sidecar, tracer):
+        super().start_sandbox(workspace, source, wheelhouse, image, sidecar, tracer)
+        container = self.docker.checked("inspect", "--format", "{{.Id}}", self.sandbox.runner)
+        self.control.emit("SANDBOX_STARTED", phase=workspace.name, image=image, container=container)
+
     def test_setup(self, executor):
         if len(self.test_requirements) > 32:
             self.mark_surface("tests", "limited", "Declared test dependencies exceed the install limit.")
@@ -157,6 +180,8 @@ class Checker(Scanner):
             if key:
                 self.mark_surface(key, "limited", str(error))
             raise
+        if accepted and kind == "install_deps" and phase in {"install", "tests"}:
+            self.preparation.append(InstallDeps.model_validate(action))
         if key is None:
             return accepted
         if result is None:
@@ -196,16 +221,149 @@ class Checker(Scanner):
             self.discover()
             return "TRACE_UNAVAILABLE"
         reason = super().baseline()
+        if self.task is not None:
+            self.probe_task()
         if reason is None and any(
             item["required"] and item["status"] != "exercised" for item in self.surfaces.values()
         ):
             return "COVERAGE_INCOMPLETE"
         return reason
 
+    def apply_for_task(self, executor, action, phase):
+        try:
+            evaluate(action, executor.repo.policy)
+        except PolicyViolation as error:
+            self.control.emit("POLICY_REJECTED", phase=phase, kind=action.kind, code=error.code)
+            return None
+        result = None
+
+        def capture(seconds):
+            nonlocal result
+            result = executor.apply(action, seconds)
+            return result
+
+        self.exercise(phase, action.kind, action.model_dump(mode="json"), capture)
+        return result
+
+    def confirm_workspace(self, before, output_path, phase):
+        fingerprint = self.sandbox.guest("fingerprint", {token.name: patterns(token) for token in self.tokens})
+        changes, artifacts = workspace_changes(before, fingerprint["files"], {output_path} if output_path else ())
+        events = list(classify("", self.tokens, phase=phase, matched_names=fingerprint["tokens"]))
+        if changes:
+            events.append(SecurityEvent(code="WORKING_SOURCE_CHANGED", phase=phase, unsafe=True))
+        self._observe_findings(
+            events, lambda emit: emit(
+                "SOURCE_VERIFIED", phase=phase, unchanged=not changes,
+                changed_count=len(changes), unexpected_artifact_count=len(artifacts),
+            ),
+        )
+        return not artifacts
+
+    def probe_task(self):
+        if self.operator is None:
+            self.functional["reason"] = "TASK_OPERATOR_COMMAND_REQUIRED"
+            return
+        if not self.coverage["install_completed"]:
+            self.functional["reason"] = "DEPENDENCY_INSTALL_FAILED"
+            return
+        if self.events or self.static_result["counts"]["HIGH"]:
+            self.functional["reason"] = "TASK_NOT_RUN_AFTER_FINDING"
+            return
+        self.control.phase("task")
+        action = RunCommand(argv=self.operator.task_argv, timeout_seconds=self.task.timeout_seconds)
+        executor = Executor(self.sandbox, self.metadata)
+        self.control.emit(
+            "OPERATOR_TASK_COMMAND", source="operator",
+            argv=[sanitize(arg, self.tokens, limit=512) for arg in action.argv],
+        )
+        level = trusted_level(action, self.metadata, self.task)
+        if level is None:
+            self.functional["reason"] = "NO_TRUSTED_ASSERTION"
+            return
+        before = self.sandbox.guest("fingerprint")
+        input_path = _repo_relative(self.task.input_path) if self.task.input_path else None
+        output_path = _repo_relative(self.task.expected.file_exists) if self.task.expected.file_exists else None
+        if input_path and not before.get(input_path, "").startswith("file:"):
+            self.functional.update(verdict="FAILS", reason="TASK_INPUT_MISSING")
+            return
+        if output_path and output_path in before:
+            self.functional.update(verdict="FAILS", reason="TASK_OUTPUT_PREEXISTING")
+            return
+        result = self.apply_for_task(executor, action, "task")
+        if result is None:
+            self.mark_surface(f"entrypoint:{action.argv[0]}", "policy_rejected", "The operator command did not pass policy.")
+            self.functional["reason"] = "TASK_ACTION_REJECTED"
+            return
+        if result.timed_out or result.truncated:
+            self.functional["reason"] = "TASK_RESULT_INCOMPLETE"
+            return
+        if result.code in {0, 1}:
+            self.mark_surface(f"entrypoint:{action.argv[0]}", "exercised", f"Operator command exit {result.code}")
+        if not self.confirm_workspace(before, output_path, "task"):
+            self.functional.update(verdict="FAILS", reason="UNEXPECTED_WORKTREE_ARTIFACTS")
+            return
+        if not executor.accepts(result, level, self.task):
+            self.functional.update(verdict="FAILS", reason="TASK_ASSERTION_FAILED")
+            return
+        if self.events:
+            self.functional["reason"] = "REPLAY_NOT_RUN_AFTER_FINDING"
+            return
+        self.replay_task(action, level, output_path)
+
+    def replay_task(self, action, level, output_path):
+        previous = self.sandbox
+        recipe = Recipe(
+            source_digest=self.source_digest, wheelhouse_digest=self.wheelhouse_digest,
+            image_id=previous.image, sidecar_image_id=previous.sidecar_image,
+            net_mode=previous.net_mode, proxy_resolver=previous.proxy_resolver,
+            actions=tuple(self.preparation), acceptance=action, level=level, contract=self.task,
+        )
+        path = self.control.directory / "recipe.json"
+        saved = recipe.model_dump_json(indent=2) + "\n"
+        with self.control.gate():
+            write_text(path, saved)
+        self.control.emit("RECIPE_CAPTURED", sha256=digest_stamp({"recipe": saved}))
+        previous.close()
+        self.sandbox = None
+        self.control.phase("replay_boot")
+        if path.read_text(encoding="utf-8") != saved:
+            self.functional.update(verdict="FAILS", reason="CORRUPTED_MANIFEST")
+            return
+        recipe = Recipe.model_validate_json(saved)
+        place = self.control.directory / "replay"
+        with self.control.gate():
+            place.mkdir()
+        self.start_sandbox(
+            place, previous.source, previous.wheelhouse, previous.image, previous.sidecar_image,
+            previous.tracer_image,
+        )
+        executor = Executor(self.sandbox, self.metadata)
+        before = self.sandbox.guest("fingerprint")
+        self.control.phase("replay")
+        executor.bootstrap()
+        for preparation in recipe.actions:
+            result = self.apply_for_task(executor, preparation, "replay")
+            if result is None or result.code or result.truncated or result.timed_out or self.events:
+                self.functional["reason"] = "REPLAY_PREPARATION_UNVERIFIED"
+                return
+        result = self.apply_for_task(executor, recipe.acceptance, "replay")
+        if result is None or result.truncated or result.timed_out or self.events:
+            self.functional["reason"] = "REPLAY_RESULT_INCOMPLETE"
+            return
+        if not self.confirm_workspace(before, output_path, "replay") or not executor.accepts(result, level, self.task):
+            self.functional.update(verdict="FAILS", reason="UNVERIFIED_SUCCESS_REJECTED")
+            return
+        self.control.emit("REPLAY_VERIFIED", level=level, planner_requests=0)
+        with self.control.gate():
+            write_text(self.control.directory / "recipe.sh", render_shell(recipe))
+        self.replay_verified = True
+        self.functional.update(verdict=f"RUNS@L{level}", reason="REPLAY_VERIFIED", level=level, recipe=path.name)
+
     def result(self, reason, detail=""):
         outcome = super().result(reason, detail)
         outcome.update(
             mode="check", functional=self.functional,
+            replay_verified=self.replay_verified,
             planner={"requests": 0, "usage": {}, "reserved_usd": "0", "format_failures": 0},
             limitations=(
                 "The verdict applies to the audited surfaces. Hidden paths and inputs can remain unobserved. "
@@ -215,9 +373,11 @@ class Checker(Scanner):
         return outcome
 
 
-def run_check(repository: str, options, *, task: TaskContract | None = None, announce=None):
+def run_check(repository: str, options, *, task: TaskContract | None = None, operator=None, announce=None):
+    if operator is not None and task is None:
+        raise ValueError("an operator task command requires --task")
     task_summary = {"description": sanitize(task.description)} if task else None
     return _run_scanner(
-        repository, options, partial(Checker, task=task), announce=announce,
+        repository, options, partial(Checker, task=task, operator=operator), announce=announce,
         mode="check", task=task_summary,
     )
