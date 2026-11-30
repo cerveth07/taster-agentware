@@ -1,0 +1,13 @@
+{
+  "branch": "taster-v5",
+  "controller_commit": "a4fe14b5641faca7887538a65704bf142e99339f",
+  "source_tree": "cdde02d5576c8780c9533769a84d37d69e01c420",
+  "test_tree": "3c5b4412ceef5c636da14bd87a02d08129cf4966",
+  "tested_checkout": "7e944563442c01f067e9ea5b596ef8c8cefb9c73",
+  "initial_campaign_controller": "1617131e866ceec564a091f23b5a982a7eabc986",
+  "initial_campaign_preregistration": "64ade4b1e98b4e5ddb1030579dcf4e1a2ecfa9f0",
+  "reviewed_campaign_preregistration": "7e944563442c01f067e9ea5b596ef8c8cefb9c73",
+  "base_main": "ad23a2c774c238ec6cac32a121368c7b1873d6f7",
+  "historical_release": "agentware-2026-v4.1",
+  "docker": "linux 29.10.1"
+}

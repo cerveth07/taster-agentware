@@ -2,7 +2,7 @@
 
 ## Static check on the v5 branch
 
-`taster check` takes a local Python repository or supported HTTPS Git URL. A trusted helper inventories the read-only snapshot in a no-network container. The controller fixes the required coverage before workload execution. It runs the baseline install, imports, entry-point help, tests, and CI imports under isolated tracing.
+`taster check` takes a local Python repository or supported HTTPS Git URL. A trusted helper inventories and inspects the read-only snapshot in a no-network container. The controller records the initial required coverage before the workload container starts. It runs the baseline install, imports, entry-point help, tests, and CI imports under isolated tracing.
 
 An operator can supply a typed task command and choose MCP stdio servers for metadata inspection. Repository configurations and tool descriptions are untrusted evidence. The controller validates each selected command against policy. MCP discovery adds required coverage rows for listed tools.
 

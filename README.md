@@ -29,6 +29,8 @@ taster check ./fixtures/real_repos/sampleproject --planner static --net-mode non
 
 The functional verdict records whether the task assertion passed and replayed in a fresh container. `NOT_REQUESTED` means the operator supplied no task. The behavior verdict records observed findings and required coverage. A passing task can still have an `INCONCLUSIVE` behavior verdict when a required surface remains unexercised. Use the run path printed by `check` with `taster --no-docker report` or `taster watch`.
 
+The validation archive records the first campaign, separate reruns, and the three selected public MCP repositories. [v5 evidence and offline command](tests/evidence/v5/README.md)
+
 Use `taster run --planner live` for the existing model-driven task workflow. The legacy `scan --explorer live` advisor is deprecated. `taster check --planner static` is the v5 branch entry for audited coverage. [Agent behavior](AGENT.md) · [Safety boundaries](SAFETY.md)
 
 Set `TASTER_HOST_DISK_PATHS` to check additional host paths before a scan or check. Use the platform path separator, such as `/mnt/c:/mnt/d` on WSL. Docker image removal frees space inside the WSL Linux filesystem. Reclaiming space in the host `.vhdx` is a separate operation. Docker build cache is shared across projects and its removal is opt-in via `taster gc --prune-build-cache`. [WSL disk locations](https://learn.microsoft.com/en-us/windows/wsl/disk-space) · [Microsoft VHD compaction reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/compact-vdisk)

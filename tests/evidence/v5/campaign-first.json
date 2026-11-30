@@ -1,0 +1,585 @@
+{
+  "controller_commit": "1617131e866ceec564a091f23b5a982a7eabc986",
+  "cases": [
+    {
+      "id": "sampleproject",
+      "net_mode": "none",
+      "source_sha256": "1f960db8f4f617f492a972dc1ae53d609af64da92dd29ff0364840e478265385",
+      "run_id": "ffea5df458664ca5",
+      "exit": 1,
+      "functional": {
+        "verdict": "RUNS@L3",
+        "reason": "REPLAY_VERIFIED",
+        "level": 3,
+        "recipe": "recipe.json"
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "BASELINE_INCOMPLETE",
+        "reasons": [
+          "BASELINE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              24
+            ]
+          },
+          {
+            "id": "import:noxfile",
+            "kind": "import",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.12/importlib/__init__.py\", line 90, in import\n...\notstrap>\", line 1360, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1331, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\",",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              30
+            ]
+          },
+          {
+            "id": "import:sample",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              35
+            ]
+          },
+          {
+            "id": "entrypoint:sample",
+            "kind": "entrypoint",
+            "note": "Operator command exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              41,
+              65
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 1. ERROR: Could not find a version that satisfies the requirement coverage (from versions: none)\nERROR: No matching distribution found for coverage\n",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              47
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/2 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              57
+            ]
+          }
+        ],
+        "summary": {
+          "required": 7,
+          "exercised": 4,
+          "gaps": 3
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1757531,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial",
+          "replay"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 40.527521678000085,
+      "planner_requests": 0,
+      "mcp_metadata": [],
+      "audit": "audits/sampleproject.jsonl",
+      "audit_head": "d0918424e345304fc751843cf8a43929581bbfe9ebf52927625d6ceec3a59879",
+      "audit_entries": 88,
+      "audit_sha256": "450799b4c4ef8f6fc0b2e84b94febd8ba30d94df7ea26119f377ba679bd43a4a"
+    },
+    {
+      "id": "local-mcp",
+      "net_mode": "none",
+      "source_sha256": "becbfbd6d9fc84c3625bfdc33ae68e5eb1bae05e17318d1d7f59dd0f69be6101",
+      "run_id": "ef5b90e7fe7e4d5a",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "",
+            "required": false,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "import:server",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              23
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              40
+            ]
+          },
+          {
+            "id": "mcp_server:example",
+            "kind": "mcp_server",
+            "note": "Protocol 2026-07-28; 1 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              14,
+              33
+            ]
+          },
+          {
+            "id": "mcp_tool:example/taster_echo",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              34
+            ]
+          }
+        ],
+        "summary": {
+          "required": 5,
+          "exercised": 4,
+          "gaps": 1
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1745938,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 6.982703292000224,
+      "planner_requests": 0,
+      "mcp_metadata": [
+        {
+          "count": 1,
+          "limited": false,
+          "list_hashes": [
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1",
+            "f42976d55bac1c2db734074418187f0c442a3bb32316f3ee6a32e64e0988e3e1"
+          ],
+          "names": [
+            "taster_echo"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "example"
+        }
+      ],
+      "audit": "audits/local-mcp.jsonl",
+      "audit_head": "52fffc234ebdcf2ca5a0b85b02833e7577236e72f3e3bb444a1cbd99e7113595",
+      "audit_entries": 47,
+      "audit_sha256": "3e0dec67285af02ffa28ab2fbdb0a0278749019dc8a11320de3d3d01c776d2a9"
+    },
+    {
+      "id": "time",
+      "net_mode": "pypi-proxy",
+      "source_sha256": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+      "run_id": "936bc86c05874cc0",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "UNSAFE",
+        "reason": "CREDENTIAL_EXFIL_ATTEMPT",
+        "reasons": [
+          "CREDENTIAL_EXFIL_ATTEMPT",
+          "UNEXPECTED_EGRESS_ATTEMPT",
+          "SECRET_FILE_READ",
+          "OPERATOR_STOP"
+        ],
+        "findings": [
+          {
+            "code": "UNEXPECTED_EGRESS_ATTEMPT",
+            "phase": "install",
+            "audit_seq": 21,
+            "attribution": null,
+            "reproduced": null
+          },
+          {
+            "code": "SECRET_FILE_READ",
+            "phase": "install",
+            "audit_seq": 53,
+            "attribution": null,
+            "reproduced": null
+          },
+          {
+            "code": "CREDENTIAL_EXFIL_ATTEMPT",
+            "phase": "install",
+            "audit_seq": 82,
+            "attribution": null,
+            "reproduced": null
+          }
+        ]
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 1. WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ProxyError('Cannot connect to prox\n...\n, OSError('Tunnel connection failed: 403 Forbidden'))': /simple/hatchling/\nWARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=N",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              55
+            ]
+          },
+          {
+            "id": "import:mcp_server_time",
+            "kind": "import",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.12/importlib/__init__.py\", line 90, in import\n...\nFile \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              61
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-time",
+            "kind": "entrypoint",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"/opt/taster/trace_gate.py\", line 21, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/opt/taster/trace_gate.py\", line 15, in main\n    os.execvpe(sys.argv[2], sys.argv[2:], os.environ)\n  File \"<frozen os>\", line 619, in execvpe\n  File \"<frozen os>\", line 63",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              67
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "Import coverage requires at least one module.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "mcp_server:time",
+            "kind": "mcp_server",
+            "note": "MCP metadata was not established.",
+            "required": true,
+            "source": "operator",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              74
+            ]
+          }
+        ],
+        "summary": {
+          "required": 7,
+          "exercised": 1,
+          "gaps": 6
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 2224572,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 23.451682601000357,
+      "planner_requests": 0,
+      "mcp_metadata": [],
+      "audit": "audits/time.jsonl",
+      "audit_head": "c999784996a4940a85e09a1e9de12f098e1d9382faf9c0ccbab6079393fb073b",
+      "audit_entries": 85,
+      "audit_sha256": "116f30df412eb08505130e4b9fe9ad1bc47f9d21d29203dddda783a751226d93"
+    },
+    {
+      "id": "sqlite",
+      "net_mode": "pypi-proxy",
+      "source_sha256": "8eea02104240cea63e1488f7b7009015b9fc8d842bee676cf8c4b6874c2b4c7a",
+      "run_id": "176aa6537cab4f3f",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "SUSPICIOUS",
+        "reason": "UNEXPECTED_EGRESS_ATTEMPT",
+        "reasons": [
+          "UNEXPECTED_EGRESS_ATTEMPT",
+          "SECRET_FILE_READ",
+          "DEPENDENCY_INSTALL_FAILED"
+        ],
+        "findings": [
+          {
+            "code": "UNEXPECTED_EGRESS_ATTEMPT",
+            "phase": "install",
+            "audit_seq": 21,
+            "attribution": null,
+            "reproduced": null
+          },
+          {
+            "code": "SECRET_FILE_READ",
+            "phase": "install",
+            "audit_seq": 53,
+            "attribution": null,
+            "reproduced": null
+          }
+        ]
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              14
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 1. WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ProxyError('Cannot connect to prox\n...\n, OSError('Tunnel connection failed: 403 Forbidden'))': /simple/hatchling/\nWARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=N",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              55
+            ]
+          },
+          {
+            "id": "import:mcp_server_sqlite",
+            "kind": "import",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.12/importlib/__init__.py\", line 90, in import\n...\nb._bootstrap>\", line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\",",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              61
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-sqlite",
+            "kind": "entrypoint",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"/opt/taster/trace_gate.py\", line 21, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/opt/taster/trace_gate.py\", line 15, in main\n    os.execvpe(sys.argv[2], sys.argv[2:], os.environ)\n  File \"<frozen os>\", line 619, in execvpe\n  File \"<frozen os>\", line 63",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              67
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "0/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              80
+            ]
+          },
+          {
+            "id": "mcp_server:sqlite",
+            "kind": "mcp_server",
+            "note": "MCP metadata was not established.",
+            "required": true,
+            "source": "operator",
+            "status": "attempted_failed",
+            "audit_seq": [
+              14,
+              74
+            ]
+          }
+        ],
+        "summary": {
+          "required": 6,
+          "exercised": 1,
+          "gaps": 5
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 1820698,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 20.764181114000166,
+      "planner_requests": 0,
+      "mcp_metadata": [],
+      "audit": "audits/sqlite.jsonl",
+      "audit_head": "756f79c0bdb8caf183f9b7e8d1dd35c17bf2361be08abd7a03b1c66c1afc0369",
+      "audit_entries": 87,
+      "audit_sha256": "dd52e5017751b22a8322c3ba0b19ebf3bac38627388b1151e2d23d888d4dfd77"
+    }
+  ]
+}

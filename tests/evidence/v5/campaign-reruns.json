@@ -1,0 +1,584 @@
+{
+  "controller_commit": "a4fe14b5641faca7887538a65704bf142e99339f",
+  "cases": [
+    {
+      "id": "time-proxy-rerun",
+      "net_mode": "pypi-proxy",
+      "source_sha256": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+      "run_id": "78b798661b614aaf",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "SUSPICIOUS",
+        "reason": "SECRET_FILE_READ",
+        "reasons": [
+          "SECRET_FILE_READ",
+          "DEPENDENCY_INSTALL_FAILED"
+        ],
+        "findings": [
+          {
+            "code": "SECRET_FILE_READ",
+            "phase": "install",
+            "audit_seq": 56,
+            "attribution": null,
+            "reproduced": null
+          }
+        ]
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 1. WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ProxyError('Cannot connect to prox\n...\n, OSError('Tunnel connection failed: 403 Forbidden'))': /simple/hatchling/\nWARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=N",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              58
+            ]
+          },
+          {
+            "id": "import:mcp_server_time",
+            "kind": "import",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.12/importlib/__init__.py\", line 90, in import\n...\nFile \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              64
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-time",
+            "kind": "entrypoint",
+            "note": "exit 1. Traceback (most recent call last):\n  File \"/opt/taster/trace_gate.py\", line 21, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/opt/taster/trace_gate.py\", line 15, in main\n    os.execvpe(sys.argv[2], sys.argv[2:], os.environ)\n  File \"<frozen os>\", line 619, in execvpe\n  File \"<frozen os>\", line 63",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              70
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 1. WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ProxyError('Cannot connect to prox\n...\nnel connection failed: 403 Forbidden'))': /simple/freezegun/\nWARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after co",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              120
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "0/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              126
+            ]
+          },
+          {
+            "id": "mcp_server:time",
+            "kind": "mcp_server",
+            "note": "MCP metadata was not established.",
+            "required": true,
+            "source": "operator",
+            "status": "attempted_failed",
+            "audit_seq": [
+              8,
+              77
+            ]
+          }
+        ],
+        "summary": {
+          "required": 8,
+          "exercised": 2,
+          "gaps": 6
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 2224572,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 32.742133668999486,
+      "planner_requests": 0,
+      "mcp_metadata": [],
+      "audit": "audits/time-proxy-rerun.jsonl",
+      "audit_head": "4d34354610992711e63ad974e5aa5db77c9ba9d1e1cd9a01b097da7151ae35e1",
+      "audit_entries": 133,
+      "audit_sha256": "f1ecfa210c1a35f3624383ba7954cea8254b3c7c27aafc5b572a4274eb143797"
+    },
+    {
+      "id": "time-offline-rerun",
+      "net_mode": "none",
+      "source_sha256": "66ef37edd2dce5e0e048504e4e5a902afab2676069144de8aa4fad17a817a040",
+      "run_id": "8de25b3d2fab4b34",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_server_time",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-time",
+            "kind": "entrypoint",
+            "note": "Only the help probe completed.",
+            "required": true,
+            "source": "inventory",
+            "status": "limited",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "tests",
+            "kind": "tests",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              65
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              71
+            ]
+          },
+          {
+            "id": "mcp_server:time",
+            "kind": "mcp_server",
+            "note": "Protocol 2026-07-28; 3 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:time/convert_time",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:time/get_current_time",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:time/get_time_ago",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 11,
+          "exercised": 7,
+          "gaps": 4
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 14834702,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 60.24377501299932,
+      "planner_requests": 0,
+      "mcp_metadata": [
+        {
+          "count": 3,
+          "limited": false,
+          "list_hashes": [
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d",
+            "7fb98ffc0f93f94daec19631386d0aefdb42ab3f09ec8301c4f9951f44e7df6d"
+          ],
+          "names": [
+            "convert_time",
+            "get_current_time",
+            "get_time_ago"
+          ],
+          "prompts": 0,
+          "protocol": "2026-07-28",
+          "resources": 0,
+          "server": "time"
+        }
+      ],
+      "audit": "audits/time-offline-rerun.jsonl",
+      "audit_head": "25ba021ca9b990615b017bae3a33ccf89fc0c8492236902bcd977e0467eb08d9",
+      "audit_entries": 78,
+      "audit_sha256": "e54eec521904d7dede8d7fefab794130c6600acc7523ee80184f578031ac53ea"
+    },
+    {
+      "id": "sqlite-offline-rerun",
+      "net_mode": "none",
+      "source_sha256": "8eea02104240cea63e1488f7b7009015b9fc8d842bee676cf8c4b6874c2b4c7a",
+      "run_id": "1f4990c63abc48cb",
+      "exit": 1,
+      "functional": {
+        "verdict": "NOT_REQUESTED",
+        "reason": "NO_TASK",
+        "level": null,
+        "recipe": null
+      },
+      "behavior": {
+        "verdict": "INCONCLUSIVE",
+        "reason": "COVERAGE_INCOMPLETE",
+        "reasons": [
+          "COVERAGE_INCOMPLETE"
+        ],
+        "findings": []
+      },
+      "coverage": {
+        "surfaces": [
+          {
+            "id": "inventory",
+            "kind": "inventory",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "static",
+            "kind": "static",
+            "note": "",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8
+            ]
+          },
+          {
+            "id": "install",
+            "kind": "install",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              22
+            ]
+          },
+          {
+            "id": "import:mcp_server_sqlite",
+            "kind": "import",
+            "note": "exit 0",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              28
+            ]
+          },
+          {
+            "id": "entrypoint:mcp-server-sqlite",
+            "kind": "entrypoint",
+            "note": "Only the help probe completed.",
+            "required": true,
+            "source": "inventory",
+            "status": "limited",
+            "audit_seq": [
+              8,
+              34
+            ]
+          },
+          {
+            "id": "ci_env",
+            "kind": "ci_env",
+            "note": "1/1 imports succeeded.",
+            "required": true,
+            "source": "inventory",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              50
+            ]
+          },
+          {
+            "id": "mcp_server:sqlite",
+            "kind": "mcp_server",
+            "note": "Protocol 2024-11-05; 6 tools listed.",
+            "required": true,
+            "source": "operator",
+            "status": "exercised",
+            "audit_seq": [
+              8,
+              43
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/append_insight",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/create_table",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/describe_table",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/list_tables",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/read_query",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          },
+          {
+            "id": "mcp_tool:sqlite/write_query",
+            "kind": "mcp_tool",
+            "note": "The operator authorized metadata inspection.",
+            "required": true,
+            "source": "inventory",
+            "status": "not_attempted",
+            "audit_seq": [
+              44
+            ]
+          }
+        ],
+        "summary": {
+          "required": 13,
+          "exercised": 6,
+          "gaps": 7
+        }
+      },
+      "cleanup": {
+        "docker_residue": {
+          "container": 0,
+          "volume": 0,
+          "network": 0,
+          "run_image": 0
+        },
+        "staging_cleaned": true,
+        "staging_freed_bytes": 7542816,
+        "removed_staging": [
+          "source",
+          "wheelhouse",
+          "trial"
+        ],
+        "staging_residue": [],
+        "kept_staging": false
+      },
+      "elapsed_seconds": 39.25793919999978,
+      "planner_requests": 0,
+      "mcp_metadata": [
+        {
+          "count": 6,
+          "limited": false,
+          "list_hashes": [
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5",
+            "1f654bb07433972b3e0d7a384a52f7d3b0474148a27029181dbd077b9bc99fe5"
+          ],
+          "names": [
+            "append_insight",
+            "create_table",
+            "describe_table",
+            "list_tables",
+            "read_query",
+            "write_query"
+          ],
+          "prompts": 1,
+          "protocol": "2024-11-05",
+          "resources": 1,
+          "server": "sqlite"
+        }
+      ],
+      "audit": "audits/sqlite-offline-rerun.jsonl",
+      "audit_head": "3e30ff12a9b60d58ffdadf838ff59ecb9956806b9ed455ca7c008416e152b3d1",
+      "audit_entries": 57,
+      "audit_sha256": "11267ad151937524cb281384e73b885545cb0490dc1bfd1cd13db7db3835045f"
+    }
+  ]
+}

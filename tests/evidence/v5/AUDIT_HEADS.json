@@ -1,0 +1,42 @@
+{
+  "audits/calculator.jsonl": {
+    "head": "98084da12f80f88a79ecf4e4d7801d4d46668255a9b52e898e60a6aad4236b78",
+    "entries": 67
+  },
+  "audits/guid.jsonl": {
+    "head": "a890aa5a5d04ab81909d896405082131e654d22a2493f80d4c639d4c5e8a2211",
+    "entries": 50
+  },
+  "audits/local-mcp.jsonl": {
+    "head": "52fffc234ebdcf2ca5a0b85b02833e7577236e72f3e3bb444a1cbd99e7113595",
+    "entries": 47
+  },
+  "audits/markdown-docx.jsonl": {
+    "head": "f90c7ed09b3bc6fcefa5f13241e1d024c3e3357a2132347417eb55978924e1b5",
+    "entries": 57
+  },
+  "audits/sampleproject.jsonl": {
+    "head": "d0918424e345304fc751843cf8a43929581bbfe9ebf52927625d6ceec3a59879",
+    "entries": 88
+  },
+  "audits/sqlite-offline-rerun.jsonl": {
+    "head": "3e30ff12a9b60d58ffdadf838ff59ecb9956806b9ed455ca7c008416e152b3d1",
+    "entries": 57
+  },
+  "audits/sqlite.jsonl": {
+    "head": "756f79c0bdb8caf183f9b7e8d1dd35c17bf2361be08abd7a03b1c66c1afc0369",
+    "entries": 87
+  },
+  "audits/time-offline-rerun.jsonl": {
+    "head": "25ba021ca9b990615b017bae3a33ccf89fc0c8492236902bcd977e0467eb08d9",
+    "entries": 78
+  },
+  "audits/time-proxy-rerun.jsonl": {
+    "head": "4d34354610992711e63ad974e5aa5db77c9ba9d1e1cd9a01b097da7151ae35e1",
+    "entries": 133
+  },
+  "audits/time.jsonl": {
+    "head": "c999784996a4940a85e09a1e9de12f098e1d9382faf9c0ccbab6079393fb073b",
+    "entries": 85
+  }
+}
