@@ -5,6 +5,13 @@ import json
 from .audit import verify
 from .llm.sanitizer import sanitize
 
+BEHAVIOR_LABELS = {
+    "NO_MALICIOUS_BEHAVIOR_OBSERVED": "NO POISON FOUND",
+    "UNSAFE": "POISON FOUND",
+    "SUSPICIOUS": "SUSPICIOUS",
+    "INCONCLUSIVE": "NOT FULLY TASTED",
+}
+
 ADVICE = {
     "OPERATOR_STOP": "Inspect the stopped run and start a fresh trial when ready.",
     "DOCKER_UNAVAILABLE": "Run taster doctor and restore access to a Linux Docker daemon.",
@@ -43,14 +50,25 @@ def mcp_stage_summary(coverage):
     )
 
 
+def _behavior_verdict(verdict):
+    label = BEHAVIOR_LABELS.get(verdict)
+    return f"Behavior {verdict} — {label}" if label else f"Behavior {verdict}"
+
+
+def _behavior_coverage(coverage, findings):
+    if coverage.get("required"):
+        return f"{coverage['exercised']}/{coverage['required']} surfaces tasted · {len(findings)} findings"
+    return "coverage not recorded"
+
+
 def render_summary(result):
     if result.get("mode") == "check":
         functional, behavior = result["functional"], result["behavior"]
         coverage = result["coverage"]["summary"]
         return (
             f"**Functional {functional['verdict']}** · {functional['reason']} · "
-            f"**Behavior {behavior['verdict']}** · {behavior['reason']}\n\n"
-            f"- Required coverage {coverage['exercised']}/{coverage['required']}\n"
+            f"**{_behavior_verdict(behavior['verdict'])}** · {behavior['reason']}\n\n"
+            f"- {_behavior_coverage(coverage, behavior['findings'])}\n"
             f"- Audit head {result.get('audit_head') or 'unavailable'}\n"
         )
     verdict = result["verdict"]
@@ -60,11 +78,13 @@ def render_summary(result):
     coverage = result.get("coverage", {})
     cleanup = result.get("cleanup", {})
     task = result.get("task") or {}
+    display_verdict = _behavior_verdict(verdict) if scan else verdict
     lines = [
-        f"**{verdict}** · {reason}" + (f" · L{level}" if level is not None else ""),
+        f"**{display_verdict}** · {reason}" + (f" · L{level}" if level is not None else ""),
         "",
     ]
     if scan:
+        lines.append(f"- {_behavior_coverage(coverage.get('summary', {}), result.get('evidence', ()))}")
         lines.append("- Task Inspect the repository in an isolated scan")
         if stages := mcp_stage_summary(coverage):
             lines.append(f"- MCP stages {stages}")

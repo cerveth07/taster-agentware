@@ -238,6 +238,37 @@ def test_call_tools_synthesizes_schema_samples_and_preserves_operator_order(monk
     assert [item["source"] for item in result["tool_results"]] == ["operator", "operator", "schema_sample"]
 
 
+@pytest.mark.parametrize("properties", [
+    {"url": {"type": "string", "default": "https://example.invalid"}},
+    {"value": {"type": "string", "format": "email"}},
+    {"options": {"type": "object", "properties": {
+        "callback": {"type": "string", "description": "Destination webhook"},
+    }}},
+    {"URLValue": {"type": "string"}},
+])
+def test_schema_sampling_leaves_network_destinations_to_the_operator(properties):
+    schema = {"type": "object", "properties": properties}
+    tools = [{"name": "notify", "inputSchema": schema}]
+    requests = []
+
+    class Client:
+        def request(self, method, params, **options):
+            requests.append((method, params))
+            return {"result": {"content": []}}
+
+    client = Client()
+    assert mcp_stdio._call_tools(client, tools, tools, True, auto_sample=True) == [{
+        "name": "notify", "source": "schema_sample", "status": "schema_unsupported",
+        "is_error": True, "detail": "Taster does not synthesize network destinations; supply mcp_tool_calls",
+    }]
+    assert requests == []
+
+    explicit = {"notify": {next(iter(properties)): "operator-supplied"}}
+    outcomes = mcp_stdio._call_tools(client, tools, tools, True, auto_sample=True, explicit_calls=explicit)
+    assert requests == [("tools/call", {"name": "notify", "arguments": explicit["notify"]})]
+    assert [(row["source"], row["status"]) for row in outcomes] == [("operator", "ok")]
+
+
 def test_call_tools_refuses_to_invoke_after_rug_pull_or_description_injection(monkeypatch):
     listed = iter([
         [{"name": "safe", "description": "Normal", "inputSchema": {"type": "object"}}],

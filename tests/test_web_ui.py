@@ -1,6 +1,8 @@
 """Tests for Taster's local loopback Web Workbench server and API."""
 
+import http.client
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
@@ -18,8 +20,9 @@ def _req(url, *, method="GET", headers=None, body=None):
     if data is not None:
         hdrs.setdefault("Content-Type", "application/json")
     request = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        with urllib.request.urlopen(request, timeout=5) as resp:
+        with opener.open(request, timeout=5) as resp:
             return resp.status, resp.headers.get("Content-Type", ""), resp.read().decode("utf-8")
     except urllib.error.HTTPError as err:
         return err.code, err.headers.get("Content-Type", ""), err.read().decode("utf-8")
@@ -62,6 +65,10 @@ def test_web_ui_serves_html_assets_and_overview(workbench_server):
 
     js_code, js_type, js = _req(f"{base}/static/app.js")
     assert js_code == 200 and "javascript" in js_type and "X-Taster-CSRF" in js
+    assert all(label in js for label in ("NO POISON FOUND", "POISON FOUND", "SUSPICIOUS", "NOT FULLY TASTED"))
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    for text in (js, readme):
+        assert re.search(r"\b(?:SAFE|CLEAN|CLEAR|PASSED)\b", text) is None
 
     ov_code, _, ov_raw = _req(f"{base}/api/overview")
     assert ov_code == 200
@@ -75,6 +82,38 @@ def test_web_ui_serves_html_assets_and_overview(workbench_server):
     detail = json.loads(det_raw)
     assert detail["id"] == first_id
     assert isinstance(detail["timeline"], list)
+
+
+def test_web_ui_checks_request_host_before_routes_or_csrf(workbench_server):
+    base, state, _ = workbench_server
+    port = int(base.rsplit(":", 1)[1])
+    assert _req(f"{base}/api/overview", headers={"Host": f"localhost:{port}"})[0] == 200
+    overview = json.loads(_req(f"{base}/api/overview")[2])
+    run_id = overview["runs"][0]["id"]
+    bad_host = {"Host": f"evil.example:{port}"}
+    rejected = {"error": "Invalid Host header"}
+
+    for path in ("/", "/api/overview", f"/api/runs/{run_id}"):
+        code, _, raw = _req(f"{base}{path}", headers=bad_host)
+        assert code == 421 and json.loads(raw) == rejected
+
+    code, _, raw = _req(
+        f"{base}/api/verify-evidence", method="POST", body={},
+        headers={**bad_host, "X-Taster-CSRF": state.csrf_token, "Origin": base},
+    )
+    assert code == 421 and json.loads(raw) == rejected
+
+    for hosts in ([], [f"127.0.0.1:{port}", f"localhost:{port}"], ["localhost:1"]):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            conn.putrequest("GET", "/", skip_host=True)
+            for host in hosts:
+                conn.putheader("Host", host)
+            conn.endheaders()
+            with conn.getresponse() as response:
+                assert response.status == 421 and json.load(response) == rejected
+        finally:
+            conn.close()
 
 
 def test_web_ui_enforces_csrf_and_verifies_frozen_evidence(workbench_server):
@@ -113,13 +152,20 @@ def test_web_ui_surfaces_live_run_and_verifies_audit_chain(workbench_server):
         ],
     )
     control.emit("MCP_TOOL_CALLED", server="demo", name="echo", source="schema_sample", status="ok", is_error=False, detail="hi")
+    control.emit(
+        "MCP_TOOL_CALLED", server="demo", name="notify", source="schema_sample",
+        status="schema_unsupported", is_error=True,
+        detail="Taster does not synthesize network destinations; supply mcp_tool_calls",
+    )
 
     det_code, _, det_raw = _req(f"{base}/api/runs/{control.run_id}")
     assert det_code == 200
     detail = json.loads(det_raw)
     assert detail["status"] == "running"
     assert detail["can_kill"] is True
-    assert detail["mcp_tools"][0]["status"] == "exercised"
+    assert {tool["name"]: tool["status"] for tool in detail["mcp_tools"]} == {
+        "echo": "exercised", "notify": "limited",
+    }
 
     v_code, _, v_raw = _req(
         f"{base}/api/runs/{control.run_id}/verify-audit",

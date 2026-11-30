@@ -236,6 +236,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   color: var(--signal-cobalt);
 }
 
+.tag.behavior-tag {
+  color: #fff;
+  border-color: transparent;
+  flex-shrink: 0;
+}
+
+.behavior-tag.pass { background: var(--signal-pass); }
+.behavior-tag.warn { background: var(--signal-warn); }
+.behavior-tag.kill { background: var(--signal-kill); }
+.behavior-tag.neutral { background: var(--ink-muted); }
+
 /* Main Layout */
 .workbench {
   display: grid;
@@ -461,6 +472,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-size: 15px;
   font-weight: 700;
   color: var(--ink-primary);
+}
+
+.chamber-main .behavior-tag {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 5px 12px;
 }
 
 .chamber-sub {

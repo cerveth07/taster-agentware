@@ -1,6 +1,13 @@
 (() => {
   "use strict";
 
+  const BEHAVIOR_DISPLAY = {
+    NO_MALICIOUS_BEHAVIOR_OBSERVED: { label: "NO POISON FOUND", tone: "pass" },
+    UNSAFE: { label: "POISON FOUND", tone: "kill" },
+    SUSPICIOUS: { label: "SUSPICIOUS", tone: "warn" },
+    INCONCLUSIVE: { label: "NOT FULLY TASTED", tone: "neutral" },
+  };
+
   const csrfToken = document.querySelector('meta[name="taster-csrf"]')?.content || "";
   const state = {
     overview: null,
@@ -81,9 +88,25 @@
 
   function verdictTone(verdict) {
     if (!verdict) return "active";
-    if (verdict.startsWith("RUNS@") || verdict === "NO_MALICIOUS_BEHAVIOR_OBSERVED") return "pass";
-    if (verdict === "UNSAFE" || verdict === "FAILS") return "kill";
+    if (verdict.startsWith("RUNS@")) return "pass";
+    if (verdict === "FAILS") return "kill";
+    if (Object.hasOwn(BEHAVIOR_DISPLAY, verdict)) return BEHAVIOR_DISPLAY[verdict].tone;
     return "warn";
+  }
+
+  function behaviorBadge(verdict) {
+    if (!Object.hasOwn(BEHAVIOR_DISPLAY, verdict)) {
+      return `<span class="tag ${verdictTone(verdict)}">${esc(verdict)}</span>`;
+    }
+    const { label, tone } = BEHAVIOR_DISPLAY[verdict];
+    return `<span class="tag behavior-tag ${tone}" title="${esc(verdict)}">${label}</span>`;
+  }
+
+  function behaviorCoverage(run) {
+    const coverage = run.coverage_summary;
+    return coverage?.required
+      ? `${coverage.exercised}/${coverage.required} surfaces tasted · ${run.findings_count ?? 0} findings`
+      : "coverage not recorded";
   }
 
   function displayVerdict(run) {
@@ -106,11 +129,12 @@
     els.runList.innerHTML = runs
       .map((run) => {
         const v = displayVerdict(run);
-        const tone = verdictTone(v);
+        const behavioral = run.mode === "check" || run.mode === "scan";
+        const badge = behavioral ? behaviorBadge(v) : `<span class="tag ${verdictTone(v)}">${esc(v)}</span>`;
         const selected = run.id === state.selectedId ? "selected" : "";
         const sub =
-          run.mode === "check"
-            ? `${run.coverage_summary.exercised}/${run.coverage_summary.required} surfaces`
+          behavioral
+            ? behaviorCoverage(run)
             : run.containers?.replay_verified
             ? "0-model replay"
             : run.phase || run.mode;
@@ -118,7 +142,7 @@
           <button type="button" class="run-item ${selected}" data-run-id="${esc(run.id)}">
             <div class="run-item-top">
               <span class="run-item-title">${esc(run.label)}</span>
-              <span class="tag ${tone}">${esc(v === "NO_MALICIOUS_BEHAVIOR_OBSERVED" ? "CLEAR" : v)}</span>
+              ${badge}
             </div>
             <div class="run-item-meta">
               <span class="mono">${esc(run.source_kind === "live" ? run.id.slice(0, 10) : run.mode)}</span>
@@ -132,8 +156,9 @@
   function renderChamberStrip(detail) {
     if (detail.mode === "check") {
       const cov = detail.coverage_summary || { required: 0, exercised: 0, gaps: 0 };
-      const allClear = cov.required > 0 && cov.gaps === 0 && detail.behavior?.verdict === "NO_MALICIOUS_BEHAVIOR_OBSERVED";
-      const boxTone = detail.behavior?.verdict === "UNSAFE" ? "kill" : allClear ? "verified" : "warn";
+      const verdict = displayVerdict(detail);
+      const tone = verdictTone(verdict);
+      const boxTone = tone === "pass" ? "verified" : tone;
       const mcpTools = detail.mcp_tools || [];
       const exTools = mcpTools.filter((t) => t.status === "exercised").length;
       els.chamberStrip.innerHTML = `
@@ -152,10 +177,10 @@
         </div>
         <div class="chamber-box ${boxTone}">
           <div class="chamber-label">Chamber 2 · Traced Sandbox &amp; MCP Execution</div>
-          <div class="chamber-main">${esc(detail.behavior?.verdict || "RUNNING")}</div>
+          <div class="chamber-main">${behaviorBadge(verdict)}</div>
           <div class="chamber-sub">
-            <span class="mono">${cov.exercised}/${cov.required} surfaces exercised</span>
-            ${mcpTools.length ? `<span class="mono">${exTools}/${mcpTools.length} MCP tools called</span>` : ""}
+            <span class="mono">${esc(behaviorCoverage(detail))}</span>
+            ${mcpTools.length ? `<span class="mono">${exTools}/${mcpTools.length} MCP tools exercised</span>` : ""}
           </div>
         </div>`;
       return;
@@ -223,7 +248,6 @@
 
   function renderMetrics(detail) {
     const v = displayVerdict(detail);
-    const tone = verdictTone(v);
     const funcCard =
       detail.mode === "check"
         ? {
@@ -233,38 +257,35 @@
             tone: verdictTone(detail.functional?.verdict || ""),
           }
         : {
-            kicker: "Trial Verdict",
+            kicker: detail.mode === "scan" ? "Behavior & Coverage" : "Trial Verdict",
             val: v,
-            detail: detail.reason || detail.phase,
-            tone,
+            detail: detail.mode === "scan" ? behaviorCoverage(detail) : detail.reason || detail.phase,
+            tone: verdictTone(v),
           };
 
-    const cov = detail.coverage_summary || { required: 0, exercised: 0, gaps: 0 };
     const secondCard =
       detail.mode === "check"
         ? {
             kicker: "Behavior & Coverage",
-            val: `${cov.exercised} / ${cov.required} surfaces`,
-            detail: cov.gaps === 0 && cov.required > 0 ? "All required surfaces exercised" : `${cov.gaps} gap(s) remaining`,
-            tone: cov.gaps === 0 && cov.required > 0 ? "pass" : "warn",
+            val: behaviorBadge(v),
+            detail: behaviorCoverage(detail),
           }
         : {
             kicker: "Model Usage",
-            val: `${detail.cost?.requests || 0} reqs · $${Number(detail.cost?.estimated_usd || 0).toFixed(6)}`,
+            val: esc(`${detail.cost?.requests || 0} reqs · $${Number(detail.cost?.estimated_usd || 0).toFixed(6)}`),
             detail: `${detail.cost?.input_tokens || 0} in / ${detail.cost?.output_tokens || 0} out tokens`,
-            tone: "active",
           };
 
     const auditHead = detail.audit_head ? `${detail.audit_head.slice(0, 14)}…` : "pending";
     els.metricsGrid.innerHTML = `
       <div class="metric-card">
         <div class="metric-kicker">${esc(funcCard.kicker)}</div>
-        <div class="metric-value"><span class="tag ${funcCard.tone}">${esc(funcCard.val)}</span></div>
+        <div class="metric-value">${detail.mode === "scan" ? behaviorBadge(v) : `<span class="tag ${funcCard.tone}">${esc(funcCard.val)}</span>`}</div>
         <div class="metric-detail">${esc(funcCard.detail)}</div>
       </div>
       <div class="metric-card">
         <div class="metric-kicker">${esc(secondCard.kicker)}</div>
-        <div class="metric-value mono">${esc(secondCard.val)}</div>
+        <div class="metric-value mono">${secondCard.val}</div>
         <div class="metric-detail">${esc(secondCard.detail)}</div>
       </div>
       <div class="metric-card">

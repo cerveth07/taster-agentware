@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,6 +14,7 @@ from taster.inventory import inventory_tree
 from taster.kill_switch import RunControl, Stopped, digest_stamp
 from taster.models import RunCommand, SecurityEvent
 from taster.replay import Executor
+from taster.report import render_report
 from taster.sandbox.docker_runner import CommandResult
 from taster.scan import ScanOptions
 from taster.snapshot import hash_tree
@@ -69,9 +71,30 @@ def test_independent_finalizer_preserves_recorded_finding_and_outstanding_covera
     assert outcome["uncovered"][0]["id"] == "ci_env"
     report = (control.directory / "report.md").read_text(encoding="utf-8")
     assert ("**Functional NOT_REQUESTED** · NO_TASK · "
-            "**Behavior SUSPICIOUS** · SECRET_FILE_READ") in report
+            "**Behavior SUSPICIOUS — SUSPICIOUS** · SECRET_FILE_READ") in report
+    assert "1/2 surfaces tasted · 1 findings" in report
     assert "| ci_env | 1 | 0 | 1 |" in report
     assert "audit event 4 · attribution unverified · reproduction not attempted" in report
+
+
+@pytest.mark.parametrize(("verdict", "label"), [
+    ("NO_MALICIOUS_BEHAVIOR_OBSERVED", "NO POISON FOUND"),
+    ("UNSAFE", "POISON FOUND"),
+    ("SUSPICIOUS", "SUSPICIOUS"),
+    ("INCONCLUSIVE", "NOT FULLY TASTED"),
+])
+def test_check_report_labels_behavior_without_changing_the_raw_verdict(verdict, label):
+    result = {
+        "mode": "check", "run_id": "fixture",
+        "functional": {"verdict": "RUNS@L3", "reason": "REPLAY_VERIFIED"},
+        "behavior": {"verdict": verdict, "reason": "FIXTURE", "findings": []},
+        "coverage": {"summary": {"required": 0, "exercised": 0, "gaps": 0}, "surfaces": []},
+    }
+    text = render_report(result)
+    assert f"Behavior {verdict} — {label}" in text
+    assert "coverage not recorded" in text
+    assert "Functional RUNS@L3" in text and result["behavior"]["verdict"] == verdict
+    assert re.search(r"\b(?:SAFE|CLEAN|CLEAR|PASSED)\b", text) is None
 
 
 def test_watch_uses_the_audit_for_in_progress_coverage(tmp_path, capsys):

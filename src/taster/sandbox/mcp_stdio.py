@@ -1,8 +1,9 @@
-"""Inspect an MCP stdio subprocess with bounded metadata-only requests."""
+"""Inspect an MCP stdio subprocess with bounded requests."""
 
 import hashlib
 import json
 import os
+import re
 import selectors
 import subprocess
 import sys
@@ -28,6 +29,8 @@ MAX_ITEMS = 32
 MAX_TOOL_CALLS = 16
 MAX_TOOL_CALLS_JSON = 16_384
 ECHO_INPUT = "Taster local sample"
+NETWORK_DESTINATION = re.compile(r"\b(?:urls?|uris?|iris?|e-?mails?|hosts?|hostnames?|endpoints?|webhooks?|ipv[46])\b")
+NETWORK_SAMPLE_DETAIL = "Taster does not synthesize network destinations; supply mcp_tool_calls"
 
 
 class Stdio:
@@ -189,6 +192,30 @@ def _names(rows):
     return {str(row.get("name", ""))[:80] for row in rows}
 
 
+def _has_network_destination(schema):
+    pending = [("", schema)]
+    while pending:
+        name, node = pending.pop()
+        if not isinstance(node, dict):
+            continue
+        hint = f"{name} {node.get('description', '')} {node.get('format', '')}"
+        hint = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", hint)
+        hint = hint.lower().replace("_", " ")
+        if NETWORK_DESTINATION.search(hint):
+            return True
+        for key in ("properties", "patternProperties"):
+            children = node.get(key)
+            if isinstance(children, dict):
+                pending.extend(children.items())
+        for key in ("items", "prefixItems", "additionalProperties", "allOf", "anyOf", "oneOf"):
+            children = node.get(key)
+            if isinstance(children, list):
+                pending.extend(("", child) for child in children)
+            else:
+                pending.append(("", children))
+    return False
+
+
 def _sample_string(name, schema):
     hint = f"{name} {schema.get('description', '')} {schema.get('format', '')}".lower()
     if any(token in hint for token in ("timezone", "time_zone", "iana", "tz")):
@@ -209,10 +236,6 @@ def _sample_string(name, schema):
         return "SELECT 1"
     if any(token in hint for token in ("path", "file", "output", "filename")):
         return "/tmp/taster-sample.txt"
-    if "url" in hint or "uri" in hint:
-        return "https://example.invalid"
-    if "email" in hint:
-        return "sample@example.invalid"
     return ECHO_INPUT
 
 
@@ -287,13 +310,13 @@ def _sample_value(schema, name="", depth=0):
 def _sample_arguments(tool):
     schema = tool.get("inputSchema")
     if schema is None:
-        return {}, True
-    if not isinstance(schema, dict):
-        return None, False
+        return {}, None
+    if _has_network_destination(schema):
+        return None, NETWORK_SAMPLE_DETAIL
     value, ok = _sample_value(schema, name=str(tool.get("name", "")))
     if not ok or not isinstance(value, dict):
-        return None, False
-    return value, True
+        return None, "Unable to synthesize benign arguments from inputSchema"
+    return value, None
 
 
 def _extract_reply_text(reply):
@@ -325,20 +348,19 @@ def _call_tools(client, first, second, modern, *, explicit_calls=None, auto_samp
     if isinstance(explicit_calls, dict):
         for name, args in explicit_calls.items():
             if name in by_name and isinstance(args, dict) and name not in seen:
-                plan.append((name, "operator", args, True))
+                plan.append((name, "operator", args, None))
                 seen.add(name)
     if auto_sample:
         for name, tool in sorted(by_name.items()):
             if name not in seen:
-                args, ok = _sample_arguments(tool)
-                plan.append((name, "schema_sample", args, ok))
-                seen.add(name)
+                args, problem = _sample_arguments(tool)
+                plan.append((name, "schema_sample", args, problem))
     results = []
-    for name, source, args, ok in plan[:MAX_TOOL_CALLS]:
-        if not ok or args is None:
+    for name, source, args, problem in plan[:MAX_TOOL_CALLS]:
+        if problem is not None:
             results.append({
                 "name": name[:80], "source": source, "status": "schema_unsupported",
-                "is_error": True, "detail": "Unable to synthesize benign arguments from inputSchema",
+                "is_error": True, "detail": problem,
             })
             continue
         try:

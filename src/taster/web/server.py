@@ -160,7 +160,13 @@ def _extract_mcp_tools(events: list[dict], surfaces: list[dict]) -> list[dict]:
             server = str(details.get("server", "mcp"))
             name = str(details.get("name", ""))
             key = f"{server}/{name}"
-            status = "exercised" if details.get("status") in {"ok", "echo_verified"} and not details.get("is_error") else "attempted_failed"
+            call_status = details.get("status")
+            if call_status == "schema_unsupported":
+                status = "limited"
+            elif call_status in {"ok", "echo_verified"} and not details.get("is_error"):
+                status = "exercised"
+            else:
+                status = "attempted_failed"
             entry = by_key.setdefault(
                 key,
                 {
@@ -734,6 +740,17 @@ def make_server(
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             return
+
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            hosts = self.headers.get_all("Host", [])
+            port = self.server.server_address[1]
+            if len(hosts) == 1 and hosts[0].lower() in {f"{name}:{port}" for name in LOCAL_HOSTS}:
+                return True
+            self.close_connection = True
+            self._send_json(HTTPStatus.MISDIRECTED_REQUEST, {"error": "Invalid Host header"})
+            return False
 
         def _send_bytes(self, code: int, body: bytes, content_type: str):
             self.send_response(code)
