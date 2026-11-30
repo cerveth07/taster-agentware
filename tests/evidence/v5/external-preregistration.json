@@ -1,0 +1,75 @@
+{
+  "controller_commit": "a4fe14b5641faca7887538a65704bf142e99339f",
+  "planner": "static",
+  "attempts_per_subject": 1,
+  "scope": "Three previously unevaluated Python MCP repositories selected after operator delegation. Each is evaluated once for deterministic baseline coverage and operator-selected stdio metadata. No tool calls or model requests are part of this campaign.",
+  "source_notes": "GUID uses the guid_mcp_server subtree of ai_tools and retains the upstream root LICENSE inside the input. Calculator and Markdown to DOCX use the entire archived source tree.",
+  "wheel_manifest": "rerun-preregistration.json",
+  "cases": [
+    {
+      "id": "calculator",
+      "upstream": "https://github.com/githejie/mcp-server-calculator",
+      "commit": "3dcaedcd58867206627d121092b401728db202da",
+      "license": "MIT",
+      "license_sha256": "e1608c6bec328b8e98b795dbb57668f3d6db39b0d8b30938d8d8bf304fbc0cd6",
+      "source": "external-sources/calculator",
+      "source_digest": "59bdd797c68c49c50eac329f43da3881e5191f149c6da3e9b5fe03262ac65248",
+      "archive": "calculator-source.zip",
+      "archive_sha256": "68eb3401f0f76ca4dc9244bd8a8cfa772ed6333143c9ed573f1ab4c8160ad889",
+      "archive_bytes": 17209,
+      "wheelhouse": "offline-sqlite-wheels",
+      "net_mode": "none",
+      "operator": {
+        "mcp_servers": {
+          "mcp-server-calculator": [
+            "mcp-server-calculator"
+          ]
+        }
+      }
+    },
+    {
+      "id": "markdown-docx",
+      "upstream": "https://github.com/Baptiste4321/mcp-markdown-to-docx",
+      "commit": "d7a50f595b87bbf5373ab04bb70a2d61e6c00433",
+      "license": "MIT",
+      "license_sha256": "8a4eed1891753812aaf551dbeb638664ea898909d51abafec11abe27dfd15ad3",
+      "source": "external-sources/markdown-docx",
+      "source_digest": "fd29d3f52d8feb6f4f5f94a19018cf47f35bff1f488e5a4553d2fae5549b0ad6",
+      "archive": "markdown-docx-source.zip",
+      "archive_sha256": "e77cb86c7d3a4ac1b8830a9928fd17df0e8673be5ae30cc3aa9ad5f122e2b341",
+      "archive_bytes": 7611,
+      "wheelhouse": "offline-sqlite-wheels",
+      "net_mode": "none",
+      "operator": {
+        "mcp_servers": {
+          "markdown-to-docx": [
+            "python",
+            "src/mcp_markdown_to_docx/server.py"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guid",
+      "upstream": "https://github.com/nate-desimone/ai_tools",
+      "commit": "117c42c46477abc265693e62c960951a377131da",
+      "license": "BSD-2-Clause-Patent",
+      "license_sha256": "6100c436427963143819923564ee6186a1e14832abb99ce1ceacdc00861d9afb",
+      "source": "external-sources/guid/guid_mcp_server",
+      "source_digest": "e539de7e7ceebc1758eb82c0049d22d45b15c3607e2098ca39ffaa035053958f",
+      "archive": "guid-source.zip",
+      "archive_sha256": "32c24aa554f996784d26cfbb9d729d4d56567f99d6cec6263e38cf7d067d57b7",
+      "archive_bytes": 3692,
+      "wheelhouse": "offline-sqlite-wheels",
+      "net_mode": "none",
+      "operator": {
+        "mcp_servers": {
+          "guid": [
+            "python",
+            "mcp_guid_server.py"
+          ]
+        }
+      }
+    }
+  ]
+}
