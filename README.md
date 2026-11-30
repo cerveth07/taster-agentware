@@ -2,6 +2,8 @@
 
 Give Taster an unfamiliar Python repository and a task contract. Its Live planner finds how to run the task in locked-down Docker. A fresh container verifies the result with zero model calls during replay.
 
+[Watch the v5.1 demo (2 min 43 sec)](https://cerveth07.github.io/taster-agentware/)
+
 **Live proof.** Taster installed Markdownify and converted `taster-input.html` without operator input after launch. Trial container `527fdf541a3c` and replay container `145ab857084f` printed the required `# Field report` heading and `**Dry run** completed.` sentence. Replay recorded `planner_requests=0`. [Trial container and output](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L7-L37) · [Replay and verification](https://github.com/cerveth07/taster-agentware/blob/agentware-2026-v5/tests/evidence/v5-final/blind/markdownify-terra.jsonl#L42-L54)
 
 Verify the v5.1 checks and the v5 Live receipts offline from an installed checkout.
