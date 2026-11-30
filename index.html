@@ -2,23 +2,34 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taster v4 demo</title>
+<title>Taster v5.1 demo</title>
 <style>
 :root {color-scheme: dark}
-body {margin: 0; background: #10151c; color: #ecf2ff; font: 1rem/1.55 system-ui,sans-serif}
-main {max-width: 68rem; margin: 3rem auto; padding: 0 1.25rem}
-h1 {font-size: clamp(1.9rem,5vw,3.2rem); line-height: 1.2; margin: 0 0 .4rem}
+body {margin: 0; background: #0d1924; color: #edf7fa; font: 1rem/1.55 system-ui,sans-serif}
+main {max-width: 66rem; margin: 2.5rem auto; padding: 0 1.25rem}
+h1 {font-size: clamp(2rem,6vw,3.4rem); line-height: 1.12; letter-spacing: -.035em; margin: 0 0 .4rem}
 p {max-width: 68ch}
-video {width: 100%; display: block; background: #0b0e13; margin: 1.5rem 0; border-radius: .5rem}
-a {color: #9bdcff}
+video {width: 100%; display: block; background: #080f15; margin: 1.25rem 0; border-radius: .65rem; aspect-ratio: 16/9}
+a {color: #a4d8f5}
+details {margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid #3b5665; border-radius: .6rem}
+summary {cursor: pointer; color: #a7e6d1}
 </style>
 <main>
-<h1>Taster v4 demo</h1>
-<p>One real unattended Live run, an independent stop of an active Docker command, and a controlled safety fixture.</p>
-<video controls playsinline preload="metadata" aria-label="Taster v4 recorded demonstration">
-<source src="demo-v4.mp4" type="video/mp4">
-<a href="demo-v4.mp4">Download the demo video</a>
+<h1>Taster v5.1 demo</h1>
+<p>Watch the archived Terra Live audit, then a full recorded Docker run of the same task. The video also shows an emergency stop, behavior checks, and offline verification.</p>
+<video id="current-demo" controls playsinline preload="metadata" aria-label="Taster v5.1 Agentware demonstration">
+<source src="demo-v5.1.mp4" type="video/mp4">
+<a href="demo-v5.1.mp4">Download the v5.1 video</a>
 </video>
-<p><a href="https://github.com/cerveth07/taster-agentware/tree/2b0387493e49ba74a3267e45ec1e7162ca59592c">Frozen controller</a> · <a href="https://github.com/cerveth07/taster-agentware">Repository and verified run evidence</a> · <a href="demo-v4.mp4">Download MP4</a></p>
+<p><a href="https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5.1">Tagged checkout</a> · <a href="https://github.com/cerveth07/taster-agentware/tree/agentware-2026-v5.1/tests/evidence/v5.1">v5.1 evidence</a> · <a href="demo-v5.1.mp4" download>Download MP4</a> · <a href="demo-v5.1.en.srt" download>English subtitles</a></p>
+<details id="historical-v4">
+<summary>Historical v4 demo</summary>
+<p>This earlier video uses controller <code>2b03874</code>. The v5.1 video above is the current submission demo.</p>
+<video controls playsinline preload="none" aria-label="Historical Taster v4 demonstration">
+<source src="demo-v4.mp4" type="video/mp4">
+<a href="demo-v4.mp4">Download the historical video</a>
+</video>
+<p><a href="https://github.com/cerveth07/taster-agentware/tree/2b0387493e49ba74a3267e45ec1e7162ca59592c">Historical controller</a></p>
+</details>
 </main>
 </html>
